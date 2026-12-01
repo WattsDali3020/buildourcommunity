@@ -91,7 +91,7 @@ const faqCategories: FAQCategory[] = [
     items: [
       {
         question: "How does voting work?",
-        answer: "Token holders vote on property decisions through our DAO governance system. Each token gives you voting power, but the power is weighted by when you purchased: County Phase buyers get 1.5x voting power, State Phase 1.25x, National 1.0x, and International 0.75x. This ensures local community voices are prioritized.",
+        answer: "In the proposed design, people who take part can vote on what gets built. Proposed residency vote tiers are 1.5 for verified county residents, 1.0 for other in-state residents, and 0.75 for other US. Educational. Proposed design, not live, not an offer. This is not a claim that current code already does this.",
       },
       {
         question: "What decisions can I vote on?",
@@ -121,7 +121,7 @@ const faqCategories: FAQCategory[] = [
       },
       {
         question: "Is there a guaranteed return or APR?",
-        answer: "No. Public pages on this site do not promise a return, APR, or dividend. Educational. Proposed design, not live, not an offer.",
+        answer: "No. BOC does not offer returns; legal pages are being revised. Educational. Proposed design, not live, not an offer.",
       },
       {
         question: "Can I leave a project early?",

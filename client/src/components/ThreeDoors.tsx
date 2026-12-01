@@ -7,7 +7,7 @@ const doors = [
   {
     id: "investor",
     title: "Help fund",
-    subtitle: "Build wealth through community ownership",
+    subtitle: "Help fund or back a proposed project",
     description: "Residents can help fund or back a proposed project, vote on what gets built, and follow community progress. Educational. Proposed design, not live, not an offer.",
     icon: TrendingUp,
     cta: "Browse Properties",
@@ -19,7 +19,7 @@ const doors = [
     id: "neighbor",
     title: "Neighbor",
     subtitle: "Shape your community's future",
-    description: "Nominate distressed properties, vote on what gets built, and earn bonus tokens for active participation. Local voices get 1.5x voting power.",
+    description: "Nominate distressed properties and vote on what gets built. In the proposed design, votes can be weighted 1.5 for verified county residents, 1.0 for other in-state, and 0.75 for other US. Educational. Proposed design, not live, not an offer.",
     icon: Users,
     cta: "Nominate Property",
     href: "/wishlist",

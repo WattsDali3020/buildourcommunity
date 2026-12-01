@@ -552,11 +552,11 @@ export default function Dashboard() {
                 <div className="space-y-3">
                   {holdings.map((h, index) => {
                     const phase = (h as any).purchasePhase || "county";
-                    const multiplierMap: Record<string, { label: string; value: number; color: string }> = {
-                      county: { label: "County", value: 1.5, color: "text-green-500" },
-                      state: { label: "State", value: 1.25, color: "text-blue-500" },
-                      national: { label: "National", value: 1.0, color: "text-purple-500" },
-                      international: { label: "International", value: 0.75, color: "text-amber-500" },
+                    const multiplierMap: Record<string, { label: string; color: string }> = {
+                      county: { label: "County", color: "text-green-500" },
+                      state: { label: "State", color: "text-blue-500" },
+                      national: { label: "National", color: "text-purple-500" },
+                      international: { label: "International", color: "text-amber-500" },
                     };
                     const phaseInfo = multiplierMap[phase] || multiplierMap.county;
                     const tokenValue = h.tokenCount * parseFloat(h.averagePurchasePrice || "0");
@@ -577,8 +577,8 @@ export default function Dashboard() {
                               <Badge variant="outline" className="text-xs">
                                 {phaseInfo.label}
                               </Badge>
-                              <span className={`text-xs font-semibold ${phaseInfo.color}`}>
-                                {phaseInfo.value}x voting
+                              <span className={`text-xs ${phaseInfo.color}`}>
+                                Proposed design, not a live vote weight
                               </span>
                             </div>
                           </div>
@@ -588,8 +588,8 @@ export default function Dashboard() {
                           <p className="text-xs text-muted-foreground">
                             ${tokenValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </p>
-                          <p className="text-xs text-primary">
-                            {Math.round(h.tokenCount * phaseInfo.value)} voting power
+                          <p className="text-xs text-muted-foreground">
+                            Educational. Proposed design, not live, not an offer.
                           </p>
                         </div>
                       </div>
@@ -601,7 +601,7 @@ export default function Dashboard() {
                   <Wallet className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
                   <p className="text-muted-foreground mb-1">No holdings yet</p>
                   <p className="text-xs text-muted-foreground mb-4">
-                    Purchase tokens to see your per-property breakdown with phase multipliers
+                    Help fund or back a proposed project to see holdings here. Educational. Proposed design, not live, not an offer.
                   </p>
                   <Button asChild size="sm" data-testid="button-browse-properties">
                     <a href="/properties">Browse Properties</a>
