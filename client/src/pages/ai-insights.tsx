@@ -288,7 +288,7 @@ export default function AIInsights() {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <CheckCircle2 className="h-4 w-4 text-chart-3" />
-                        <span className="text-sm">Bonus APR Prompts</span>
+                        <span className="text-sm">Participation prompts</span>
                       </div>
                       <span className="text-sm font-medium">+28% CTR</span>
                     </div>

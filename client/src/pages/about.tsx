@@ -14,12 +14,12 @@ const values = [
   {
     icon: Shield,
     title: "Transparency",
-    description: "Blockchain technology ensures every transaction, vote, and dividend is publicly verifiable and immutable.",
+    description: "The proposed design would keep votes and project records publicly verifiable.",
   },
   {
     icon: Target,
     title: "Impact Driven",
-    description: "We measure success not just in returns, but in jobs created, housing provided, and communities strengthened.",
+    description: "We measure success in jobs created, housing provided, and communities strengthened.",
   },
   {
     icon: Building2,
@@ -37,12 +37,12 @@ export default function About() {
           <div className="mx-auto max-w-7xl px-4">
             <div className="max-w-3xl mx-auto text-center">
               <h1 className="text-4xl md:text-5xl font-semibold mb-6">
-                Democratizing Real Estate Investment
+                Helping residents shape what gets built
               </h1>
               <p className="text-xl text-muted-foreground leading-relaxed">
                 RevitaHub is building the infrastructure for community-owned revitalization. 
-                We believe everyone deserves the opportunity to invest in and benefit from 
-                the transformation of their neighborhoods.
+                We believe residents deserve a say in what gets built, and a way to help fund or back neighboring-community projects.
+                Educational. Proposed design, not live, not an offer.
               </p>
             </div>
           </div>
@@ -82,10 +82,8 @@ export default function About() {
                     <span className="text-xl font-semibold">Our Mission</span>
                   </div>
                   <p className="text-muted-foreground leading-relaxed mb-6">
-                    We believe that community wealth-building shouldn't be limited to those who can 
-                    afford traditional real estate investments. By lowering the barrier to $12.50, 
-                    we're making property ownership accessible to the ~231,000 adults in Cherokee County 
-                    and similar communities across America.
+                    Residents should have a say in homes, shops, and jobs in their county.
+                    Educational. Proposed design, not live, not an offer.
                   </p>
                   <Button variant="outline" asChild>
                     <a href="https://x.com/RevitaHub" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2">
