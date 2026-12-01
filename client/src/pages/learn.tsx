@@ -26,8 +26,8 @@ const learnArticles: LearnArticle[] = [
   },
   {
     id: "how-to-invest",
-    title: "How to Make Your First Investment",
-    description: "Step-by-step guide to connecting your wallet, browsing properties, and purchasing your first community tokens.",
+    title: "How to take part for the first time",
+    description: "Step-by-step guide to connecting your wallet, browsing properties, and helping fund or back a project in the proposed design.",
     category: "Getting Started",
     readTime: 12,
     difficulty: "beginner",
@@ -63,7 +63,7 @@ const learnArticles: LearnArticle[] = [
   {
     id: "smart-contracts",
     title: "Smart Contracts Explained",
-    description: "How smart contracts automate token distribution, dividend payments, and governance voting on EVM-compatible blockchains.",
+    description: "How smart contracts could automate token distribution and governance voting on EVM-compatible blockchains.",
     category: "Technology",
     readTime: 18,
     difficulty: "intermediate",
@@ -84,10 +84,10 @@ const iconTrayItems: IconTrayItem[] = [
 function ProcessGuideSection() {
   const steps = [
     { number: 1, title: "Evaluate", description: "Property eligibility and valuation", icon: Search, details: ["Nomination submitted", "Title verification", "Chainlink oracle valuation"] },
-    { number: 2, title: "Configure", description: "Legal structure and token parameters", icon: Settings, details: ["Create property-holding LLC", "Set phase pricing ($12.50 to $37.50)", "Configure per-person limits"] },
+    { number: 2, title: "Configure", description: "Legal structure and token parameters", icon: Settings, details: ["Create property-holding LLC", "Set community-first phases", "Configure per-person limits"] },
     { number: 3, title: "Tokenize", description: "Smart contract deployment", icon: Coins, details: ["Deploy ERC-1155 multi-token contract", "Implement transfer restrictions", "Security audit"] },
-    { number: 4, title: "Launch", description: "4-phase community-first offering", icon: Rocket, details: ["Phase 1 (County): $12.50/token", "Phase 2 (State): $18.75/token", "Phase 3-4: National/International"] },
-    { number: 5, title: "Close & Issue", description: "Funding completion and token distribution", icon: Target, details: ["100% funding target required", "USDC escrow with 3% APR", "Tokens minted to investor wallets"] },
+    { number: 4, title: "Launch", description: "4-phase community-first offering", icon: Rocket, details: ["Phase 1: County residents first", "Phase 2: Then state residents", "Phase 3-4: Then a wider group"] },
+    { number: 5, title: "Close & Issue", description: "Funding completion and token distribution", icon: Target, details: ["A funding target in the proposed design", "A way to request a refund if a project does not go forward", "Tokens issued in the proposed design"] },
   ];
 
   return (
@@ -132,17 +132,17 @@ function ProcessGuideSection() {
 
 function FourPhaseJourneySection() {
   const phases = [
-    { name: "County Phase", price: "$12.50", multiplier: "1.5x", limit: "100 tokens/person", color: "bg-chart-3/10 border-chart-3/20 text-chart-3" },
-    { name: "State Phase", price: "$18.75", multiplier: "1.25x", limit: "250 tokens/person", color: "bg-chart-1/10 border-chart-1/20 text-chart-1" },
-    { name: "National Phase", price: "$28.13", multiplier: "1.0x", limit: "500 tokens/person", color: "bg-chart-4/10 border-chart-4/20 text-chart-4" },
-    { name: "International Phase", price: "$37.50", multiplier: "0.75x", limit: "1000 tokens/person", color: "bg-muted border text-muted-foreground" },
+    { name: "County Phase", price: "First to take part", multiplier: "1.5x", limit: "County residents first", color: "bg-chart-3/10 border-chart-3/20 text-chart-3" },
+    { name: "State Phase", price: "Next", multiplier: "1.25x", limit: "Then state residents", color: "bg-chart-1/10 border-chart-1/20 text-chart-1" },
+    { name: "National Phase", price: "Then wider", multiplier: "1.0x", limit: "Then nationwide", color: "bg-chart-4/10 border-chart-4/20 text-chart-4" },
+    { name: "International Phase", price: "Later", multiplier: "0.75x", limit: "Then a wider group", color: "bg-muted border text-muted-foreground" },
   ];
 
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-xl font-semibold mb-2">4-Phase Investment Journey</h3>
-        <p className="text-muted-foreground text-sm">Community-first pricing ensures local investors get the best deal and the most voting power.</p>
+        <h3 className="text-xl font-semibold mb-2">4-Phase community-first journey</h3>
+        <p className="text-muted-foreground text-sm">Community-first phases give local residents the first chance to take part and a greater say, in the proposed design.</p>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {phases.map((phase, idx) => (
@@ -231,7 +231,7 @@ function DAOGovernanceSection() {
           <li className="flex items-start gap-2"><CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />Property development plans</li>
           <li className="flex items-start gap-2"><CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />Contractor and vendor selection</li>
           <li className="flex items-start gap-2"><CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />Community benefit allocations</li>
-          <li className="flex items-start gap-2"><CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />Dividend distribution percentages</li>
+          <li className="flex items-start gap-2"><CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />Community benefit choices</li>
           <li className="flex items-start gap-2"><CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />Property sale decisions</li>
         </ul>
       </Card>
