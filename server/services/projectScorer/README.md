@@ -13,7 +13,7 @@ Entry points:
 Intake is rebuilt into a record field-by-field. There is no fixture copy.
 
 Every output (scorable or not) carries:
-- `run_id` — `<project_id>-<YYYYMMDD>-r<NN>` (t910u / t913u). `project_id` is a required intake slug, never inferred. Hashes and the per-call nonce are in `trace_id` / `run_trace`, not in `run_id`.
+- `run_id` — `<project_id>-<YYYYMMDD>-r<NN>` (t910u / t913u). `project_id` is a required intake slug, never inferred. The `YYYYMMDD` is the America/New_York civil date, not server UTC (a date-only `YYYY-MM-DD` is that date; `2026-12-02T03:30Z` → `20261201`). The rNN counter is persisted so a restart or a second instance cannot reuse a run ID (file lock by default; optional Postgres `run_registry` with unique `(project_id, run_date, seq)`; the generated migration must not be applied to production from this pass). A collision fails closed. Hashes and the per-call nonce are in `trace_id` / `run_trace`, not in `run_id`.
 - `label` — `PROJECT` or `ANALOG`, taken from the explicit intake field `run_kind` (never inferred)
 - `figures[]` — each figure has `source`, `county` (FIPS, or `national`), and `estimate` (with `judgment` or `county figure used` where that applies)
 - `claims_check` — `pass`, or the output becomes `CLAIMS_CHECK_FAILED`
@@ -27,6 +27,7 @@ Approved branch rules (Dec 1, 2026):
 - Decision 9 / M: storefront, office, grocery, and manufacturing are mapped. Grocery uses QCEW 445 and CBECS grocery 1,113 sf/worker. Manufacturing has no CBECS row; a sourced job count is required or the result is `JOB_COUNT_NEEDED`. Data centers and solar are `OUT_OF_SCOPE`.
 - Decision T: a site may list `{geoid, share}` tracts. The largest share is scored (lexicographically smallest GEOID on a tie) and disclosed. Area-weighted split comes later, once parcel boundaries load.
 - Decision P: premium housing is the county top value/rent band (ACS B25075 / B25063), any building type. The 80th-percentile cutoff is judgment.
+- Implausible-value floor (judgment): a rent below 10% of own-county HUD FMR for the bedroom count, or official ACS median gross rent (B25064) if FMR is missing, is `IMPLAUSIBLE_VALUE` (not UH). A sale price below 10% of official own-county ACS median home value (B25077) is the same. If neither source exists, fail closed. Flagged `IMPLAUSIBLE_VALUE_FLOOR_JUDGMENT`. $0 rent stays `RENT_NEEDED`.
 
 Display output never includes returns, ROI, “invest”, or token language.
 
