@@ -1,4 +1,7 @@
 import type { NeedKey } from "./params.ts";
+import type { ClaimedFigure, ClaimsCheck, RunKind } from "./claims.ts";
+export type { ClaimedFigure, ClaimsCheck, RunKind };
+export type OutputLabel = RunKind | "UNSET";
 
 export type SourceCitation = {
   value: number;
@@ -34,11 +37,22 @@ export type IntakeParcel = {
   brownfield_listed?: boolean;
 };
 
+export type JobCountSourceType = "permit_filing" | "economic_development_announcement" | "company_statement";
+
+export type JobCountSource = {
+  source_type: JobCountSourceType;
+  name: string;
+  url?: string;
+  date: string; // ISO date
+};
+
 export type IntakeUse = {
   id: string;
   use_class: string;
   sqft: number;
-  claimed_jobs: number;
+  /** Required for CBECS-density classes. For manufacturing, this is the sourced project-stated count. */
+  claimed_jobs?: number;
+  job_count_source?: JobCountSource;
 };
 
 export type UnitMix = { UH: number; H: number; PH: number };
@@ -68,8 +82,16 @@ export type ProjectIntake = {
   covenant_tiers?: { count: number; ami_pct_cap: number | null }[];
   acres_reported: SourceCitation[];
   parcels: IntakeParcel[];
+  /**
+   * Multi-tract sites (Decision T / t893u): list of {geoid, share} with shares summing to about 1.
+   * The scorer uses the tract with the largest share (lexicographically smallest GEOID on a tie)
+   * and discloses the main and other tracts. Area-weighted split is a later follow-up.
+   */
+  tracts?: { geoid: string; share: number }[];
   assessed_value?: number | null;
   assessed_value_status?: "known" | "missing";
+  /** Assessor record or official search URL, plus tax year. Required when assessed value is supplied. */
+  assessed_value_source?: { source: string; tax_year?: number; url?: string };
   year_built?: number | null;
   valuation_res?: number;
   valuation_nonres?: number;
@@ -79,6 +101,11 @@ export type ProjectIntake = {
   /** Cited area MFI. Required when the county is not in ga_hud_mfi.json. Never use Atlanta MFI for an unlisted county. */
   hud_mfi?: { value: number; source: string; area?: string };
   existing_homes: ExistingHomes;
+  /**
+   * Mandatory (t896u). 'PROJECT' for a real submitted project, 'ANALOG' for a
+   * comparison or synthetic scenario. Never inferred by the scorer.
+   */
+  run_kind: "PROJECT" | "ANALOG";
   budget?: number; // accepted on intake but not used as a return or token figure; ignored by the scorer
 };
 
@@ -89,6 +116,15 @@ export type IndicatorFlag = {
   county_fips?: string;
   tract_cv?: string;
   detail?: string;
+};
+
+export type AssessorLink = {
+  county_fips: string;
+  county_name?: string;
+  /** Official county or qPublic assessor search URL. Null when not verified; never guessed. */
+  url: string | null;
+  note?: string;
+  source?: string;
 };
 
 export type NotScorableReason = {
@@ -116,7 +152,18 @@ export type ScoreOk = {
   indicator_flags: IndicatorFlag[];
   demolition?: Record<string, unknown>;
   notes: Record<string, unknown>;
-  run_label: "PROJECT";
+  /** Every [NEW-METHOD] actually used on this run. */
+  pending_methods: string[];
+  assessor?: AssessorLink;
+  /** Set when parcels span tracts and a share list was provided. */
+  tract_disclosure?: string;
+  run_id: string;
+  label: RunKind;
+  /** @deprecated same as label; kept so older readers still see a run class */
+  run_label: RunKind;
+  figures: ClaimedFigure[];
+  claims_check: ClaimsCheck;
+  run_trace?: { input_hash: string; manifest_hash: string; code_ref: string };
 };
 
 export type ScoreNot = {
@@ -130,7 +177,15 @@ export type ScoreNot = {
   tract_geoid?: string;
   county_fips?: string;
   indicator_flags?: IndicatorFlag[];
-  run_label: "PROJECT";
+  assessor?: AssessorLink;
+  pending_methods?: string[];
+  tract_disclosure?: string;
+  run_id: string;
+  label: OutputLabel;
+  run_label: OutputLabel;
+  figures: ClaimedFigure[];
+  claims_check: ClaimsCheck;
+  run_trace?: { input_hash: string; manifest_hash: string; code_ref: string };
 };
 
 export type ScoreResult = ScoreOk | ScoreNot;
@@ -140,4 +195,6 @@ export type ScoreOptions = {
   now?: string;
   /** If true, also return the uncapped engine score for tests (still never a public ROI). */
   includeEngineScore?: boolean;
+  /** Test-only: append a figure with a blank source to force CLAIMS_CHECK_FAILED. */
+  _testIncompleteClaim?: boolean;
 };
