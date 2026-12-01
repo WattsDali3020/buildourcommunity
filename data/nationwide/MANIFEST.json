@@ -1,0 +1,2029 @@
+{
+ "builder": "scripts/data/nationwide/build_nationwide_inputs.py",
+ "built_at_utc": "2026-12-01T12:12:16Z",
+ "geography": {
+  "counts": {
+   "counties": 3222,
+   "tracts": 85382
+  },
+  "county_vintage": "ACS 2020-2024 counties and county-equivalents: parishes (LA), independent cities (VA, MD Baltimore city, MO St. Louis city, NV Carson City), AK boroughs/census areas, CT planning regions, PR municipios",
+  "tract_vintage": "2020 census tracts as tabulated in ACS 2020-2024 (Connecticut = 2022 planning-region GEOIDs 09110-09190)"
+ },
+ "lodes_status_by_state": {
+  "AK": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | AK (Alaska) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": false
+  },
+  "AL": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | AL (Alabama) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "AR": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | AR (Arkansas) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "AZ": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | AZ (Arizona) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "CA": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | CA (California) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "CO": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | CO (Colorado) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "CT": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | CT (Connecticut) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "DC": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | DC (District of Columbia) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "DE": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | DE (Delware) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "FL": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | FL (Florida) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "GA": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | GA (Georgia) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "HI": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | HI (Hawaii) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "IA": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | IA (Iowa) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "ID": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | ID (Idaho) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "IL": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | IL (Illinois) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "IN": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | IN (Indiana) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "KS": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | KS (Kansas) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "KY": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | KY (Kentucky) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "LA": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | LA (Louisiana) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "MA": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | MA (Massachusetts) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "MD": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | MD (Maryland) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "ME": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | ME (Maine) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "MI": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | MI (Michigan) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": false
+  },
+  "MN": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | MN (Minnesota) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "MO": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | MO (Missouri) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "MS": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | MS (Mississippi) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "MT": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | MT (Montana) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "NC": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | NC (North Carolina) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "ND": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | ND (North Dakota) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "NE": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | NE (Nebraska) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "NH": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | NH (New Hampshire) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "NJ": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | NJ (New Jersey) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "NM": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | NM (New Mexico) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "NV": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | NV (Nevada) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "NY": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | NY (New York) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "OH": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | OH (Ohio) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "OK": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | OK (Oklahoma) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "OR": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | OR (Oregon) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "PA": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | PA (Pennsylvania) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "PR": {
+   "rac": false,
+   "version": null,
+   "wac": false
+  },
+  "RI": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | RI (Rhode Island) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "SC": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | SC (South Carolina) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "SD": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | SD (South Dakota) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "TN": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | TN (Tennessee) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "TX": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | TX (Texas) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "UT": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | UT (Utah) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "VA": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | VA (Virginia) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "VT": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | VT (Vermont) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "WA": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | WA (Washington) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "WI": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | WI (Wisconsin) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "WV": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | WV (West Virginia) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  },
+  "WY": {
+   "rac": true,
+   "version": "LEHD Origin-Destination Employment Statistics (LODES) | WY (Wyoming) | Data Vintage: 20261014_0725 | Release Format Version 8.5",
+   "wac": true
+  }
+ },
+ "lodes_year": "2024",
+ "outputs": {
+  "county_indicators_v04.csv.gz": {
+   "bytes": 272880,
+   "rows": 3222,
+   "sha256": "7fadb4cdad84d70516e30bb7198f3bf2505efcfeb55aa0b1bb58d5efc11326a8"
+  },
+  "county_inputs_forrester.ndjson.gz": {
+   "bytes": 1713787,
+   "rows": 3222,
+   "sha256": "37f8cff971ea0cb3fa7f24701fe403bf01cd505a28be3a62e3c4c69fb958915b"
+  },
+  "county_reference.csv.gz": {
+   "bytes": 74981,
+   "rows": 3222,
+   "sha256": "d2ba7ae0fb5ee8c68cc4907562c1ef0408d9f410a98df23f5bed7669a394f87b"
+  },
+  "coverage_by_state.csv": {
+   "bytes": 3471,
+   "rows": 53,
+   "sha256": "642ae148ff1e2cd615dbf7dfc1760273da0349f1a65a2baaf2efbf4a767d0488"
+  },
+  "hud_income_limits_fy26_areas.csv.gz": {
+   "bytes": 165409,
+   "rows": 4764,
+   "sha256": "7ed8fe67a9305c4114df09a552e96ab1c49338cef75b91465f8f578dd10f2015"
+  },
+  "tract_indicators_v04.csv.gz": {
+   "bytes": 7006195,
+   "rows": 85382,
+   "sha256": "9f0e471be632528db66f2831c930b59f2e52df732e95101bbc5bc989977be16b"
+  },
+  "tract_inputs_forrester.ndjson.gz": {
+   "bytes": 33325001,
+   "rows": 85382,
+   "sha256": "195fbf55d575e0ceb7c15690b4adf1f8e398ad16576e558fd4daa3f499f23c21"
+  },
+  "tract_status.csv.gz": {
+   "bytes": 715768,
+   "rows": 85382,
+   "sha256": "6e7cff189479aab8e1e437ba30677f49ffc84175b9dc1e4d47be1592971e09e5"
+  }
+ },
+ "raw_files": {
+  "acs/acsdt5y2024-b01003.dat": {
+   "bytes": 18313708,
+   "cache_check": "byte size equals live Content-Length",
+   "cache_mtime_utc": "2026-11-22T18:49:37Z",
+   "cached_from": "/workspace/acs/acsdt5y2024-b01003.dat",
+   "path": "acs/acsdt5y2024-b01003.dat",
+   "remote_last_modified": "Thu, 29 Jan 2026 12:31:45 GMT",
+   "sha256": "38d1a992bb058d184009b10b9b34987279aee575e4323165cfb5706c69b6ca90",
+   "status": "OK",
+   "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b01003.dat"
+  },
+  "acs/acsdt5y2024-b08013.dat": {
+   "bytes": 15207821,
+   "cache_check": "byte size equals live Content-Length",
+   "cache_mtime_utc": "2026-11-22T18:49:35Z",
+   "cached_from": "/workspace/acs/acsdt5y2024-b08013.dat",
+   "path": "acs/acsdt5y2024-b08013.dat",
+   "remote_last_modified": "Thu, 29 Jan 2026 12:38:13 GMT",
+   "sha256": "6939fdfa046fd5bb829ec8da9549e66298cc740f6a3f5dd60e1920a08e3083fb",
+   "status": "OK",
+   "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b08013.dat"
+  },
+  "acs/acsdt5y2024-b08301.dat": {
+   "bytes": 88492616,
+   "cache_check": "byte size equals live Content-Length",
+   "cache_mtime_utc": "2026-11-22T18:49:34Z",
+   "cached_from": "/workspace/acs/acsdt5y2024-b08301.dat",
+   "path": "acs/acsdt5y2024-b08301.dat",
+   "remote_last_modified": "Thu, 29 Jan 2026 12:41:16 GMT",
+   "sha256": "552b24c135b6e7c566910914a861cda6fc798ba0cd47801b1eb64295a128c2ee",
+   "status": "OK",
+   "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b08301.dat"
+  },
+  "acs/acsdt5y2024-b08303.dat": {
+   "bytes": 64154309,
+   "cache_check": "byte size equals live Content-Length",
+   "cache_mtime_utc": "2026-11-22T18:49:36Z",
+   "cached_from": "/workspace/acs/acsdt5y2024-b08303.dat",
+   "path": "acs/acsdt5y2024-b08303.dat",
+   "remote_last_modified": "Thu, 29 Jan 2026 12:41:31 GMT",
+   "sha256": "1b9b9243afe6656fa8d760830b0b760e7de759752b49510175fd1853e1c016de",
+   "status": "OK",
+   "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b08303.dat"
+  },
+  "acs/acsdt5y2024-b17001.dat": {
+   "bytes": 118607125,
+   "cache_check": "byte size equals live Content-Length",
+   "cache_mtime_utc": "2026-11-22T18:49:36Z",
+   "cached_from": "/workspace/acs/acsdt5y2024-b17001.dat",
+   "path": "acs/acsdt5y2024-b17001.dat",
+   "remote_last_modified": "Thu, 29 Jan 2026 12:50:38 GMT",
+   "sha256": "707adda8aaff136382f4fe0858617d09062da48b1a3d2ab2e9a1047def09b531",
+   "status": "OK",
+   "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b17001.dat"
+  },
+  "acs/acsdt5y2024-b19013.dat": {
+   "bytes": 17917916,
+   "cache_check": "byte size equals live Content-Length",
+   "cache_mtime_utc": "2026-11-22T18:49:35Z",
+   "cached_from": "/workspace/acs/acsdt5y2024-b19013.dat",
+   "path": "acs/acsdt5y2024-b19013.dat",
+   "remote_last_modified": "Thu, 29 Jan 2026 12:57:38 GMT",
+   "sha256": "b25a176b0e6c339b6f3a2a0d3d8446bf06f5f080b4395993ec9a8313efb1c229",
+   "status": "OK",
+   "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b19013.dat"
+  },
+  "acs/acsdt5y2024-b19301.dat": {
+   "bytes": 17123907,
+   "path": "acs/acsdt5y2024-b19301.dat",
+   "remote_last_modified": "Thu, 29 Jan 2026 13:00:49 GMT",
+   "retrieved_at_utc": "2026-12-01T12:05:49Z",
+   "sha256": "9fc107e98fee7fa49bb8314560205569184fad65fb64b80adb5c5bdd83ccc409",
+   "status": "OK",
+   "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b19301.dat"
+  },
+  "acs/acsdt5y2024-b23025.dat": {
+   "bytes": 39968046,
+   "cache_check": "byte size equals live Content-Length",
+   "cache_mtime_utc": "2026-11-22T18:49:35Z",
+   "cached_from": "/workspace/acs/acsdt5y2024-b23025.dat",
+   "path": "acs/acsdt5y2024-b23025.dat",
+   "remote_last_modified": "Thu, 29 Jan 2026 13:06:50 GMT",
+   "sha256": "264a5bd9367c5f58d9773fa4966fa94fe1e02f9c7106bc2ab39168d6de7c3e4a",
+   "status": "OK",
+   "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b23025.dat"
+  },
+  "acs/acsdt5y2024-b25001.dat": {
+   "bytes": 17790069,
+   "cache_check": "byte size equals live Content-Length",
+   "cache_mtime_utc": "2026-11-22T18:49:35Z",
+   "cached_from": "/workspace/acs/acsdt5y2024-b25001.dat",
+   "path": "acs/acsdt5y2024-b25001.dat",
+   "remote_last_modified": "Thu, 29 Jan 2026 13:08:47 GMT",
+   "sha256": "c0833c328f5db6510541e112e6d6b7688cbadd186c2cf24ddb3c41114ec950ef",
+   "status": "OK",
+   "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25001.dat"
+  },
+  "acs/acsdt5y2024-b25002.dat": {
+   "bytes": 23400695,
+   "cache_check": "byte size equals live Content-Length",
+   "cache_mtime_utc": "2026-11-22T18:49:35Z",
+   "cached_from": "/workspace/acs/acsdt5y2024-b25002.dat",
+   "path": "acs/acsdt5y2024-b25002.dat",
+   "remote_last_modified": "Thu, 29 Jan 2026 13:08:49 GMT",
+   "sha256": "eb98debfe8e8533e9a8e647a8c5dca5dbe11401c4de4e4449b4a2ba7dc75620f",
+   "status": "OK",
+   "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25002.dat"
+  },
+  "acs/acsdt5y2024-b25003.dat": {
+   "bytes": 26901770,
+   "cache_check": "byte size equals live Content-Length",
+   "cache_mtime_utc": "2026-11-22T18:49:35Z",
+   "cached_from": "/workspace/acs/acsdt5y2024-b25003.dat",
+   "path": "acs/acsdt5y2024-b25003.dat",
+   "remote_last_modified": "Thu, 29 Jan 2026 13:08:51 GMT",
+   "sha256": "68e963e1ed60fcf6b0658579cefc6498b7a9eb780b9f3e87fd1b9775c4d4ac6c",
+   "status": "OK",
+   "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25003.dat"
+  },
+  "acs/acsdt5y2024-b25004.dat": {
+   "bytes": 35329608,
+   "cache_check": "byte size equals live Content-Length",
+   "cache_mtime_utc": "2026-11-22T18:49:35Z",
+   "cached_from": "/workspace/acs/acsdt5y2024-b25004.dat",
+   "path": "acs/acsdt5y2024-b25004.dat",
+   "remote_last_modified": "Thu, 29 Jan 2026 13:09:04 GMT",
+   "sha256": "cbc82f087ece808cf269ce8e9eb1c3227c28d82206726339a9a34dda8398ec49",
+   "status": "OK",
+   "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25004.dat"
+  },
+  "acs/acsdt5y2024-b25014.dat": {
+   "bytes": 55681065,
+   "cache_check": "byte size equals live Content-Length",
+   "cache_mtime_utc": "2026-11-22T18:49:36Z",
+   "cached_from": "/workspace/acs/acsdt5y2024-b25014.dat",
+   "path": "acs/acsdt5y2024-b25014.dat",
+   "remote_last_modified": "Thu, 29 Jan 2026 13:10:19 GMT",
+   "sha256": "020e9e669d5a49ce9f59dfff724ef1b13c5b64adc8c0959833cd32b111dcdf49",
+   "status": "OK",
+   "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25014.dat"
+  },
+  "acs/acsdt5y2024-b25024.dat": {
+   "bytes": 47866463,
+   "cache_check": "byte size equals live Content-Length",
+   "cache_mtime_utc": "2026-11-22T18:49:36Z",
+   "cached_from": "/workspace/acs/acsdt5y2024-b25024.dat",
+   "path": "acs/acsdt5y2024-b25024.dat",
+   "remote_last_modified": "Thu, 29 Jan 2026 13:10:59 GMT",
+   "sha256": "26ff26c645d1abc55c3b47998931cea45af40600a6e8d36228d3ed7493add2ef",
+   "status": "OK",
+   "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25024.dat"
+  },
+  "acs/acsdt5y2024-b25034.dat": {
+   "bytes": 50103592,
+   "cache_check": "byte size equals live Content-Length",
+   "cache_mtime_utc": "2026-11-22T18:49:36Z",
+   "cached_from": "/workspace/acs/acsdt5y2024-b25034.dat",
+   "path": "acs/acsdt5y2024-b25034.dat",
+   "remote_last_modified": "Thu, 29 Jan 2026 13:11:36 GMT",
+   "sha256": "806d6cb18e8e6c0855e065eca99164b07334cc32f521899aa45a4415ef7d380e",
+   "status": "OK",
+   "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25034.dat"
+  },
+  "acs/acsdt5y2024-b25063.dat": {
+   "bytes": 91862362,
+   "cache_check": "byte size equals live Content-Length",
+   "cache_mtime_utc": "2026-11-22T18:49:37Z",
+   "cached_from": "/workspace/acs/acsdt5y2024-b25063.dat",
+   "path": "acs/acsdt5y2024-b25063.dat",
+   "remote_last_modified": "Thu, 29 Jan 2026 13:13:08 GMT",
+   "sha256": "b52b80a8a759c830af7b6009e831b8f5ec2000f41e751d4efeb26cb23a74ece0",
+   "status": "OK",
+   "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25063.dat"
+  },
+  "acs/acsdt5y2024-b25064.dat": {
+   "bytes": 17272062,
+   "cache_check": "byte size equals live Content-Length",
+   "cache_mtime_utc": "2026-11-22T18:49:35Z",
+   "cached_from": "/workspace/acs/acsdt5y2024-b25064.dat",
+   "path": "acs/acsdt5y2024-b25064.dat",
+   "remote_last_modified": "Thu, 29 Jan 2026 13:13:09 GMT",
+   "sha256": "b36e6dc1fcef36b8b307d31b37517b64c80d8b9c70d48c9b1894242860f42eb0",
+   "status": "OK",
+   "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25064.dat"
+  },
+  "acs/acsdt5y2024-b25070.dat": {
+   "bytes": 46466758,
+   "cache_check": "byte size equals live Content-Length",
+   "cache_mtime_utc": "2026-11-22T18:49:38Z",
+   "cached_from": "/workspace/acs/acsdt5y2024-b25070.dat",
+   "path": "acs/acsdt5y2024-b25070.dat",
+   "remote_last_modified": "Thu, 29 Jan 2026 13:13:25 GMT",
+   "sha256": "862ccc17d913305d11e6f802ce4518d76b30585ea0b05b251cd8cf21f8661386",
+   "status": "OK",
+   "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25070.dat"
+  },
+  "acs/acsdt5y2024-b25075.dat": {
+   "bytes": 93571338,
+   "cache_check": "byte size equals live Content-Length",
+   "cache_mtime_utc": "2026-11-22T18:49:39Z",
+   "cached_from": "/workspace/acs/acsdt5y2024-b25075.dat",
+   "path": "acs/acsdt5y2024-b25075.dat",
+   "remote_last_modified": "Thu, 29 Jan 2026 13:13:49 GMT",
+   "sha256": "ebc81e97a2c9d29c0534e6ff056c376085ac76a1e576b5eaf2222e3d9cb2ec55",
+   "status": "OK",
+   "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25075.dat"
+  },
+  "acs/acsdt5y2024-b25077.dat": {
+   "bytes": 18496426,
+   "cache_check": "byte size equals live Content-Length",
+   "cache_mtime_utc": "2026-11-22T18:49:35Z",
+   "cached_from": "/workspace/acs/acsdt5y2024-b25077.dat",
+   "path": "acs/acsdt5y2024-b25077.dat",
+   "remote_last_modified": "Thu, 29 Jan 2026 13:13:51 GMT",
+   "sha256": "89eb2153764a2330b23959d8bbc29b3a8f3016f087b990f2a8ea0d5096d9a816",
+   "status": "OK",
+   "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25077.dat"
+  },
+  "acs/acsdt5y2024-c24010.dat": {
+   "bytes": 245510052,
+   "cache_check": "byte size equals live Content-Length",
+   "cache_mtime_utc": "2026-11-22T18:49:46Z",
+   "cached_from": "/workspace/acs/acsdt5y2024-c24010.dat",
+   "path": "acs/acsdt5y2024-c24010.dat",
+   "remote_last_modified": "Thu, 29 Jan 2026 13:26:38 GMT",
+   "sha256": "7b2913369667e995ad79fb73dfceeb895dc5cefef0ae13e6a9feb93c6043da37",
+   "status": "OK",
+   "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-c24010.dat"
+  },
+  "gaz/2024_Gaz_counties_national.zip": {
+   "bytes": 141679,
+   "path": "gaz/2024_Gaz_counties_national.zip",
+   "remote_last_modified": "Fri, 30 Aug 2024 18:40:41 GMT",
+   "retrieved_at_utc": "2026-12-01T12:05:55Z",
+   "sha256": "3c337402b5c6e8d5aa26b4278ccf4edc8989f2683765b3ffbf22296cdb2df3a0",
+   "status": "OK",
+   "url": "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2024_Gazetteer/2024_Gaz_counties_national.zip"
+  },
+  "gaz/2024_Gaz_tracts_national.zip": {
+   "bytes": 2420663,
+   "path": "gaz/2024_Gaz_tracts_national.zip",
+   "remote_last_modified": "Fri, 30 Aug 2024 18:40:44 GMT",
+   "retrieved_at_utc": "2026-12-01T12:05:54Z",
+   "sha256": "089cbeb3908833b73f7c8ea45fcc4498b788f70ab1242d87923e1762c274b5c7",
+   "status": "OK",
+   "url": "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2024_Gazetteer/2024_Gaz_tracts_national.zip"
+  },
+  "hud/Section8-FY26.xlsx": {
+   "bytes": 771324,
+   "path": "hud/Section8-FY26.xlsx",
+   "retrieved_at_utc": "2026-12-01T12:01:20Z",
+   "sha256": "bbadf0a080112fc1492c7752692c041c6a4299aad0173873b732c3f892d9aee0",
+   "status": "OK",
+   "url": "https://www.huduser.gov/portal/datasets/il/il26/Section8-FY26.xlsx"
+  },
+  "lodes/ak_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 22900,
+   "path": "lodes/ak_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:36:11 GMT",
+   "retrieved_at_utc": "2026-12-01T12:06:01Z",
+   "sha256": "5b0c2dab2a0ec3f9295a6a8c548cc19f43a511a84a17b2e927985c3b7b2e0a79",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ak/rac/ak_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/ak_version.txt": {
+   "bytes": 121,
+   "path": "lodes/ak_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:36:12 GMT",
+   "retrieved_at_utc": "2026-12-01T12:06:01Z",
+   "sha256": "8b6ac79ee85272b42e9510bc84fa7e62ff065b94148ade496d9b7492dcd4b15c",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ak/version.txt"
+  },
+  "lodes/ak_wac_S000_JT00_2024.csv.gz": {
+   "checked_at_utc": "2026-12-01T12:06:00Z",
+   "path": "lodes/ak_wac_S000_JT00_2024.csv.gz",
+   "status": "HTTP_404_NOT_PUBLISHED",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ak/wac/ak_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/al_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 2785306,
+   "path": "lodes/al_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:36:28 GMT",
+   "retrieved_at_utc": "2026-12-01T12:06:00Z",
+   "sha256": "b8a1bfab06da5e17f2d9ae7a0b744ccb10d4f681d6ff8ec1efa3e3caec0ebfe4",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/al/rac/al_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/al_version.txt": {
+   "bytes": 122,
+   "path": "lodes/al_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:37:03 GMT",
+   "retrieved_at_utc": "2026-12-01T12:06:00Z",
+   "sha256": "a121ed0d4983096225c946cf8942cb7178dcdf06d6d965252b6fe7493adcb18f",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/al/version.txt"
+  },
+  "lodes/al_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 901899,
+   "path": "lodes/al_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:36:55 GMT",
+   "retrieved_at_utc": "2026-12-01T12:05:56Z",
+   "sha256": "21adc2b94d8ec48c4236bd2993ac4c3fe958a77c64f9eca90b013253497a399b",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/al/wac/al_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/ar_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 1798837,
+   "path": "lodes/ar_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:37:13 GMT",
+   "retrieved_at_utc": "2026-12-01T12:06:11Z",
+   "sha256": "4728025748083867bd405a82c03d2201e58997732406750c3fb0cac49e6ae672",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ar/rac/ar_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/ar_version.txt": {
+   "bytes": 123,
+   "path": "lodes/ar_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:37:36 GMT",
+   "retrieved_at_utc": "2026-12-01T12:06:11Z",
+   "sha256": "01c5d4dee211fca47541e5f006f5e2253614a1b553c6a88eb484d9daacebe037",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ar/version.txt"
+  },
+  "lodes/ar_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 586580,
+   "path": "lodes/ar_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:37:30 GMT",
+   "retrieved_at_utc": "2026-12-01T12:06:08Z",
+   "sha256": "ad5f99142379aa63fbefd731ddfb3cbbb06a2ca53a581dd1525770937d74c297",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ar/wac/ar_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/az_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 2825900,
+   "path": "lodes/az_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:37:59 GMT",
+   "retrieved_at_utc": "2026-12-01T12:06:07Z",
+   "sha256": "68da066e40bf7f8f6dee310509be6619dcb9e79b5dfda6998bd62a24ac1c869b",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/az/rac/az_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/az_version.txt": {
+   "bytes": 122,
+   "path": "lodes/az_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:38:39 GMT",
+   "retrieved_at_utc": "2026-12-01T12:06:07Z",
+   "sha256": "9726211ad640c3c59d76623f56630e42d4e92e158b9829291de542e127392983",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/az/version.txt"
+  },
+  "lodes/az_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 958227,
+   "path": "lodes/az_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:38:30 GMT",
+   "retrieved_at_utc": "2026-12-01T12:06:03Z",
+   "sha256": "c7dba5e66438aa183a13be38592473b62285b8ff234f35f0cae91338f59624e6",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/az/wac/az_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/ca_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 11537081,
+   "path": "lodes/ca_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:40:47 GMT",
+   "retrieved_at_utc": "2026-12-01T12:06:32Z",
+   "sha256": "18ef8eecff55808f7c82901116b541644cd5a4af66c178baf3713ac1a0366e19",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ca/rac/ca_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/ca_version.txt": {
+   "bytes": 125,
+   "path": "lodes/ca_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:43:50 GMT",
+   "retrieved_at_utc": "2026-12-01T12:06:32Z",
+   "sha256": "d32ca6c60b0a8f4bc44531626af2c32430098f09278b03a12f70bf0b60d6b2e9",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ca/version.txt"
+  },
+  "lodes/ca_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 6372235,
+   "path": "lodes/ca_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:42:58 GMT",
+   "retrieved_at_utc": "2026-12-01T12:06:19Z",
+   "sha256": "d48ce18d196518c1245f36a00dd8a9ba47c7e8d9714b873448660d2067e51eb1",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ca/wac/ca_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/co_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 2549529,
+   "path": "lodes/co_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:44:11 GMT",
+   "retrieved_at_utc": "2026-12-01T12:06:39Z",
+   "sha256": "7fb7e7f8288d27a31d6858adb0e813fb60cd3b17abe7e1dd5905896c6140ca1c",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/co/rac/co_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/co_version.txt": {
+   "bytes": 123,
+   "path": "lodes/co_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:44:48 GMT",
+   "retrieved_at_utc": "2026-12-01T12:06:39Z",
+   "sha256": "736b8677310d761885825a3dc1c01c1a26b03f31fc1d35a4e6ff8d321171a60a",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/co/version.txt"
+  },
+  "lodes/co_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 1158571,
+   "path": "lodes/co_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:44:38 GMT",
+   "retrieved_at_utc": "2026-12-01T12:06:35Z",
+   "sha256": "e4126977f034851c9c50ee2d1846397d1b8870f7fba206ff11a3840c466ec202",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/co/wac/co_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/ct_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 1257184,
+   "path": "lodes/ct_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:45:01 GMT",
+   "retrieved_at_utc": "2026-12-01T12:06:42Z",
+   "sha256": "df1eb1b502fe95a8f7028d974c40785e34c0b5ae94b99859ae7cb039a836885a",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ct/rac/ct_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/ct_version.txt": {
+   "bytes": 126,
+   "path": "lodes/ct_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:45:21 GMT",
+   "retrieved_at_utc": "2026-12-01T12:06:44Z",
+   "sha256": "b5b7b5e3f5fe414f37547c7cb05d79c68c2b040057cdd63dc846d5b87985e0a7",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ct/version.txt"
+  },
+  "lodes/ct_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 609444,
+   "path": "lodes/ct_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:45:15 GMT",
+   "retrieved_at_utc": "2026-12-01T12:06:40Z",
+   "sha256": "5136873b4581660be731189ce954b42f96f9d9efe2c993d8fa70db5d8b0124b5",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ct/wac/ct_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/ct_xwalk.csv.gz": {
+   "bytes": 907695,
+   "path": "lodes/ct_xwalk.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:45:21 GMT",
+   "retrieved_at_utc": "2026-12-01T12:06:44Z",
+   "sha256": "f45765a919738ff9bfa5d6181ead8c3576f50b30fb04d6db2a86bf5510bf8d50",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ct/ct_xwalk.csv.gz"
+  },
+  "lodes/dc_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 153914,
+   "path": "lodes/dc_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:45:26 GMT",
+   "retrieved_at_utc": "2026-12-01T12:06:48Z",
+   "sha256": "c87d05d43db1085a77de550737ad1e201c8edb4e3e7cde5a87bfb96e78b0579f",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/dc/rac/dc_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/dc_version.txt": {
+   "bytes": 135,
+   "path": "lodes/dc_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:45:30 GMT",
+   "retrieved_at_utc": "2026-12-01T12:06:48Z",
+   "sha256": "b1d732f0e3cf30ad39f407b4391819a4bdf30790fcd8be7f5752a41da9d65eba",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/dc/version.txt"
+  },
+  "lodes/dc_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 114781,
+   "path": "lodes/dc_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:45:28 GMT",
+   "retrieved_at_utc": "2026-12-01T12:06:47Z",
+   "sha256": "8a700b12cab90319a8e726cd9b73459398736db5a66883368af95d0fca9297cd",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/dc/wac/dc_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/de_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 413784,
+   "path": "lodes/de_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:45:33 GMT",
+   "retrieved_at_utc": "2026-12-01T12:06:46Z",
+   "sha256": "2b234f1b8c79ff187bcdd5a04032da29280f286c055d2c619399fdcb0ef39e99",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/de/rac/de_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/de_version.txt": {
+   "bytes": 122,
+   "path": "lodes/de_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:45:40 GMT",
+   "retrieved_at_utc": "2026-12-01T12:06:46Z",
+   "sha256": "8d40ce96d9338f780cf8b6407731800acd95b8e6924784236bb112ad9dc8ed39",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/de/version.txt"
+  },
+  "lodes/de_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 179519,
+   "path": "lodes/de_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:45:38 GMT",
+   "retrieved_at_utc": "2026-12-01T12:06:45Z",
+   "sha256": "6d87b934194f4d61dd74f5772b58ee90d5f238995fe1f862bcd13dc707e4a911",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/de/wac/de_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/fl_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 7899918,
+   "path": "lodes/fl_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:46:56 GMT",
+   "retrieved_at_utc": "2026-12-01T12:07:02Z",
+   "sha256": "52aca6f3d3809d8e2f39c5d8393740e1a824dba14cf14cbf8d0e678b79870024",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/fl/rac/fl_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/fl_version.txt": {
+   "bytes": 122,
+   "path": "lodes/fl_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:48:51 GMT",
+   "retrieved_at_utc": "2026-12-01T12:07:02Z",
+   "sha256": "cdae7789259160414df68eb5556a9a5cf2c096bba30458adf0587edc80b2cb07",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/fl/version.txt"
+  },
+  "lodes/fl_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 3397376,
+   "path": "lodes/fl_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:48:21 GMT",
+   "retrieved_at_utc": "2026-12-01T12:06:53Z",
+   "sha256": "b78412e35e48204a1b3c54e7e117d6fc4530de91637a30f85a240fa0c2566614",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/fl/wac/fl_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/ga_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 4099480,
+   "path": "lodes/ga_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:49:26 GMT",
+   "retrieved_at_utc": "2026-12-01T12:07:10Z",
+   "sha256": "e5682b48ee5582a4e8d185e6f6bcf4d4121d152251373277198f9d4c216e8254",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ga/rac/ga_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/ga_version.txt": {
+   "bytes": 122,
+   "path": "lodes/ga_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:50:22 GMT",
+   "retrieved_at_utc": "2026-12-01T12:07:11Z",
+   "sha256": "33f717467174e2ee73798669f2e8a79f0dfbe40c62af35fdbb5356410ade7085",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ga/version.txt"
+  },
+  "lodes/ga_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 1575541,
+   "path": "lodes/ga_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:50:07 GMT",
+   "retrieved_at_utc": "2026-12-01T12:07:05Z",
+   "sha256": "b908ff5ac324849be868597cb7855464089fce0343449d82c09500c20caedb40",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ga/wac/ga_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/hi_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 315975,
+   "path": "lodes/hi_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:50:25 GMT",
+   "retrieved_at_utc": "2026-12-01T12:07:12Z",
+   "sha256": "e146636e8fc016d49403251845e29b5d40dcd8db7e36f229ed2076aefe803c7b",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/hi/rac/hi_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/hi_version.txt": {
+   "bytes": 121,
+   "path": "lodes/hi_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:50:32 GMT",
+   "retrieved_at_utc": "2026-12-01T12:07:13Z",
+   "sha256": "85101de6313467704bb62cc2ebda49f4fa2f0612e03dc0260ddeb0636f5a621a",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/hi/version.txt"
+  },
+  "lodes/hi_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 170244,
+   "path": "lodes/hi_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:50:29 GMT",
+   "retrieved_at_utc": "2026-12-01T12:07:11Z",
+   "sha256": "88d9df8d874aa00db8f7e7632967e39d802c2c2cf79b92a9f4f320602a0f6084",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/hi/wac/hi_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/ia_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 2356702,
+   "path": "lodes/ia_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:50:44 GMT",
+   "retrieved_at_utc": "2026-12-01T12:07:40Z",
+   "sha256": "9ba25f71fad2fe89461d40740228efc7b3d650e23ef20cf07fdcc75b3da705e2",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ia/rac/ia_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/ia_version.txt": {
+   "bytes": 119,
+   "path": "lodes/ia_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:51:13 GMT",
+   "retrieved_at_utc": "2026-12-01T12:07:40Z",
+   "sha256": "9342e8dd636d9d593b4828b9772d0700134b4c65fa5fbdc05c6438f27e48ca62",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ia/version.txt"
+  },
+  "lodes/ia_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 777802,
+   "path": "lodes/ia_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:51:05 GMT",
+   "retrieved_at_utc": "2026-12-01T12:07:37Z",
+   "sha256": "ba873f455035e4e9c4a83f05682ec93b10e9f2115002942475c4be3683a23e9a",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ia/wac/ia_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/id_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 1034639,
+   "path": "lodes/id_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:51:19 GMT",
+   "retrieved_at_utc": "2026-12-01T12:07:16Z",
+   "sha256": "2098ada3423378b6671c06f9d30a1757176c902571a7b1618cbf1982598321c0",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/id/rac/id_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/id_version.txt": {
+   "bytes": 120,
+   "path": "lodes/id_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:51:35 GMT",
+   "retrieved_at_utc": "2026-12-01T12:07:16Z",
+   "sha256": "229246822ac9e324821a4f7f0df2f52ddbc4fdab53e176f5e4ec33be4f112dfe",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/id/version.txt"
+  },
+  "lodes/id_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 457560,
+   "path": "lodes/id_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:51:30 GMT",
+   "retrieved_at_utc": "2026-12-01T12:07:14Z",
+   "sha256": "a730173c6681834d51950e8e0d660975faae93b2a411481bdee40f1dca998a2f",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/id/wac/id_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/il_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 6533315,
+   "path": "lodes/il_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:52:21 GMT",
+   "retrieved_at_utc": "2026-12-01T12:07:27Z",
+   "sha256": "4cfb385d690e01b439ffc50b50bd9acd20bed754248e06b9fdb4a12f16ee7e07",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/il/rac/il_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/il_version.txt": {
+   "bytes": 123,
+   "path": "lodes/il_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:53:43 GMT",
+   "retrieved_at_utc": "2026-12-01T12:07:27Z",
+   "sha256": "574f6571ffb4f67d092510658d7edda30641c8ac77dfa640e5036dcd2f43394d",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/il/version.txt"
+  },
+  "lodes/il_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 2141544,
+   "path": "lodes/il_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:53:25 GMT",
+   "retrieved_at_utc": "2026-12-01T12:07:19Z",
+   "sha256": "68a796f5947ab9767d2308716c4fed45b4c9bb9befc1739e5cdb9d8e710b734b",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/il/wac/il_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/in_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 3732903,
+   "path": "lodes/in_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:54:08 GMT",
+   "retrieved_at_utc": "2026-12-01T12:07:35Z",
+   "sha256": "7bf5d63949f5247d931df556034305908060e9f20acbc7ef12d57a07034a3975",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/in/rac/in_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/in_version.txt": {
+   "bytes": 122,
+   "path": "lodes/in_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:54:55 GMT",
+   "retrieved_at_utc": "2026-12-01T12:07:35Z",
+   "sha256": "c462f77d2885a3e277edf93c85f38a90b0eea0efca6ba3e838877b4174ddf2c3",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/in/version.txt"
+  },
+  "lodes/in_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 1250436,
+   "path": "lodes/in_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:54:43 GMT",
+   "retrieved_at_utc": "2026-12-01T12:07:29Z",
+   "sha256": "4832a03db8172adda048492a7b3c07be008907a0949f63351485e98d95adabe9",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/in/wac/in_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/ks_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 2037593,
+   "path": "lodes/ks_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:55:05 GMT",
+   "retrieved_at_utc": "2026-12-01T12:07:44Z",
+   "sha256": "bf13a2dbba9b7fcd9436bd05b57da4595fb102a92f4afaf48e29984077a4e046",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ks/rac/ks_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/ks_version.txt": {
+   "bytes": 121,
+   "path": "lodes/ks_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:55:30 GMT",
+   "retrieved_at_utc": "2026-12-01T12:07:45Z",
+   "sha256": "99c19bcb52ba866047ef7ab60df3829e84f6f050e0d4f11865c67e2730567a82",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ks/version.txt"
+  },
+  "lodes/ks_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 704772,
+   "path": "lodes/ks_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:55:23 GMT",
+   "retrieved_at_utc": "2026-12-01T12:07:41Z",
+   "sha256": "c4e05e7e3abf44794380a773ef73a0f34f55dcabf7ecd2c102e6ee3f08e90a1e",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ks/wac/ks_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/ky_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 2092004,
+   "path": "lodes/ky_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:55:45 GMT",
+   "retrieved_at_utc": "2026-12-01T12:07:50Z",
+   "sha256": "07563e208b95cbc4c07f01d86457bb532d6dac49fbfbbf38e490ba28ecb09930",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ky/rac/ky_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/ky_version.txt": {
+   "bytes": 123,
+   "path": "lodes/ky_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:56:13 GMT",
+   "retrieved_at_utc": "2026-12-01T12:07:50Z",
+   "sha256": "b4560245d4f9d31a4e59612f717d9a78106910c29a2fe93b40fd30ecd56f45df",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ky/version.txt"
+  },
+  "lodes/ky_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 801828,
+   "path": "lodes/ky_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:56:06 GMT",
+   "retrieved_at_utc": "2026-12-01T12:07:46Z",
+   "sha256": "cbbc7ff79f981742468b9b8cbb5ac9ace2ef545b22e6fbe22c33fde28a20c500",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ky/wac/ky_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/la_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 2180334,
+   "path": "lodes/la_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:56:29 GMT",
+   "retrieved_at_utc": "2026-12-01T12:07:55Z",
+   "sha256": "3a83ec30214c3b084bf9caac741fbafafdfc84ee2482af28564a2610fa8b1776",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/la/rac/la_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/la_version.txt": {
+   "bytes": 124,
+   "path": "lodes/la_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:56:59 GMT",
+   "retrieved_at_utc": "2026-12-01T12:07:55Z",
+   "sha256": "4a5dd50ff6dc1ad434bb20e6c55a8b6e59a69842fd253e0404e62f37bea6e104",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/la/version.txt"
+  },
+  "lodes/la_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 867005,
+   "path": "lodes/la_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:56:51 GMT",
+   "retrieved_at_utc": "2026-12-01T12:07:51Z",
+   "sha256": "011f5d7204af0e5f891aac6ccc1d54f881072e91cdc4d7496da7e3201bbfc9f4",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/la/wac/la_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/ma_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 2597924,
+   "path": "lodes/ma_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:57:27 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:08Z",
+   "sha256": "19fc04d67e724dfd4accfc95dd6d14f891632fdc7fbe40faefd1d8aee761800a",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ma/rac/ma_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/ma_version.txt": {
+   "bytes": 128,
+   "path": "lodes/ma_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:58:05 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:09Z",
+   "sha256": "1b3f2d63719cee67d10316f3a4afc494a259228d7697e759b350d5dd60722b3a",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ma/version.txt"
+  },
+  "lodes/ma_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 1228170,
+   "path": "lodes/ma_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:57:55 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:05Z",
+   "sha256": "9f4492c69310e2fd52d4ba6786d1499a08456beb6f3a9f6c06d292806d005f34",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ma/wac/ma_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/md_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 1917820,
+   "path": "lodes/md_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:58:24 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:03Z",
+   "sha256": "f2301739f625e174739be37a93777169743e27d0a3287011f67a93f907b7a22a",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/md/rac/md_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/md_version.txt": {
+   "bytes": 123,
+   "path": "lodes/md_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:58:53 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:03Z",
+   "sha256": "b0168d0555f3d259940d49b9d6b525acd3248037110ff3f561ef23cc17e6201b",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/md/version.txt"
+  },
+  "lodes/md_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 802584,
+   "path": "lodes/md_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:58:46 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:00Z",
+   "sha256": "ca4b51e8a5d5868d9090ee5c2c82e886061a4cbb49ce1a9119054178c95ef053",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/md/wac/md_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/me_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 707429,
+   "path": "lodes/me_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:58:58 GMT",
+   "retrieved_at_utc": "2026-12-01T12:07:58Z",
+   "sha256": "222d8ed19f09b784769c6951f5eb6016439226c61de3c914e9acae8bc6c2141a",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/me/rac/me_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/me_version.txt": {
+   "bytes": 120,
+   "path": "lodes/me_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:59:09 GMT",
+   "retrieved_at_utc": "2026-12-01T12:07:58Z",
+   "sha256": "6ace664c015354f371faafff60d3c383a3df1986f264cf8d9a3f427d07379f92",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/me/version.txt"
+  },
+  "lodes/me_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 303908,
+   "path": "lodes/me_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:59:05 GMT",
+   "retrieved_at_utc": "2026-12-01T12:07:56Z",
+   "sha256": "5952a873ce0c168ebf9650a2415f49657e954cc2762963afcaacdb61e5751333",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/me/wac/me_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/mi_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 731688,
+   "path": "lodes/mi_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:59:09 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:10Z",
+   "sha256": "51080bd644a8ef1f92969a8d883169dbac9223c4d3097bdc965d9d7914fe21ea",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/mi/rac/mi_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/mi_version.txt": {
+   "bytes": 123,
+   "path": "lodes/mi_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:59:16 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:11Z",
+   "sha256": "5fcb7072e93ba2847045b8d0dbb54bd82708bbdb957a1f40305d03509b99367e",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/mi/version.txt"
+  },
+  "lodes/mi_wac_S000_JT00_2024.csv.gz": {
+   "checked_at_utc": "2026-12-01T12:08:09Z",
+   "path": "lodes/mi_wac_S000_JT00_2024.csv.gz",
+   "status": "HTTP_404_NOT_PUBLISHED",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/mi/wac/mi_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/mn_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 3083395,
+   "path": "lodes/mn_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 17:59:37 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:17Z",
+   "sha256": "d5805475ce6450a5fa5bd555e866139a8ceae3b4b11a39cb5991427dc05b5849",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/mn/rac/mn_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/mn_version.txt": {
+   "bytes": 124,
+   "path": "lodes/mn_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:00:15 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:18Z",
+   "sha256": "3bd67b03a440431d45d1737e632e5585b0c411a22f56aca07093554b3e018da1",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/mn/version.txt"
+  },
+  "lodes/mn_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 1082311,
+   "path": "lodes/mn_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:00:06 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:13Z",
+   "sha256": "a843fbda52d0f8f01e00723b517cb2e04a08e444389e280c44e3e91e43f9a686",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/mn/wac/mn_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/mo_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 3531758,
+   "path": "lodes/mo_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:00:38 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:28Z",
+   "sha256": "cada9ef37907c2416f5bba1d0888658ec9bca144c37315c8ad470d18b4eb627a",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/mo/rac/mo_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/mo_version.txt": {
+   "bytes": 123,
+   "path": "lodes/mo_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:01:21 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:28Z",
+   "sha256": "f50d17161afe0bdf6182fb55e5b73d0a741c07f460b832e2bedfd61511a01a2f",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/mo/version.txt"
+  },
+  "lodes/mo_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 1245159,
+   "path": "lodes/mo_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:01:10 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:24Z",
+   "sha256": "c26209e1c9d1132dd053baf5399a23860faed4da647614fe8678b3faed3cf6d2",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/mo/wac/mo_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/ms_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 1660074,
+   "path": "lodes/ms_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:01:30 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:21Z",
+   "sha256": "7bc2daf9095538b1b95ebcff4fdf9d9c0c12d35e79f67650571345925a8a91ea",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ms/rac/ms_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/ms_version.txt": {
+   "bytes": 126,
+   "path": "lodes/ms_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:01:51 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:22Z",
+   "sha256": "16d909603bf1393a8efa419e86b895fe4c24ff2b21ece0a11fe7024e33e55ac7",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ms/version.txt"
+  },
+  "lodes/ms_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 502878,
+   "path": "lodes/ms_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:01:46 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:19Z",
+   "sha256": "5e6e19691a4a625415788e424868b33263a1ba6971deb41d4f8fd6a49d598a0f",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ms/wac/ms_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/mt_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 808774,
+   "path": "lodes/mt_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:01:55 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:31Z",
+   "sha256": "f43a1eaf3eb4fec43079ace569d7e33f3bdd86a2111ab99ab2b4e13dbfab93d2",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/mt/rac/mt_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/mt_version.txt": {
+   "bytes": 122,
+   "path": "lodes/mt_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:02:06 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:31Z",
+   "sha256": "7e35a7ae42b0e92c4e36f42f84c6f73b5a008a378dfffd49a23071aac02bfa27",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/mt/version.txt"
+  },
+  "lodes/mt_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 361186,
+   "path": "lodes/mt_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:02:02 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:30Z",
+   "sha256": "cf79c10556e49158647508e3006e1e18704da8afa44976a0925c87d5d6554c3f",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/mt/wac/mt_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/nc_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 4478254,
+   "path": "lodes/nc_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:02:42 GMT",
+   "retrieved_at_utc": "2026-12-01T12:09:13Z",
+   "sha256": "37f98aac1b63ee6c1680a69a8f10f938e309993ad72dbd51b5572ca8802d3aad",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/nc/rac/nc_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/nc_version.txt": {
+   "bytes": 129,
+   "path": "lodes/nc_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:03:42 GMT",
+   "retrieved_at_utc": "2026-12-01T12:09:14Z",
+   "sha256": "2f3fed191eaa5dd37b31936ab47c44c12edf2c771509c252f3ba4c0c4802466d",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/nc/version.txt"
+  },
+  "lodes/nc_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 1906046,
+   "path": "lodes/nc_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:03:26 GMT",
+   "retrieved_at_utc": "2026-12-01T12:09:07Z",
+   "sha256": "2ba8df1e8b8a397bb0b6f7d814c92065bb6518e13c29e0afd3b51f85fb3f00d0",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/nc/wac/nc_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/nd_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 643093,
+   "path": "lodes/nd_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:03:46 GMT",
+   "retrieved_at_utc": "2026-12-01T12:09:16Z",
+   "sha256": "70fceb9380eab6ceba9f7bbf612382b4a109e44fcfbb1f51ff4277c0cc95c85f",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/nd/rac/nd_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/nd_version.txt": {
+   "bytes": 127,
+   "path": "lodes/nd_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:03:54 GMT",
+   "retrieved_at_utc": "2026-12-01T12:09:16Z",
+   "sha256": "b96d2ba853b8a8b102f494ff9cf831954caea485148837f0df09a73c08e77600",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/nd/version.txt"
+  },
+  "lodes/nd_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 252268,
+   "path": "lodes/nd_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:03:51 GMT",
+   "retrieved_at_utc": "2026-12-01T12:09:15Z",
+   "sha256": "79b9a8f8b3a25b5c6c18051b0bc53f49c15c3f412d10d7b5f85bfdca2ba7057e",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/nd/wac/nd_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/ne_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 1487493,
+   "path": "lodes/ne_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:04:02 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:35Z",
+   "sha256": "1e26cf402b817d40d25e4f2c63b203117b841838dff118317a9932d105c70d26",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ne/rac/ne_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/ne_version.txt": {
+   "bytes": 123,
+   "path": "lodes/ne_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:04:20 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:35Z",
+   "sha256": "f1629965b071a1806148a5d6a6fdd52538110d135b22de467b0b0121c7ca54d9",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ne/version.txt"
+  },
+  "lodes/ne_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 516675,
+   "path": "lodes/ne_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:04:15 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:33Z",
+   "sha256": "1ef7392b8fbe6bf9a86ab146c8a8acfa5bbde8e433c44a892fa04fb49461aa80",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ne/wac/ne_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/nh_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 650382,
+   "path": "lodes/nh_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:04:26 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:40Z",
+   "sha256": "80e803289077b246fe07aa021cf305b13987eed4528850d76e5a3abfe113a88c",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/nh/rac/nh_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/nh_version.txt": {
+   "bytes": 128,
+   "path": "lodes/nh_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:04:36 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:41Z",
+   "sha256": "18955f9bfb07dac097d6c97309191d5ed254a22792868aef51a9a0da2f5660c3",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/nh/version.txt"
+  },
+  "lodes/nh_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 265852,
+   "path": "lodes/nh_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:04:33 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:39Z",
+   "sha256": "83da0c5eed8b08bb720479dd117e215a34fc0629ba9b785b888b1c077a8e7b48",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/nh/wac/nh_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/nj_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 3383598,
+   "path": "lodes/nj_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:05:09 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:48Z",
+   "sha256": "4ba5e9544c33283dba80096ba97bcde7049a4a6f5b0b7a1c1d87a32123107d22",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/nj/rac/nj_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/nj_version.txt": {
+   "bytes": 125,
+   "path": "lodes/nj_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:05:58 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:48Z",
+   "sha256": "dbc9654bba79aa4568be0c6618e40cddfe54d50a2ffde17fc340bcb6a6d63015",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/nj/version.txt"
+  },
+  "lodes/nj_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 1476360,
+   "path": "lodes/nj_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:05:46 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:43Z",
+   "sha256": "3a22afb10f65a340cc17307bd19a754937c5bc34e474215f19f7524c46553fde",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/nj/wac/nj_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/nm_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 1172323,
+   "path": "lodes/nm_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:06:04 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:51Z",
+   "sha256": "851e11914b2ca5b5104d8f292d09b8fdd3446f55c66ee50d3116848d9d68f393",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/nm/rac/nm_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/nm_version.txt": {
+   "bytes": 125,
+   "path": "lodes/nm_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:06:20 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:52Z",
+   "sha256": "a07080da99ba03193f76b93a57f4ae9538b45cc6ab9b26ef295a52db198cde74",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/nm/version.txt"
+  },
+  "lodes/nm_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 404736,
+   "path": "lodes/nm_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:06:16 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:49Z",
+   "sha256": "7ce9bbe46cc18d94c6e38007c79368bc7517c87402646d484097db90f26e56e7",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/nm/wac/nm_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/nv_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 1016919,
+   "path": "lodes/nv_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:06:29 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:38Z",
+   "sha256": "c2a5811f28196abfdd38cada6ef58b96a7668e2e062da6186be2d06c4e5bb37f",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/nv/rac/nv_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/nv_version.txt": {
+   "bytes": 121,
+   "path": "lodes/nv_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:06:44 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:38Z",
+   "sha256": "b080945393c0dd6774faed1050477a4c9f22618e961f7694290b2ee3065b0699",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/nv/version.txt"
+  },
+  "lodes/nv_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 355342,
+   "path": "lodes/nv_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:06:40 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:36Z",
+   "sha256": "6da63dae9e9672a3bf193df3578f72386b72310e15882883cbc998efa2f3b99a",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/nv/wac/nv_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/ny_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 6306234,
+   "path": "lodes/ny_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:07:53 GMT",
+   "retrieved_at_utc": "2026-12-01T12:09:05Z",
+   "sha256": "5e03ade4b0555a66190f026eb8e9f083f994ea2e10d2a23d45b7cd4cba01a804",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ny/rac/ny_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/ny_version.txt": {
+   "bytes": 123,
+   "path": "lodes/ny_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:09:21 GMT",
+   "retrieved_at_utc": "2026-12-01T12:09:05Z",
+   "sha256": "29bbcef7595ac1e1af8e4c098bd871a577ecf9b401e6c44167546adf4b0d3291",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ny/version.txt"
+  },
+  "lodes/ny_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 2763988,
+   "path": "lodes/ny_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:08:57 GMT",
+   "retrieved_at_utc": "2026-12-01T12:08:55Z",
+   "sha256": "8e9049fd30e7d380defe8b84a97381e06e56f5043b78d9eba49006f02bcd580e",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ny/wac/ny_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/oh_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 5408564,
+   "path": "lodes/oh_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:10:03 GMT",
+   "retrieved_at_utc": "2026-12-01T12:09:26Z",
+   "sha256": "ad458aca59a1a0c3117b0c3cc0d18777f528a135ca790885d708ce863bf92042",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/oh/rac/oh_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/oh_version.txt": {
+   "bytes": 119,
+   "path": "lodes/oh_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:11:12 GMT",
+   "retrieved_at_utc": "2026-12-01T12:09:27Z",
+   "sha256": "1f97e7a5f85d13da68e1bce33998f808370324f7dd9997adbf3518fc517738fb",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/oh/version.txt"
+  },
+  "lodes/oh_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 1897387,
+   "path": "lodes/oh_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:10:56 GMT",
+   "retrieved_at_utc": "2026-12-01T12:09:19Z",
+   "sha256": "ba74d1be68e8d462ceffba0a87060f1c8c7e69b8bb1550126c373b5761b796c2",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/oh/wac/oh_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/ok_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 2451866,
+   "path": "lodes/ok_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:11:25 GMT",
+   "retrieved_at_utc": "2026-12-01T12:09:32Z",
+   "sha256": "0070da3f0e0c2ceab1e9ddfc3efffebc0ffa9856386f930775d6abe8b9f54f3d",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ok/rac/ok_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/ok_version.txt": {
+   "bytes": 123,
+   "path": "lodes/ok_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:11:55 GMT",
+   "retrieved_at_utc": "2026-12-01T12:09:32Z",
+   "sha256": "2dfb4b186e5180aebff1d22ed47461fcc06285e6bfc3444b7d88352c07d47013",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ok/version.txt"
+  },
+  "lodes/ok_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 812108,
+   "path": "lodes/ok_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:11:47 GMT",
+   "retrieved_at_utc": "2026-12-01T12:09:29Z",
+   "sha256": "29278c929963d4244ac9b04da8a6bf52e504b2241ff6a9b932b1f0491c00672b",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ok/wac/ok_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/or_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 1942470,
+   "path": "lodes/or_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:12:10 GMT",
+   "retrieved_at_utc": "2026-12-01T12:09:36Z",
+   "sha256": "725f88ac116fb1ee3ca458e3e4acebc1e4a029cad9003676742b6ed6e7a1ab9d",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/or/rac/or_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/or_version.txt": {
+   "bytes": 121,
+   "path": "lodes/or_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:12:38 GMT",
+   "retrieved_at_utc": "2026-12-01T12:09:37Z",
+   "sha256": "4a022ee3e48350310262249de390dc062f980f206e76dde24d44817f34909a74",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/or/version.txt"
+  },
+  "lodes/or_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 955257,
+   "path": "lodes/or_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:12:30 GMT",
+   "retrieved_at_utc": "2026-12-01T12:09:34Z",
+   "sha256": "73e149af25aceb72e83c8b7da80916f89895279c8b0dba1b7e46e21f4c5e79e5",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/or/wac/or_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/pa_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 6675750,
+   "path": "lodes/pa_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:13:26 GMT",
+   "retrieved_at_utc": "2026-12-01T12:09:49Z",
+   "sha256": "8bcc53df32c91ca963ff83582cb33dca37739e91d6f4b4ad18d681d9e845dbee",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/pa/rac/pa_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/pa_version.txt": {
+   "bytes": 127,
+   "path": "lodes/pa_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:14:53 GMT",
+   "retrieved_at_utc": "2026-12-01T12:09:49Z",
+   "sha256": "3b1ace77ca443ea02a386850a684bf452598b93c6389f892a466292c66b05f5e",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/pa/version.txt"
+  },
+  "lodes/pa_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 2436190,
+   "path": "lodes/pa_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:14:32 GMT",
+   "retrieved_at_utc": "2026-12-01T12:09:40Z",
+   "sha256": "df77635bf1d0d0d25ab2833d0a55285afb7aa8694f1597b83870325a00e11f6b",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/pa/wac/pa_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/pr_rac_S000_JT00_2024.csv.gz": {
+   "checked_at_utc": "2026-12-01T12:11:00Z",
+   "path": "lodes/pr_rac_S000_JT00_2024.csv.gz",
+   "status": "HTTP_404_NOT_PUBLISHED",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/pr/rac/pr_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/pr_wac_S000_JT00_2024.csv.gz": {
+   "checked_at_utc": "2026-12-01T12:10:59Z",
+   "path": "lodes/pr_wac_S000_JT00_2024.csv.gz",
+   "status": "HTTP_404_NOT_PUBLISHED",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/pr/wac/pr_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/ri_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 572899,
+   "path": "lodes/ri_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:14:57 GMT",
+   "retrieved_at_utc": "2026-12-01T12:09:51Z",
+   "sha256": "817a1234ac0cb19556e614019712386e55b434a28ac9b5e33776ccae9453a40a",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ri/rac/ri_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/ri_version.txt": {
+   "bytes": 127,
+   "path": "lodes/ri_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:15:07 GMT",
+   "retrieved_at_utc": "2026-12-01T12:09:52Z",
+   "sha256": "dc684443bd5070da1f2d571f4f2924448cf8cd3329406ef1fbe35bbf7a7dd112",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ri/version.txt"
+  },
+  "lodes/ri_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 236009,
+   "path": "lodes/ri_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:15:04 GMT",
+   "retrieved_at_utc": "2026-12-01T12:09:50Z",
+   "sha256": "37c8b754ea278c314eef3a43727248c63752e03d0a46c7565ee4e4847e11278a",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ri/wac/ri_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/sc_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 2521914,
+   "path": "lodes/sc_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:15:23 GMT",
+   "retrieved_at_utc": "2026-12-01T12:09:57Z",
+   "sha256": "2f7c7dc0ab46dd89693dc1039f10f27c83951218c8abdb23a930d8d2a1208381",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/sc/rac/sc_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/sc_version.txt": {
+   "bytes": 129,
+   "path": "lodes/sc_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:15:57 GMT",
+   "retrieved_at_utc": "2026-12-01T12:09:57Z",
+   "sha256": "6a66d9a3a584e95c1e273fe93f252a775d0a5dee204f0bb7c104b434aec98c84",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/sc/version.txt"
+  },
+  "lodes/sc_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 907672,
+   "path": "lodes/sc_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:15:48 GMT",
+   "retrieved_at_utc": "2026-12-01T12:09:53Z",
+   "sha256": "e22c59a39fe3ad65f3623bdf84b7a65537eba0017c6bb545b9eaa944ce23303a",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/sc/wac/sc_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/sd_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 705883,
+   "path": "lodes/sd_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:16:00 GMT",
+   "retrieved_at_utc": "2026-12-01T12:09:59Z",
+   "sha256": "f79e88715507a7f82e79c719e88c527e9ffa648fbcb86a8453cc2b7565d4ab25",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/sd/rac/sd_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/sd_version.txt": {
+   "bytes": 127,
+   "path": "lodes/sd_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:16:09 GMT",
+   "retrieved_at_utc": "2026-12-01T12:10:00Z",
+   "sha256": "ffff193b24895952c5b73a086529111e3b4955981c1bd4f1f00924088a618c06",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/sd/version.txt"
+  },
+  "lodes/sd_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 276803,
+   "path": "lodes/sd_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:16:06 GMT",
+   "retrieved_at_utc": "2026-12-01T12:09:58Z",
+   "sha256": "4c1d2d059f479f54a962b068718dc5e1ad561cb57b1d22d06e47d6f89ebd57fa",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/sd/wac/sd_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/tn_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 3228146,
+   "path": "lodes/tn_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:16:33 GMT",
+   "retrieved_at_utc": "2026-12-01T12:10:07Z",
+   "sha256": "de155e7800bc610f3e11e459d03eb155a8f7677aa5ba1cbd35f2210bbf53e3b5",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/tn/rac/tn_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/tn_version.txt": {
+   "bytes": 124,
+   "path": "lodes/tn_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:17:14 GMT",
+   "retrieved_at_utc": "2026-12-01T12:10:07Z",
+   "sha256": "50612c71f6994c78082a9dc1ca61a32b9595be483b52c703fc096b1eaff59cea",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/tn/version.txt"
+  },
+  "lodes/tn_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 1068626,
+   "path": "lodes/tn_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:17:04 GMT",
+   "retrieved_at_utc": "2026-12-01T12:10:02Z",
+   "sha256": "f4498d72252049cf37882c55941854d594613fab303126d9069c61dbefa20f2e",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/tn/wac/tn_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/tx_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 11637041,
+   "path": "lodes/tx_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:18:51 GMT",
+   "retrieved_at_utc": "2026-12-01T12:10:27Z",
+   "sha256": "a1b34c24958f52e6a917da13170fe247c607e8a57fdb464218a33fc49d0f7865",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/tx/rac/tx_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/tx_version.txt": {
+   "bytes": 120,
+   "path": "lodes/tx_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:21:26 GMT",
+   "retrieved_at_utc": "2026-12-01T12:10:27Z",
+   "sha256": "dbc83e456dc64d52371a08ccac89de8ecdbefa47465aeb34951bed48a9feef6b",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/tx/version.txt"
+  },
+  "lodes/tx_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 4282181,
+   "path": "lodes/tx_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:20:49 GMT",
+   "retrieved_at_utc": "2026-12-01T12:10:12Z",
+   "sha256": "713d0b096ec7a32422155845e0e5914f9e29350f8569ce940c7350177f9e9cd4",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/tx/wac/tx_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/ut_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 1317264,
+   "path": "lodes/ut_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:21:38 GMT",
+   "retrieved_at_utc": "2026-12-01T12:10:31Z",
+   "sha256": "4dd7e6599dda0979526a85dfafccd25768064e2d7d53b8702f504b7fb5d4be6f",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ut/rac/ut_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/ut_version.txt": {
+   "bytes": 119,
+   "path": "lodes/ut_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:21:58 GMT",
+   "retrieved_at_utc": "2026-12-01T12:10:31Z",
+   "sha256": "cf5af65666cb196f2bdf907932c50cec22f2057dbf244cb111cdcbb22f442b8a",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ut/version.txt"
+  },
+  "lodes/ut_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 616113,
+   "path": "lodes/ut_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:21:53 GMT",
+   "retrieved_at_utc": "2026-12-01T12:10:29Z",
+   "sha256": "3a0e3ab6a9a699779a3d2f44984323c436f791c72b63346f9b73311a25a7abc7",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ut/wac/ut_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/va_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 3127462,
+   "path": "lodes/va_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:22:27 GMT",
+   "retrieved_at_utc": "2026-12-01T12:10:40Z",
+   "sha256": "39d9f84c6bd7441d220fb8c8e13759e4d28a55bc4adf96f66e45bfcfce54aeb3",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/va/rac/va_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/va_version.txt": {
+   "bytes": 123,
+   "path": "lodes/va_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:23:11 GMT",
+   "retrieved_at_utc": "2026-12-01T12:10:40Z",
+   "sha256": "d8f689cee2dd6d86c15460045ea0a051c2121563d544874b948e0fb40b48d239",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/va/version.txt"
+  },
+  "lodes/va_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 1356318,
+   "path": "lodes/va_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:22:59 GMT",
+   "retrieved_at_utc": "2026-12-01T12:10:35Z",
+   "sha256": "e131faac86e95903a9ff127fd9ce5974751bba59910907789b046f9d1e773a6b",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/va/wac/va_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/vt_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 387670,
+   "path": "lodes/vt_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:23:14 GMT",
+   "retrieved_at_utc": "2026-12-01T12:10:33Z",
+   "sha256": "6a03c227df9b9638f452ef676beceadd893e90f0fa6d2886414fe61fc4b103ba",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/vt/rac/vt_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/vt_version.txt": {
+   "bytes": 122,
+   "path": "lodes/vt_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:23:20 GMT",
+   "retrieved_at_utc": "2026-12-01T12:10:33Z",
+   "sha256": "eb8a5fbcc1cd7423a7f3a175e6896c9fd18d94b71bb31c6be4c4ec62d94643fa",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/vt/version.txt"
+  },
+  "lodes/vt_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 157736,
+   "path": "lodes/vt_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:23:18 GMT",
+   "retrieved_at_utc": "2026-12-01T12:10:32Z",
+   "sha256": "bfc7199d82cf86dcc3658290902cc2f8900be959d5900ca2fa3bea93c5b27e51",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/vt/wac/vt_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/wa_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 2985068,
+   "path": "lodes/wa_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:23:44 GMT",
+   "retrieved_at_utc": "2026-12-01T12:10:47Z",
+   "sha256": "239eee934da0c6bf82ca5a8cbc8fe7225beb7f50038313d66d1a5f2cfe5f7b6e",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/wa/rac/wa_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/wa_version.txt": {
+   "bytes": 125,
+   "path": "lodes/wa_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:24:26 GMT",
+   "retrieved_at_utc": "2026-12-01T12:10:47Z",
+   "sha256": "07ba84ba0c762749cbfb6bf1459425726c454e6f5b2ef6601a2d450dfafe42aa",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/wa/version.txt"
+  },
+  "lodes/wa_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 1314443,
+   "path": "lodes/wa_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:24:15 GMT",
+   "retrieved_at_utc": "2026-12-01T12:10:43Z",
+   "sha256": "36c00527c838754aa2c3420d6f4f2d2a2a5d4e8e069f6e66b4b5d1b871801fc6",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/wa/wac/wa_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/wi_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 3377573,
+   "path": "lodes/wi_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:24:49 GMT",
+   "retrieved_at_utc": "2026-12-01T12:10:56Z",
+   "sha256": "c0ad2112da08adde63bc69b0ec657affcbce9045b37d67a3a86675aa21ce653f",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/wi/rac/wi_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/wi_version.txt": {
+   "bytes": 124,
+   "path": "lodes/wi_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:25:33 GMT",
+   "retrieved_at_utc": "2026-12-01T12:10:57Z",
+   "sha256": "45b594a8a2ee2bdbdc4c4164c802718e7f5a99a2a8460139f74e2c2f542fc01c",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/wi/version.txt"
+  },
+  "lodes/wi_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 1289884,
+   "path": "lodes/wi_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:25:21 GMT",
+   "retrieved_at_utc": "2026-12-01T12:10:52Z",
+   "sha256": "f3639d9d86f96d0768ea16afe78550b590742f4899f9217b8c18d5418543f17a",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/wi/wac/wi_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/wv_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 1049408,
+   "path": "lodes/wv_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:25:38 GMT",
+   "retrieved_at_utc": "2026-12-01T12:10:50Z",
+   "sha256": "a572a23448e086d881d7c6865d14d88a3246e8ab4613028a17ab69784e87ff16",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/wv/rac/wv_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/wv_version.txt": {
+   "bytes": 128,
+   "path": "lodes/wv_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:25:52 GMT",
+   "retrieved_at_utc": "2026-12-01T12:10:50Z",
+   "sha256": "ebe3bdc0f8bbd2fd46912112627212404b797ff84e0ebd36552056984aa7e748",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/wv/version.txt"
+  },
+  "lodes/wv_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 360486,
+   "path": "lodes/wv_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:25:48 GMT",
+   "retrieved_at_utc": "2026-12-01T12:10:48Z",
+   "sha256": "5c95dc552bd5463018ef01f7968afd829bfcb0f27aa78300504ba3a460c03674",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/wv/wac/wv_wac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/wy_rac_S000_JT00_2024.csv.gz": {
+   "bytes": 440381,
+   "path": "lodes/wy_rac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:25:54 GMT",
+   "retrieved_at_utc": "2026-12-01T12:10:59Z",
+   "sha256": "e3a62c0649c0d6ba0096891f0b77839f6e46d758b4617eceb912a2a61282500d",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/wy/rac/wy_rac_S000_JT00_2024.csv.gz"
+  },
+  "lodes/wy_version.txt": {
+   "bytes": 122,
+   "path": "lodes/wy_version.txt",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:26:01 GMT",
+   "retrieved_at_utc": "2026-12-01T12:10:59Z",
+   "sha256": "4652343d8530c5a0a9ef17b09cc89922da5db1f1d1194fb8098b84bfc3777f2d",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/wy/version.txt"
+  },
+  "lodes/wy_wac_S000_JT00_2024.csv.gz": {
+   "bytes": 201574,
+   "path": "lodes/wy_wac_S000_JT00_2024.csv.gz",
+   "remote_last_modified": "Wed, 14 Oct 2026 18:25:59 GMT",
+   "retrieved_at_utc": "2026-12-01T12:10:57Z",
+   "sha256": "43f2436660fb5ec7974ec58be1aa5e59bdf973024008231b72a2fdddb0286f8b",
+   "status": "OK",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/wy/wac/wy_wac_S000_JT00_2024.csv.gz"
+  }
+ },
+ "rules": [
+  "keyed by FIPS/GEOID only",
+  "missing stays null with a reason code",
+  "no cross-geography substitution (no Cherokee, no neighbour, no state value)",
+  "no older LODES year substituted for a missing one",
+  "NOT_SCORABLE geographies carry not_scorable_reasons"
+ ],
+ "sources": {
+  "ACS5": {
+   "base_url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/",
+   "name": "US Census Bureau, American Community Survey 2020-2024 5-Year Estimates, table-based summary file",
+   "tables": [
+    "B01003",
+    "B19013",
+    "B19301",
+    "C24010",
+    "B25024",
+    "B25034",
+    "B25001",
+    "B25002",
+    "B25003",
+    "B25004",
+    "B23025",
+    "B17001",
+    "B25064",
+    "B25077",
+    "B08013",
+    "B08301",
+    "B08303",
+    "B25070",
+    "B25014",
+    "B25075",
+    "B25063"
+   ],
+   "vintage": "2020-2024"
+  },
+  "GAZ": {
+   "name": "US Census Bureau 2024 Gazetteer files (tracts, counties)",
+   "urls": [
+    "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2024_Gazetteer/2024_Gaz_tracts_national.zip",
+    "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2024_Gazetteer/2024_Gaz_counties_national.zip"
+   ],
+   "vintage": "2024"
+  },
+  "HUD_IL": {
+   "name": "HUD FY2026 Section 8 Income Limits (median family income, 50%/80%/ELI limits by household size)",
+   "url": "https://www.huduser.gov/portal/datasets/il/il26/Section8-FY26.xlsx",
+   "vintage": "FY2026"
+  },
+  "LODES8": {
+   "base_url": "https://lehd.ces.census.gov/data/lodes/LODES8/",
+   "name": "US Census Bureau LEHD Origin-Destination Employment Statistics, LODES8 WAC + RAC (S000, JT00)",
+   "note": "OD files not needed (scorer uses tract jobs and resident workers only)",
+   "vintage": "2024"
+  },
+  "licence_note": "US federal data; not endorsed by the Census Bureau or HUD."
+ },
+ "vintage_notes": [
+  "ACS period 2020-2024 vs LODES 2024 jobs: LODES year equals the ACS end year; ACS values are 5-year averages, LODES is a single reference year (Q2 2024 job counts).",
+  "LODES8 uses 2020 census blocks; tracts = first 11 digits of the block GEOID, except Connecticut, re-keyed with LODES ct_xwalk.csv.gz (trct, planning regions).",
+  "HUD FY2026 limits are effective 2026 program-year values; ACS/LODES describe 2020-2024 / 2024 conditions.",
+  "Gazetteer 2024 (land area, internal point) uses the same 2020 tract set as ACS 2020-2024."
+ ]
+}
