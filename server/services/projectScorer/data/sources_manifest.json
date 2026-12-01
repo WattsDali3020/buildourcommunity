@@ -2,7 +2,7 @@
   "title": "Project scorer data sources and freshness windows",
   "formula_ported_from": "revitascore v0.4 (workspace revitascore_ref.py v0.2.2 + v03_worked_example.py alignment). No new scoring math except labeled [NEW-METHOD] parameters approved for this branch.",
   "built_at": "2026-12-01",
-  "timezone_note": "Expiry dates are calendar dates in America/New_York for reporting; comparison is by ISO date.",
+  "timezone_note": "Official run_id YYYYMMDD and default 'now' are America/New_York civil dates, not the server's UTC date. A date-only YYYY-MM-DD is that civil date. An ISO timestamp is converted (e.g. 2026-12-02T03:30Z \u2192 20261201).",
   "max_age_months_from_pinned": {
     "ACS5": 36,
     "LODES": 36,
@@ -136,6 +136,21 @@
       "file": "ga_county_tax_rates.json",
       "used_for": [
         "county effective property-tax rate"
+      ]
+    },
+    "ACS_RENT": {
+      "label": "ACS 5-year 2020-2024 county median gross rent",
+      "vintage": "2020-2024",
+      "vintage_end": "2024-12-31",
+      "expires_on": "2027-12-31",
+      "expiry_rule": "Same 36-month window as ACS5: vintage_end + 36 months = 2027-12-31.",
+      "geography": "Georgia counties (official ACS county medians, SUMLEVEL 050). All 159 counties have a usable B25064 median in this extract.",
+      "source": "US Census Bureau ACS 5-year 2020-2024, B25064_E001 (median gross rent). File acsdt5y2024-b25064.dat (downloaded 2026-12-01 from Census FTP).",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/",
+      "retrieved_at": "2026-12-01",
+      "file": "ga_county_median_rents.json",
+      "used_for": [
+        "implausible-value rent floor (10% of own-county median when HUD FMR is not on file; JUDGMENT)"
       ]
     }
   },

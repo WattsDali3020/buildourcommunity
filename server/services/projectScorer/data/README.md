@@ -23,3 +23,8 @@ These files are research extracts for this branch. They are not a nationwide dat
 - `ga_tract_indicators.json` / `ga_county_indicators.json` — LODES fields only updated to 2024 (LEHD LODES8 8.5, vintage 20261014_0725). ACS 2020–2024 indicators unchanged.
 - `ga_qcew_2025.json` — Cherokee 13057 own_code 5 only, now including NAICS 445 and 31-33 with emp/estabs. Other counties are not filled from Cherokee.
 - `sources_manifest.json` — LODES 2024 expires 2027-12-31; PMMS expires 2026-12-05; ACS_TAX follows ACS5.
+
+
+## Added for Auditor R3-2 (Dec 1, 2026)
+
+- `ga_county_median_rents.json` — official ACS 2020–2024 B25064 county median monthly gross rent (SUMLEVEL 050) for all 159 Georgia counties, from `acsdt5y2024-b25064.dat`. Used as the fallback basis for the implausible-value rent floor (10% of the own-county median, JUDGMENT) when a county HUD FMR is not on file. No FMR file is committed in this pass. Sale-price floors use official B25077 medians already stored on `ga_county_tax_rates.json` (Quitman 13239 omitted — sale floors there fail closed). Tract-weighted county-indicator `medval` is not used as a floor basis.
