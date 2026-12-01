@@ -1171,7 +1171,7 @@ export const runRegistry = pgTable(
     projectId: varchar("project_id", { length: 80 }).notNull(),
     runDate: varchar("run_date", { length: 8 }).notNull(),
     seq: integer("seq").notNull(),
-    allocatedAt: timestamp("allocated_at").defaultNow(),
+    allocatedAt: timestamp("allocated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ name: "run_registry_pkey", columns: [t.projectId, t.runDate, t.seq] })],
 );

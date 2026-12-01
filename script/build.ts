@@ -60,18 +60,14 @@ async function buildAll() {
     logLevel: "info",
   });
 
-  // Auditor N12: copy scorer data JSONs into dist so a production CJS bundle
-  // can load them without the source tree.
+  // Auditor N12: copy scorer data into dist so a production CJS bundle can load it without the
+  // source tree. Auditor F7 (US round 1): copy it ONCE. dist/projectScorer/data is found by
+  // loadData.dataDir() via both cwd/dist/projectScorer/data and dirname(dist/index.cjs)/projectScorer/data.
   const dataSrc = "server/services/projectScorer/data";
-  const dataDests = [
-    "dist/server/services/projectScorer/data",
-    "dist/projectScorer/data",
-  ];
-  for (const dest of dataDests) {
-    await mkdir(dest, { recursive: true });
-    await cp(dataSrc, dest, { recursive: true });
-    console.log("copied project scorer data to", dest);
-  }
+  const dataDest = "dist/projectScorer/data";
+  await mkdir(dataDest, { recursive: true });
+  await cp(dataSrc, dataDest, { recursive: true });
+  console.log("copied project scorer data to", dataDest);
 }
 
 buildAll().catch((err) => {
