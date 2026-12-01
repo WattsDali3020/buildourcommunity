@@ -9,7 +9,8 @@ import {
   HOMEOWNERS_INSURANCE_NOTE,
   HOMEOWNERS_INSURANCE_RATE_JUDGMENT,
   MORTGAGE_TERM_YEARS,
-  PMI_EXCLUDED_NOTE,
+  PMI_RATE_ESTIMATE,
+  PMI_RATE_NOTE,
   RENT_SHARE_OF_INCOME,
   TIER_H_MAX,
   TIER_UH_MAX,
@@ -24,6 +25,9 @@ export type MortgageRates = {
   rateDate: string;
   rateSource: string;
   rateExpiresOn: string;
+  rateOrigin: "seed" | "live";
+  rateRetrievedAt: string;
+  rateSha256: string | null;
 };
 
 function powFrac(base: Frac, exp: number): Frac {
@@ -41,6 +45,9 @@ export function loadMortgageRates(taxRate: Frac, insuranceRate: Frac = HOMEOWNER
     rateDate: pin.rate_date,
     rateSource: pin.source,
     rateExpiresOn: pin.expires_on,
+    rateOrigin: pin.origin === "live" ? "live" : "seed",
+    rateRetrievedAt: pin.retrieved_at,
+    rateSha256: pin.sha256 ?? null,
   };
 }
 
@@ -52,13 +59,19 @@ function monthlyPaymentFactor(annualRate: Frac): Frac {
   return r.mul(pow).div(pow.sub(ONE));
 }
 
+/** Monthly PMI per dollar of sale price: PMI_RATE_ESTIMATE x loan / 12, loan = (1 - down) x price (Daniel t921u). */
+export function pmiPerDollar(): Frac {
+  return ONE.sub(MORTGAGE_DOWN_PAYMENT_SHARE).mul(PMI_RATE_ESTIMATE).div(12);
+}
+
 function perDollarCost(rates: MortgageRates): Frac {
   return ONE.sub(MORTGAGE_DOWN_PAYMENT_SHARE)
     .mul(monthlyPaymentFactor(rates.annualInterestRate))
-    .add(rates.taxRate.add(rates.insuranceRate).div(12));
+    .add(rates.taxRate.add(rates.insuranceRate).div(12))
+    .add(pmiPerDollar());
 }
 
-/** Monthly principal, interest, tax, and insurance implied by a sale price. */
+/** Monthly principal, interest, tax, homeowners insurance and PMI implied by a sale price. */
 export function monthlyHousingCost(salePrice: number, rates: MortgageRates): Frac {
   return new Frac(String(salePrice)).mul(perDollarCost(rates));
 }
@@ -142,6 +155,9 @@ export function saleClassificationNotes(bands: ForSaleBand[], mfi: number, rates
     pmms_rate_date: rates.rateDate,
     pmms_source: rates.rateSource,
     pmms_expires_on: rates.rateExpiresOn,
+    pmms_origin: rates.rateOrigin,
+    pmms_retrieved_at: rates.rateRetrievedAt,
+    pmms_sha256: rates.rateSha256,
     down_payment_share: MORTGAGE_DOWN_PAYMENT_SHARE.toDec(2),
     term_years: MORTGAGE_TERM_YEARS,
     housing_cost_share: RENT_SHARE_OF_INCOME.toDec(2),
@@ -151,7 +167,9 @@ export function saleClassificationNotes(bands: ForSaleBand[], mfi: number, rates
     insurance_rate: rates.insuranceRate.toDec(4),
     insurance_note: HOMEOWNERS_INSURANCE_NOTE,
     insurance_method: "NEW-METHOD",
-    pmi: PMI_EXCLUDED_NOTE,
+    pmi: PMI_RATE_NOTE,
+    pmi_rate: PMI_RATE_ESTIMATE.toDec(4),
+    pmi_label: "estimate (Daniel t921u), pending public source",
     ceiling_rounding: CEILING_ROUNDING_NOTE,
     uh_ceiling_usd: roundHalfUpToCents(maxAffordableSalePrice(mfi, TIER_UH_MAX, rates)),
     h_ceiling_usd: roundHalfUpToCents(maxAffordableSalePrice(mfi, TIER_H_MAX, rates)),
