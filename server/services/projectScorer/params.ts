@@ -117,3 +117,46 @@ export const DEMOLITION_AFFORDABLE_AMI_MAX = 80;
 export const SITE_ACTIONS = Object.keys(S_REUSE);
 
 export const GA_STATE_FIPS = "13";
+
+/**
+ * [NEW-METHOD] Decision 6 (Daniel, Dec 1, 2026, 7:02 AM ET, approved as scope).
+ * For-sale units (condo, townhome, SFH) need no rent roll. Each sale-price band
+ * is classified into the same UH / H / PH tiers as rentals by the monthly
+ * housing cost implied by the price versus the project's own HUD MFI.
+ *
+ * v0.4 (revitascore_ref.py, v03_worked_example.py) and
+ * RevitaScore_Methodology_v1.docx have no mortgage-affordability assumptions
+ * for for-sale units. housing_cost_share reuses v0.4 RENT_SHARE_OF_INCOME
+ * (HUD's 30% of income housing-cost convention). The interest rate, down
+ * payment, and term follow the Freddie Mac PMMS 30-year survey convention.
+ * annual_tax_and_insurance_share is a labeled judgment, not a cited millage
+ * or premium survey. This object is pending Daniel's approval.
+ *
+ * Sources:
+ * - Freddie Mac Primary Mortgage Market Survey (PMMS), 30-year Fixed-Rate
+ *   Mortgage average 7.21% as of 2026-11-25.
+ *   https://www.freddiemac.com/pmms (retrieved 2026-12-01).
+ *   PMMS covers conventional, conforming, fully amortizing purchase loans
+ *   for borrowers who put 20% down and have excellent credit
+ *   (Freddie Mac PMMS FAQ / Nov 25, 2026 release).
+ * - HUD 30% housing-cost convention, already PARAMS.RENT_SHARE_OF_INCOME
+ *   in v0.4 (used for rental AMI ceilings: 0.30 × AMI × MFI / 12).
+ */
+export const MORTGAGE_AFFORDABILITY = {
+  annual_interest_rate: new Frac("0.0721"),
+  pmms_series: "30-year Fixed-Rate Mortgage",
+  pmms_rate_date: "2026-11-25",
+  pmms_source:
+    "Freddie Mac Primary Mortgage Market Survey (PMMS), https://www.freddiemac.com/pmms",
+  pmms_retrieved_at: "2026-12-01",
+  down_payment_share: new Frac("0.20"), // PMMS 20% down convention
+  term_years: 30, // PMMS 30-year FRM
+  housing_cost_share: RENT_SHARE_OF_INCOME, // HUD 30% convention (v0.4)
+  /**
+   * JUDGMENT. Combined annual property tax + homeowners insurance as a share
+   * of sale price (1.5%). Not in v0.4 or the methodology docx; not a cited
+   * county millage or insurance survey. PMI is omitted because the PMMS 20%
+   * down payment meets the conventional no-PMI threshold. Pending Daniel's approval.
+   */
+  annual_tax_and_insurance_share: new Frac("0.015"),
+} as const;

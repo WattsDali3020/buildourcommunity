@@ -201,7 +201,6 @@ export function validateIntake(raw: unknown): { intake?: ProjectIntake; reasons:
     }
   }
 
-  // For-sale: do not require a rent roll (Decision 6 is not implemented; we do not score for-sale by price).
   // Rent: require rents that cover the unit total so $0 cannot silently re-tier everything as UH.
   if (i.tenure === "rent" && totalUnits > 0) {
     const rents = i.rents ?? [];
@@ -210,13 +209,39 @@ export function validateIntake(raw: unknown): { intake?: ProjectIntake; reasons:
       v.add("DISCREPANCY", `rent-roll counts (${nRent}) must equal units total (${totalUnits})`);
     }
   }
+
+  // Decision 6: for-sale units need no rent roll, but each band needs an expected sale price.
+  // Never guess a price. Mixed: rents plus sale_bands must cover the unit total.
   if ((i.tenure === "for_sale" || i.tenure === "mixed") && totalUnits > 0) {
     const cov = i.covenant_tiers ?? [];
     const nCov = cov.reduce((s, r) => s + (r.count || 0), 0);
-    if (nCov !== totalUnits && !i.covenant_tiers) {
-      // claimed units stand as the mix when a for-sale project has no separate covenant list
-    } else if (i.covenant_tiers && nCov !== totalUnits) {
+    if (i.covenant_tiers && nCov !== totalUnits) {
       v.add("DISCREPANCY", `covenant tier counts (${nCov}) must equal units total (${totalUnits})`);
+    }
+    const bands = i.sale_bands ?? [];
+    const nSale = bands.reduce((s, b) => s + (b.count || 0), 0);
+    const nRent = (i.rents ?? []).reduce((s, r) => s + (r.count || 0), 0);
+    if (i.tenure === "for_sale") {
+      if (bands.length === 0 || nSale !== totalUnits) {
+        v.add("SALE_PRICE_NEEDED", "sale price needed");
+      }
+    } else {
+      // mixed: sale_bands cover units not on the rent roll
+      const uncovered = totalUnits - nRent;
+      if (uncovered > 0 && (bands.length === 0 || nSale !== uncovered)) {
+        v.add("SALE_PRICE_NEEDED", "sale price needed");
+      }
+      if (nRent + nSale !== totalUnits && (bands.length > 0 || (i.rents ?? []).length > 0)) {
+        if (nRent + nSale !== totalUnits) {
+          v.add("DISCREPANCY", `rent-roll (${nRent}) plus sale-band counts (${nSale}) must equal units total (${totalUnits})`);
+        }
+      }
+    }
+    for (const b of bands) {
+      if (!Number.isInteger(b.count) || b.count < 0) v.add("RANGE", "sale_bands count");
+      if (typeof b.sale_price !== "number" || !(b.sale_price > 0) || b.sale_price > RANGE_LIMITS.value) {
+        v.add("SALE_PRICE_NEEDED", "sale price needed");
+      }
     }
   }
 

@@ -43,6 +43,14 @@ export type IntakeUse = {
 
 export type UnitMix = { UH: number; H: number; PH: number };
 
+export type ForSaleBand = {
+  count: number;
+  /** Expected sale price of each unit in this band (USD). Required; never guessed. */
+  sale_price: number;
+  /** Product type is informational; it does not change the mortgage formula. */
+  product?: "condo" | "townhome" | "sfh" | "other";
+};
+
 export type ProjectIntake = {
   as_of: string; // ISO date
   tract_geoid: string;
@@ -55,6 +63,8 @@ export type ProjectIntake = {
   structure?: "1unit" | "5plus";
   units: UnitMix;
   rents?: { count: number; monthly_rent: number }[];
+  /** For-sale (and the for-sale portion of mixed) unit bands. Required when tenure is for_sale or mixed and units > 0. */
+  sale_bands?: ForSaleBand[];
   covenant_tiers?: { count: number; ami_pct_cap: number | null }[];
   acres_reported: SourceCitation[];
   parcels: IntakeParcel[];
