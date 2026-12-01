@@ -6,15 +6,15 @@ import { useState } from "react";
 
 const stateCompliance = [
   { state: "Georgia", status: "approved", securities: "Blue Sky Exemption", realEstate: "Active", blockchain: "HB 859 Favorable" },
-  { state: "South Carolina", status: "approved", securities: "Reg D Compliant", realEstate: "Active", blockchain: "Pending" },
-  { state: "North Carolina", status: "approved", securities: "Reg D Compliant", realEstate: "Active", blockchain: "Favorable" },
+  { state: "South Carolina", status: "approved", securities: "Legal structure under review", realEstate: "Active", blockchain: "Pending" },
+  { state: "North Carolina", status: "approved", securities: "Legal structure under review", realEstate: "Active", blockchain: "Favorable" },
   { state: "Texas", status: "approved", securities: "State Exemption", realEstate: "Active", blockchain: "Favorable" },
-  { state: "Florida", status: "approved", securities: "Reg D Compliant", realEstate: "Active", blockchain: "Favorable" },
+  { state: "Florida", status: "approved", securities: "Legal structure under review", realEstate: "Active", blockchain: "Favorable" },
   { state: "New York", status: "review", securities: "Martin Act", realEstate: "Active", blockchain: "BitLicense" },
   { state: "California", status: "approved", securities: "State Qualifier", realEstate: "Active", blockchain: "DFI Registered" },
   { state: "Wyoming", status: "approved", securities: "DAO LLC", realEstate: "Active", blockchain: "Most Favorable" },
-  { state: "Colorado", status: "approved", securities: "Reg D Compliant", realEstate: "Active", blockchain: "Sandbox" },
-  { state: "Arizona", status: "approved", securities: "Reg D Compliant", realEstate: "Active", blockchain: "Sandbox" },
+  { state: "Colorado", status: "approved", securities: "Legal structure under review", realEstate: "Active", blockchain: "Sandbox" },
+  { state: "Arizona", status: "approved", securities: "Legal structure under review", realEstate: "Active", blockchain: "Sandbox" },
 ];
 
 const statusConfig = {

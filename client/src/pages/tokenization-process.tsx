@@ -200,7 +200,7 @@ function PlatformFlowDiagram() {
               <FlowNode
                 icon={<Rocket className="h-5 w-5 text-white" />}
                 label="PhaseManager"
-                sublabel=".sol — 75% Auto-Advance"
+                sublabel=".sol — proposed design"
                 color="bg-chart-3"
                 testId="flow-node-phase-manager"
               />
@@ -224,7 +224,7 @@ function PlatformFlowDiagram() {
               <FlowNode
                 icon={<TrendingUp className="h-5 w-5 text-white" />}
                 label="Token Holders"
-                sublabel="Earn Revenue"
+                sublabel="Help fund or back"
                 color="bg-primary"
                 testId="flow-node-token-holders"
               />
