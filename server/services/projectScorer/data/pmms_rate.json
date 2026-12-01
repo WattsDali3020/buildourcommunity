@@ -1,0 +1,10 @@
+{
+  "series": "30-year Fixed-Rate Mortgage",
+  "rate": 0.0721,
+  "rate_date": "2026-11-25",
+  "source": "Freddie Mac Primary Mortgage Market Survey (PMMS), https://www.freddiemac.com/pmms (also FRED MORTGAGE30US)",
+  "retrieved_at": "2026-12-01",
+  "expires_on": "2026-12-05",
+  "expiry_rule": "rate_date + 10 days (Decision A / t892u: about a 10-day expiry). 2026-11-25 + 10 days = 2026-12-05.",
+  "note": "Pinned file only. The request path does not fetch PMMS or FRED. Refresh with scripts/refresh_pmms.ts."
+}
