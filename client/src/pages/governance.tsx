@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Users, Vote, Wallet, MapPin, Flag, Globe, Info, ShieldCheck, ArrowRight, FileText, CheckCircle2, Clock, MessageSquare, ThumbsUp, ThumbsDown, Zap, Calendar, ArrowDown } from "lucide-react";
+import { Plus, Users, Vote, Wallet, MapPin, Flag, Info, ShieldCheck, ArrowRight, FileText, CheckCircle2, Clock, MessageSquare, Zap, Calendar, ArrowDown } from "lucide-react";
 import { useState } from "react";
 import { Separator } from "@/components/ui/separator";
 import { Link } from "wouter";
@@ -238,40 +238,32 @@ export default function Governance() {
             </CardHeader>
             <CardContent>
               <p className="text-sm text-muted-foreground mb-4">
-                In the proposed design, people who take part earlier from local communities can have a greater say. Voting power is weighted based on phase, so local voices are prioritized.
+                In the proposed design, votes can be weighted by residency: 1.5 for verified county residents, 1.0 for other in-state residents, and 0.75 for other US. Educational. Proposed design, not live, not an offer. This is not a claim that current code already does this.
               </p>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="p-3 rounded-md bg-chart-3/10 border border-chart-3/20">
                   <div className="flex items-center gap-2 mb-2">
                     <MapPin className="h-4 w-4 text-chart-3" />
-                    <span className="text-sm font-medium">County Phase</span>
+                    <span className="text-sm font-medium">Verified county residents</span>
                   </div>
                   <p className="text-2xl font-bold text-chart-3">1.5x</p>
-                  <p className="text-xs text-muted-foreground">Voting multiplier</p>
+                  <p className="text-xs text-muted-foreground">Proposed vote weight</p>
                 </div>
                 <div className="p-3 rounded-md bg-chart-1/10 border border-chart-1/20">
                   <div className="flex items-center gap-2 mb-2">
                     <Flag className="h-4 w-4 text-chart-1" />
-                    <span className="text-sm font-medium">State Phase</span>
+                    <span className="text-sm font-medium">Other in-state</span>
                   </div>
-                  <p className="text-2xl font-bold text-chart-1">1.25x</p>
-                  <p className="text-xs text-muted-foreground">Voting multiplier</p>
+                  <p className="text-2xl font-bold text-chart-1">1.0x</p>
+                  <p className="text-xs text-muted-foreground">Proposed vote weight</p>
                 </div>
                 <div className="p-3 rounded-md bg-chart-4/10 border border-chart-4/20">
                   <div className="flex items-center gap-2 mb-2">
                     <Users className="h-4 w-4 text-chart-4" />
-                    <span className="text-sm font-medium">National Phase</span>
+                    <span className="text-sm font-medium">Other US</span>
                   </div>
-                  <p className="text-2xl font-bold text-chart-4">1.0x</p>
-                  <p className="text-xs text-muted-foreground">Voting multiplier</p>
-                </div>
-                <div className="p-3 rounded-md bg-muted border">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Globe className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm font-medium">International</span>
-                  </div>
-                  <p className="text-2xl font-bold">0.75x</p>
-                  <p className="text-xs text-muted-foreground">Voting multiplier</p>
+                  <p className="text-2xl font-bold text-chart-4">0.75x</p>
+                  <p className="text-xs text-muted-foreground">Proposed vote weight</p>
                 </div>
               </div>
               <div className="mt-4 p-3 rounded-md bg-primary/5 border border-primary/20 flex gap-2">

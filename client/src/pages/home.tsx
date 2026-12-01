@@ -16,9 +16,6 @@ import {
   CheckCircle2,
   TrendingUp,
   Vote,
-  Zap,
-  BarChart3,
-  Lock,
   MapPin,
 } from "lucide-react";
 
@@ -39,16 +36,16 @@ function ScrollReveal({ children, className }: { children: React.ReactNode; clas
 }
 
 const phases = [
-  { label: "County", price: "First to take part", multiplier: "1.5x", active: true },
-  { label: "State", price: "Then state residents", multiplier: "1.25x", active: false },
-  { label: "National", price: "Then nationwide", multiplier: "1.0x", active: false },
-  { label: "International", price: "Then a wider group", multiplier: "0.75x", active: false },
+  { label: "County", price: "First to take part", active: true },
+  { label: "State", price: "Then in-state residents", active: false },
+  { label: "National", price: "Then nationwide", active: false },
+  { label: "International", price: "Then a wider group", active: false },
 ];
 
 const votingTiers = [
-  { label: "County resident", multiplier: "1.5x", color: "text-green-400 border-green-500/30 bg-green-500/10" },
-  { label: "State resident", multiplier: "1.25x", color: "text-blue-400 border-blue-500/30 bg-blue-500/10" },
-  { label: "National participant", multiplier: "1.0x", color: "text-purple-400 border-purple-500/30 bg-purple-500/10" },
+  { label: "Verified county residents", multiplier: "1.5x", color: "text-green-400 border-green-500/30 bg-green-500/10" },
+  { label: "Other in-state residents", multiplier: "1.0x", color: "text-blue-400 border-blue-500/30 bg-blue-500/10" },
+  { label: "Other US", multiplier: "0.75x", color: "text-purple-400 border-purple-500/30 bg-purple-500/10" },
 ];
 
 function PhaseTimeline() {
@@ -71,7 +68,6 @@ function PhaseTimeline() {
                 )}
               </div>
               <div className={`font-serif text-lg font-bold mt-2 ${phase.active ? "text-primary" : "text-muted-foreground"}`}>{phase.price}</div>
-              <div className="text-xs text-muted-foreground">per token</div>
             </div>
           ))}
         </div>
@@ -140,7 +136,7 @@ function HowItWorks() {
                   Govern
                 </div>
                 <h3 className="font-serif text-2xl mb-4">Vote on What Gets Built</h3>
-                <p className="text-muted-foreground leading-relaxed mb-6">Token-weighted votes. Impact score ≥ 70 is what unlocks the founder 1% in Escrow — not a Treasury vest.</p>
+                <p className="text-muted-foreground leading-relaxed mb-6">In the proposed design, votes can be weighted by residency: 1.5 for verified county residents, 1.0 for other in-state residents, and 0.75 for other US. Educational. Proposed design, not live, not an offer.</p>
                 <Button asChild variant="outline">
                   <Link href="/governance"><Vote className="mr-2 h-4 w-4" />View Proposals</Link>
                 </Button>
@@ -150,9 +146,10 @@ function HowItWorks() {
                   {votingTiers.map((tier) => (
                     <div key={tier.label} className={`flex items-center justify-between rounded-lg border p-4 ${tier.color}`}>
                       <span className="text-sm font-medium">{tier.label}</span>
-                      <span className="font-serif text-lg font-bold">{tier.multiplier} voting power</span>
+                      <span className="font-serif text-lg font-bold">{tier.multiplier} proposed</span>
                     </div>
                   ))}
+                  <p className="text-xs text-muted-foreground pt-1">Proposed residency vote tiers. Educational. Proposed design, not live, not an offer. This is not a claim that current code already does this.</p>
                 </div>
               </div>
             </div>
@@ -165,11 +162,7 @@ function HowItWorks() {
 
 function FeatureHighlights() {
   const features = [
-    { title: "Dynamic Community Vaults", desc: "Pricing, governance, and yield evolve as engagement grows — not static paper shares.", icon: BarChart3 },
     { title: "Community-first phases", desc: "County residents can take part first, then a wider group. Educational. Proposed design, not live, not an offer.", icon: TrendingUp },
-    { title: "75% Engagement Auto-Advance", desc: "PhaseManager advances when engagement hits 75%. The community drives the clock.", icon: Zap },
-    { title: "Vote-to-Earn Governance", desc: "Local voices lead: County 1.5x, State 1.25x, National 1.0x.", icon: Vote },
-    { title: "Transparent Founder Economics", desc: "1% of gross at funding only if impact score is 70+, plus 1% of quarterly income. Paid by Escrow. No Treasury vest.", icon: Lock },
     { title: "If a project does not go forward", desc: "The proposed design includes a way to request a refund. Educational. Proposed design, not live, not an offer.", icon: Shield },
   ];
   return (

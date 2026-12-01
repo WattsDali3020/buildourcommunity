@@ -132,10 +132,10 @@ function ProcessGuideSection() {
 
 function FourPhaseJourneySection() {
   const phases = [
-    { name: "County Phase", price: "First to take part", multiplier: "1.5x", limit: "County residents first", color: "bg-chart-3/10 border-chart-3/20 text-chart-3" },
-    { name: "State Phase", price: "Next", multiplier: "1.25x", limit: "Then state residents", color: "bg-chart-1/10 border-chart-1/20 text-chart-1" },
-    { name: "National Phase", price: "Then wider", multiplier: "1.0x", limit: "Then nationwide", color: "bg-chart-4/10 border-chart-4/20 text-chart-4" },
-    { name: "International Phase", price: "Later", multiplier: "0.75x", limit: "Then a wider group", color: "bg-muted border text-muted-foreground" },
+    { name: "County Phase", price: "First to take part", limit: "Verified county residents first", color: "bg-chart-3/10 border-chart-3/20 text-chart-3" },
+    { name: "State Phase", price: "Next", limit: "Then other in-state residents", color: "bg-chart-1/10 border-chart-1/20 text-chart-1" },
+    { name: "National Phase", price: "Then wider", limit: "Then other US", color: "bg-chart-4/10 border-chart-4/20 text-chart-4" },
+    { name: "International Phase", price: "Later", limit: "Then a wider group", color: "bg-muted border text-muted-foreground" },
   ];
 
   return (
@@ -152,8 +152,7 @@ function FourPhaseJourneySection() {
             </div>
             <h4 className="font-semibold mb-2">{phase.name}</h4>
             <div className="space-y-2 text-sm">
-              <div className="flex justify-between"><span className="text-muted-foreground">Price</span><span className="font-bold">{phase.price}</span></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">Voting</span><span className="font-bold">{phase.multiplier}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">Who</span><span className="font-bold">{phase.price}</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">Limit</span><span className="text-xs">{phase.limit}</span></div>
             </div>
           </Card>
@@ -163,7 +162,7 @@ function FourPhaseJourneySection() {
         <div className="flex items-start gap-2">
           <Zap className="h-4 w-4 text-primary shrink-0 mt-0.5" />
           <p className="text-sm text-muted-foreground">
-            <span className="font-medium text-foreground">75% engagement threshold:</span> When community participation reaches 75%, the phase automatically advances via the PhaseManager smart contract.
+            <span className="font-medium text-foreground">Proposed residency vote tiers:</span> 1.5 for verified county residents, 1.0 for other in-state, 0.75 for other US. Educational. Proposed design, not live, not an offer. This is not a claim that current code already does this.
           </p>
         </div>
       </Card>

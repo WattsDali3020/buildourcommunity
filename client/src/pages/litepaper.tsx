@@ -239,8 +239,8 @@ export default function Litepaper() {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto print:hidden">
               <StatCard value="Proposed" label="Help fund a project" icon={Coins} />
               <StatCard value="Educational" label="Not a live offer" icon={Shield} />
-              <StatCard value="4-Phase" label="Community-First Pricing" icon={Users} />
-              <StatCard value="1%" label="Founder Sustainability Fee" icon={Percent} />
+              <StatCard value="4-Phase" label="Community-first phases (proposed)" icon={Users} />
+              <StatCard value="Proposed" label="Educational, not a live offer" icon={Percent} />
             </div>
           </div>
         </section>
@@ -256,11 +256,11 @@ export default function Litepaper() {
                 </div>
                 <div className="flex items-start gap-3">
                   <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
-                  <span className="text-sm">1.5x voting power for county residents</span>
+                  <span className="text-sm">Proposed residency vote tiers: 1.5 for verified county residents, 1.0 for other in-state, 0.75 for other US</span>
                 </div>
                 <div className="flex items-start gap-3">
                   <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
-                  <span className="text-sm">75% engagement threshold triggers automatic phase advancement</span>
+                  <span className="text-sm">In the proposed design, a phase may advance when engagement is high</span>
                 </div>
                 <div className="flex items-start gap-3">
                   <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
@@ -713,19 +713,19 @@ export default function Litepaper() {
 
               <Section id="tokenization" title="Tokenization Model" icon={Coins} alternate>
                 <p className="leading-relaxed mb-8 text-muted-foreground">
-                  Each property is tokenized as an ERC-1155 token with a unique ID. Token price escalates 
-                  across community-first phases so local residents have a greater say first. 
-                  those closest to the property have the strongest voice.
+                  In the proposed design, each property can be represented as an ERC-1155 token with a unique ID.
+                  Community-first phases would let local residents take part first. Educational. Proposed design, not live, not an offer.
+                  The proposed residency vote tiers are 1.5 for verified county residents, 1.0 for other in-state residents, and 0.75 for other US.
+                  This is not a claim that current code already does this.
                 </p>
 
                 <div className="rounded-xl border overflow-hidden mb-8">
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="bg-muted/50">
-                        <th className="text-left p-4 font-semibold">Phase</th>
-                        <th className="text-left p-4 font-semibold">Token Price</th>
-                        <th className="text-left p-4 font-semibold">Voting Multiplier</th>
-                        <th className="text-left p-4 font-semibold">Eligibility</th>
+                        <th className="text-left p-4 font-semibold">Proposed residency tier</th>
+                        <th className="text-left p-4 font-semibold">Proposed vote weight</th>
+                        <th className="text-left p-4 font-semibold">Who</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -733,50 +733,43 @@ export default function Litepaper() {
                         <td className="p-4 font-medium">
                           <Badge variant="outline" className="bg-green-500/10 text-green-500 border-green-500/30">County</Badge>
                         </td>
-                        <td className="p-4 text-primary font-semibold">First to take part</td>
-                        <td className="p-4 font-semibold">1.5x</td>
-                        <td className="p-4 text-muted-foreground">Property's county residents</td>
+                        <td className="p-4 font-semibold">1.5x (proposed)</td>
+                        <td className="p-4 text-muted-foreground">Verified county residents</td>
                       </tr>
                       <tr className="border-t">
                         <td className="p-4 font-medium">
-                          <Badge variant="outline" className="bg-blue-500/10 text-blue-500 border-blue-500/30">State</Badge>
+                          <Badge variant="outline" className="bg-blue-500/10 text-blue-500 border-blue-500/30">In-state</Badge>
                         </td>
-                        <td className="p-4">Then state residents</td>
-                        <td className="p-4">1.25x</td>
-                        <td className="p-4 text-muted-foreground">State residents</td>
+                        <td className="p-4">1.0x (proposed)</td>
+                        <td className="p-4 text-muted-foreground">Other in-state residents</td>
                       </tr>
                       <tr className="border-t">
                         <td className="p-4 font-medium">
-                          <Badge variant="outline" className="bg-purple-500/10 text-purple-500 border-purple-500/30">National</Badge>
+                          <Badge variant="outline" className="bg-purple-500/10 text-purple-500 border-purple-500/30">Other US</Badge>
                         </td>
-                        <td className="p-4">Then nationwide</td>
-                        <td className="p-4">1.0x</td>
-                        <td className="p-4 text-muted-foreground">US residents (KYC verified)</td>
-                      </tr>
-                      <tr className="border-t">
-                        <td className="p-4 font-medium">
-                          <Badge variant="outline" className="bg-amber-500/10 text-amber-500 border-amber-500/30">International</Badge>
-                        </td>
-                        <td className="p-4">Then a wider group</td>
-                        <td className="p-4">0.75x</td>
-                        <td className="p-4 text-muted-foreground">A wider group, in the proposed design</td>
+                        <td className="p-4">0.75x (proposed)</td>
+                        <td className="p-4 text-muted-foreground">Other US participants</td>
                       </tr>
                     </tbody>
                   </table>
+                  <p className="p-4 text-xs text-muted-foreground border-t">Educational. Proposed design, not live, not an offer. This is not a claim that current code already does this.</p>
                 </div>
 
                 <CodeBlock 
-                  title="PropertyToken.sol - Voting Power Calculation"
-                  code={`// Phase multipliers: County 1.5x, State 1.25x, National 1.0x, Intl 0.75x
-uint256[4] public phaseMultipliers = [15000, 12500, 10000, 7500];
+                  title="Proposed residency vote tiers (educational sample)"
+                  code={`// Proposed residency vote tiers — educational sample only.
+// Not a claim that current code already does this.
+// Proposed: 1.5 verified county, 1.0 other in-state, 0.75 other US.
+// Educational. Proposed design, not live, not an offer.
+uint256[3] public residencyMultipliers = [15000, 10000, 7500];
 
-function getVotingPower(uint256 propertyId, address voter) 
+function getProposedVotingPower(uint256 propertyId, address voter) 
     public view returns (uint256) 
 {
     uint256 totalPower = 0;
-    for (uint256 phase = 0; phase < 4; phase++) {
-        uint256 holdings = holdingsByPhase[propertyId][voter][phase];
-        totalPower += (holdings * phaseMultipliers[phase]) / 10000;
+    for (uint256 tier = 0; tier < 3; tier++) {
+        uint256 holdings = holdingsByResidency[propertyId][voter][tier];
+        totalPower += (holdings * residencyMultipliers[tier]) / 10000;
     }
     return totalPower;
 }`}
@@ -793,17 +786,17 @@ function getVotingPower(uint256 propertyId, address voter)
 
               <Section id="offering" title="Community-First Offering" icon={Users}>
                 <p className="leading-relaxed mb-8 text-muted-foreground">
-                  The 4-phase offering model ensures communities closest to a property get priority access 
-                  at the lowest price. Phase advancement is triggered either by full subscription or by 
-                  reaching the 75% engagement threshold — whichever comes first.
+                  In the proposed design, community-first phases would give people closest to a property the first chance to take part.
+                  A phase might later advance when a funding target is met or when engagement is high.
+                  Educational. Proposed design, not live, not an offer.
                 </p>
 
                 <div className="space-y-4 mb-8">
                   {[
-                    { phase: "Phase 1: County", duration: "30 days minimum", price: "First", multiplier: "1.5x", desc: "County residents can take part first, in the proposed design" },
-                    { phase: "Phase 2: State", duration: "30 days minimum", price: "Next", multiplier: "1.25x", desc: "Then state residents can take part" },
-                    { phase: "Phase 3: National", duration: "30 days minimum", price: "Then wider", multiplier: "1.0x", desc: "Then residents nationwide can take part" },
-                    { phase: "Phase 4: International", duration: "Until funded or deadline", price: "Later", multiplier: "0.75x", desc: "A wider group can take part later, with local residents keeping a greater say" },
+                    { phase: "Phase 1: County", duration: "30 days minimum", order: "First", desc: "Verified county residents can take part first, in the proposed design" },
+                    { phase: "Phase 2: State", duration: "30 days minimum", order: "Next", desc: "Then other in-state residents can take part, in the proposed design" },
+                    { phase: "Phase 3: National", duration: "30 days minimum", order: "Then wider", desc: "Then other US participants can take part, in the proposed design" },
+                    { phase: "Phase 4: International", duration: "Until funded or deadline", order: "Later", desc: "Then a wider group can take part, in the proposed design" },
                   ].map((item, i) => (
                     <div key={i} className="flex items-center gap-4 p-4 rounded-xl border border-glow">
                       <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
@@ -813,8 +806,7 @@ function getVotingPower(uint256 propertyId, address voter)
                         <div className="flex items-center gap-2 mb-1 flex-wrap">
                           <span className="font-semibold">{item.phase}</span>
                           <Badge variant="secondary">{item.duration}</Badge>
-                          <Badge variant="outline">{item.price}</Badge>
-                          <Badge className="bg-primary/10 text-primary border-primary/30">{item.multiplier} vote</Badge>
+                          <Badge variant="outline">{item.order}</Badge>
                         </div>
                         <p className="text-sm text-muted-foreground">{item.desc}</p>
                       </div>
@@ -903,18 +895,17 @@ function _checkPhaseAdvancement(uint256 propertyId, uint256 engagementPercent) i
                   />
                 </Subsection>
 
-                <Subsection title="Vote-to-Earn & Behavioral Nudges">
+                <Subsection title="Participation nudges (proposed)">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
                     <div className="p-4 rounded-xl border">
                       <h5 className="font-semibold text-sm mb-2 flex items-center gap-2">
                         <Zap className="h-4 w-4 text-primary" />
-                        Vote-to-Earn Bonus
+                        Participation recognition (proposed)
                       </h5>
                       <ul className="space-y-1 text-xs text-muted-foreground">
-                        <li>• Active participants earn bonus tokens when 75% threshold is met</li>
-                        <li>• Poll participants get 2x bonus (rewards early engagement)</li>
-                        <li>• Claims tracked on-chain to prevent double-claiming</li>
-                        <li>• Bonus tokens minted by PhaseManager (holds MINTER_ROLE)</li>
+                        <li>• In the proposed design, taking part can be recognized when engagement is high</li>
+                        <li>• Educational. Proposed design, not live, not an offer.</li>
+                        <li>• This is not a yield, return, or earn program</li>
                       </ul>
                     </div>
                     <div className="p-4 rounded-xl border">
@@ -2512,9 +2503,9 @@ function _executeQuarterlyDistribution(uint256 propertyId) internal {
                           <td className="p-4 text-muted-foreground">Property operations & maintenance</td>
                         </tr>
                         <tr className="border-t bg-primary/5">
-                          <td className="p-4 font-medium">Founder Sustainability</td>
-                          <td className="p-4 text-primary font-semibold">1.0%</td>
-                          <td className="p-4 text-muted-foreground">1% at funding (impact-gated) + 1% quarterly via Chainlink</td>
+                          <td className="p-4 font-medium">Founder fee (proposed)</td>
+                          <td className="p-4 text-primary font-semibold">Proposed</td>
+                          <td className="p-4 text-muted-foreground">Educational. Proposed design, not live, not an offer.</td>
                         </tr>
                       </tbody>
                     </table>
