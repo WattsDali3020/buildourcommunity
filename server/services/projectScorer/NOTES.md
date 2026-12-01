@@ -8,12 +8,20 @@ Auditor r2 review: `/workspace/artifacts/audits/project_scorer_ga_20261201/audit
 
 This notes file covers **r3** on `feat/project-scorer-ga`. Evidence is in `/workspace/artifacts/builds/project_scorer_20261201_r3/` and does not overwrite the Decision 6 or r2 evidence folders.
 
-## Tests and checks (2026-12-01, America/New_York) — R3-2 evidence
+## Tests and checks (2026-12-01, America/New_York) — R3-5 / R3-3 evidence
 
-- `npx tsx server/services/projectScorer/runTests.ts /workspace/artifacts/builds/ga-scorer-tally200-20261201-r02`: **66 passed, 0 failed**.
+- `npx tsx server/services/projectScorer/runTests.ts /workspace/artifacts/builds/ga-scorer-tally200-20261201-r03`: **69 passed, 0 failed** (count confirmed in the official r03 run).
 - `npx tsc` / `npm run check`: exit 0. The typecheck log is non-empty and records the exit code.
 - `npm run build`: exit 0. Scorer data is copied into `dist/`.
-- Evidence folder: `/workspace/artifacts/builds/ga-scorer-tally200-20261201-r02/`. Does not overwrite r01 or earlier packs. Report run_id: `project-scorer-ga-20261201-r02`.
+- Evidence folder: `/workspace/artifacts/builds/ga-scorer-tally200-20261201-r03/`. Does not overwrite r01, r02, or earlier packs. Report run_id: `project-scorer-ga-20261201-r03`.
+
+## R3-5 and R3-3 (ephemeral registry guard, input checksums)
+
+The Auditor confirmed PASS at `56c70e2` (report sha `40a91bdc…`). This is a tiny isolated delta on `feat/project-scorer-ga`. No merge, no DB schema or migration changes.
+
+1. **R3-5 (a).** `PROJECT_SCORER_RUN_REGISTRY=memory` and `NODE_ENV=production` is refused at the allocator and at route startup (`RUN_REGISTRY_NOT_DURABLE`). Memory is never allowed in production, even with `ALLOW_EPHEMERAL`.
+2. **R3-5 (b).** Every JSON file `loadScorerData` requires — including `ga_county_median_rents.json` — is now in `sources_manifest.json` `input_checksums`. A test checks that each required file has a matching SHA-256. The manifest itself is the container and is not listed. Optional `ga_hud_fmr.json` is not committed and is not required.
+3. **R3-3.** The default file store at `server/services/projectScorer/var/run_registry` is **not durable on Replit or redeploys**. The scorer must stay behind `PROJECT_SCORER_ENABLED` until the registry is backed by Postgres (needs Daniel's DB go-ahead) or other durable storage. If the flag is on in production with the file store, the scorer **fails closed** (`RUN_REGISTRY_NOT_DURABLE`) unless `PROJECT_SCORER_RUN_REGISTRY_ALLOW_EPHEMERAL=1` is set (that override still logs a warning).
 
 ## R3-2 delta (durable run_id, ET calendar, own-county value floor)
 
@@ -39,9 +47,11 @@ The official run-id format landed as **two** GitHub commits on `feat/project-sco
 
 The `YYYYMMDD` stamp is the **America/New_York** civil date, not the server's UTC date. A date-only `YYYY-MM-DD` is that civil date (it is not parsed as UTC midnight). An ISO timestamp is converted: `2026-12-02T03:30Z` → `20261201`. Default `now` (`todayIso`) uses the same zone.
 
-The rNN sequence is **durable** (Auditor R3-2). The app has Drizzle/Postgres; `run_registry` is a unique `(project_id, run_date, seq)` table in `shared/schema.ts`, with a generated migration at `server/services/projectScorer/migrations/0001_run_registry.sql` that was **not** applied to any production database in this pass. The default request path uses a file store with an exclusive `O_EXCL` lock and an atomic rename (`PROJECT_SCORER_RUN_REGISTRY_DIR`, else `server/services/projectScorer/var/run_registry`, gitignored). A collision fails closed (`RUN_ID_COLLISION`) and never reuses a committed pair. Tests: a simulated restart continues at r02; concurrent child processes get unique sequences; an in-memory unique-index stand-in covers the DB contract without opening `DATABASE_URL`.
+The rNN sequence is intended to be **durable** (Auditor R3-2). The app has Drizzle/Postgres; `run_registry` is a unique `(project_id, run_date, seq)` table in `shared/schema.ts`, with a generated migration at `server/services/projectScorer/migrations/0001_run_registry.sql` that has **not** been applied to any production database (R3-5/R3-3 also made no DB changes). The default request path uses a file store with an exclusive `O_EXCL` lock and an atomic rename (`PROJECT_SCORER_RUN_REGISTRY_DIR`, else `server/services/projectScorer/var/run_registry`, gitignored).
 
-The 200-scenario tally in this evidence pack is ANALOG with batch run ID `ga-scorer-tally200-20261201-r02`; every saved row also has its own `run_id` and `trace_id`. The prior pack remains at `ga-scorer-tally200-20261201-r01`.
+**That default file store is not durable on Replit or redeploys.** The in-memory index is never durable. The scorer must stay behind `PROJECT_SCORER_ENABLED` until the registry is backed by Postgres (needs Daniel's DB go-ahead) or other durable storage. In `NODE_ENV=production`, a memory registry, or a file store without `PROJECT_SCORER_RUN_REGISTRY_ALLOW_EPHEMERAL=1`, fails closed (`RUN_REGISTRY_NOT_DURABLE`). A collision still fails closed (`RUN_ID_COLLISION`) and never reuses a committed pair.
+
+The 200-scenario tally in this evidence pack is ANALOG with batch run ID `ga-scorer-tally200-20261201-r03`; every saved row also has its own `run_id` and `trace_id`. Prior packs remain at r01 and r02.
 
 ## r3 changes (bug fixes and labeling; no new scoring method)
 
