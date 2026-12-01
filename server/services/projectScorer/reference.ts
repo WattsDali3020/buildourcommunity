@@ -1,5 +1,5 @@
 import { Frac } from "./fraction.ts";
-import { ACS_INDS, CV_MAX, MIN_POP, type AcsInd } from "./params.ts";
+import { ACS_INDS, CV_MAX, MIN_POP, isAcsMissing, type AcsInd } from "./params.ts";
 import { loadScorerData, type CountyRow, type TractRow } from "./loadData.ts";
 import type { IndicatorFlag, NotScorableReason } from "./types.ts";
 
@@ -63,7 +63,8 @@ export function chooseIndicators(geoid: string, countyFips: string): ChosenIndic
   const vals: Record<string, Frac> = {};
 
   const takeCounty = (field: string, reason: "missing" | "high MOE", tractCv?: number | null) => {
-    const cv = valOf(county, field);
+    const rawCounty = valOf(county, field);
+    const cv = isAcsMissing(rawCounty as number | null | undefined) ? null : rawCounty;
     // Guard: the county row's geoid / key must be this project's FIPS.
     if (county.geoid && county.geoid !== countyFips) {
       reasons.push({
@@ -80,18 +81,24 @@ export function chooseIndicators(geoid: string, countyFips: string): ChosenIndic
       return;
     }
     vals[field] = new Frac(String(cv));
+    const agg = county.aggregation_notes?.[field] || county.aggregation;
     flags.push({
       field,
       used: "county figure used",
       reason,
       county_fips: countyFips,
       tract_cv: tractCv == null ? undefined : String(tractCv),
+      detail: agg
+        ? `county figure used is a tract aggregate: ${agg}`
+        : "county figure used; confirm whether this is a tract aggregate rather than an official county ACS estimate",
     });
   };
 
   for (const k of ACS_INDS) {
-    const v = valOf(tract, k);
-    const cv = cvOf(tract, k);
+    const raw = valOf(tract, k);
+    const v = isAcsMissing(raw as number | null | undefined) ? null : raw;
+    const cvRaw = cvOf(tract, k);
+    const cv = isAcsMissing(cvRaw as number | null | undefined) ? null : cvRaw;
     if (v != null && cv != null && new Frac(String(cv)).lte(CV_MAX)) {
       vals[k] = new Frac(String(v));
       flags.push({ field: k, used: "tract figure" });
@@ -109,7 +116,8 @@ export function chooseIndicators(geoid: string, countyFips: string): ChosenIndic
   // LODES-style jobs figures: same-county fallback only (Decision 4 extends this to jobs_per_worker).
   const jobsFields = ["jobs_per_worker", "jobs", "res_workers", "workers_per_unit"] as const;
   for (const k of jobsFields) {
-    const v = valOf(tract, k);
+    const raw = valOf(tract, k);
+    const v = isAcsMissing(raw as number | null | undefined) ? null : raw;
     if (v != null) {
       vals[k] = new Frac(String(v));
       flags.push({ field: k, used: "tract figure" });
@@ -159,7 +167,7 @@ export function indicatorRanks(): Record<string, number[]> {
     for (const t of Object.values(tracts)) {
       if ((t.pop ?? 0) < MIN_POP) continue;
       const v = (t as unknown as Record<string, number | null>)[k];
-      if (v != null) xs.push(v);
+      if (v != null && !isAcsMissing(v)) xs.push(v);
     }
     xs.sort((a, b) => a - b);
     out[k] = xs;
@@ -177,18 +185,34 @@ export function _clearRankCache() {
  * Expired sources are returned as labels like "LODES 2023" for the 'data outdated' flag.
  * The run is not presented as current.
  */
-export function freshnessFlags(used: string[], nowIso: string): { outdated: string[]; label?: string } {
+export function freshnessFlags(
+  used: string[],
+  nowIso: string
+): { outdated: string[]; label?: string; unknownVintage: string[] } {
   const { manifest } = loadScorerData();
   const outdated: string[] = [];
+  const unknownVintage: string[] = [];
   for (const code of used) {
     const src = manifest.sources[code];
-    if (!src) continue;
+    if (!src || !src.expires_on) {
+      unknownVintage.push(code);
+      continue;
+    }
     if (nowIso > src.expires_on) {
       outdated.push(src.label);
     }
   }
-  const label = outdated.length ? `data outdated: ${outdated.join(", ")}` : undefined;
-  return { outdated, label };
+  const bits = [
+    ...unknownVintage.map(() => "vintage unknown"),
+    ...outdated,
+  ];
+  // Decision 5: known-stale sources are a flag. S6: missing entry/expiry fails closed in score.ts.
+  const label = unknownVintage.length
+    ? "data outdated: vintage unknown"
+    : outdated.length
+      ? `data outdated: ${outdated.join(", ")}`
+      : undefined;
+  return { outdated, label, unknownVintage };
 }
 
 export function todayIso(d = new Date()): string {

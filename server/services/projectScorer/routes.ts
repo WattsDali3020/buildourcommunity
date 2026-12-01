@@ -7,14 +7,28 @@ import type { Express, Request, Response } from "express";
 import { EDUCATIONAL_DISCLAIMER } from "./params.ts";
 import { scoreProject } from "./score.ts";
 
+const VALIDATION_CODES = new Set([
+  "MISSING_INPUT",
+  "INVALID_INPUT",
+  "RANGE",
+  "BAD_DATE",
+  "EMPTY_PROGRAM",
+  "RENT_NEEDED",
+  "SALE_PRICE_NEEDED",
+  "AV_MISSING",
+  "DISCREPANCY",
+  "ACREAGE_CONFLICT",
+]);
+
 export function registerProjectScorerRoutes(app: Express): void {
   if (process.env.PROJECT_SCORER_ENABLED !== "1") return;
 
   app.post("/api/project-score", async (req: Request, res: Response) => {
     try {
-      const result = scoreProject(req.body, { now: typeof req.body?.now === "string" ? undefined : undefined });
-      // Do not accept a client-supplied "now" from the public body; tests inject via the function API.
-      res.json({ ...result, disclaimer: EDUCATIONAL_DISCLAIMER });
+      // Public POST must ignore a client-supplied now. Tests inject via the function API only.
+      const result = scoreProject(req.body, {});
+      const status = result.status === "NOT_SCORABLE" && result.reasons.some((r) => VALIDATION_CODES.has(r.code)) ? 400 : 200;
+      res.status(status).json({ ...result, disclaimer: EDUCATIONAL_DISCLAIMER });
     } catch (err) {
       console.error("[project-scorer]", err);
       res.status(500).json({

@@ -1,9 +1,14 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import type { AssessorLink } from "./types.ts";
 import { fileURLToPath } from "node:url";
 
 function dataDir(): string {
-  const candidates: string[] = [join(process.cwd(), "server/services/projectScorer/data")];
+  const candidates: string[] = [
+    join(process.cwd(), "server/services/projectScorer/data"),
+    join(process.cwd(), "dist/server/services/projectScorer/data"),
+    join(process.cwd(), "dist/projectScorer/data"),
+  ];
   try {
     const u = typeof import.meta !== "undefined" ? (import.meta as { url?: string }).url : undefined;
     if (u && String(u).length > 0 && String(u) !== "undefined") {
@@ -11,6 +16,15 @@ function dataDir(): string {
     }
   } catch {
     // CJS bundle: import.meta is empty
+  }
+  try {
+    if (typeof process.argv[1] === "string" && process.argv[1].length > 0) {
+      candidates.push(join(dirname(process.argv[1]), "projectScorer/data"));
+      candidates.push(join(dirname(process.argv[1]), "server/services/projectScorer/data"));
+      candidates.push(join(dirname(process.argv[1]), "data"));
+    }
+  } catch {
+    // ignore
   }
   for (const c of candidates) {
     if (existsSync(join(c, "sources_manifest.json"))) return c;
@@ -69,14 +83,83 @@ export type SourcesManifest = {
   >;
 };
 
+export type QcewEmployment = { pay: number | null; emp: number | null; estabs: number | null; disclosure_code?: string | null };
+export type QcewCounty = { pay: Record<string, number>; employment: Record<string, QcewEmployment> };
+
+export type PremiumCountyCutoff = {
+  geoid: string;
+  value_top_band_index: number | null;
+  value_top_band_lower: number | null;
+  value_top_band_label: string | null;
+  value_owner_units: number;
+  rent_top_band_index: number | null;
+  rent_top_band_lower: number | null;
+  rent_top_band_label: string | null;
+  cash_rent_units: number;
+};
+
+export type PremiumHousingFile = {
+  cutoff_percentile: number;
+  cutoff_label: string;
+  method: Record<string, unknown>;
+  retrieved_from?: string;
+  counties: Record<string, PremiumCountyCutoff>;
+  tracts: Record<string, { county_fips: string; premium_share: number | null }>;
+};
+
+export type PremiumHousingLookup = {
+  tract_geoid: string;
+  county_fips: string;
+  premium_share: number | null;
+  value_top_band_lower: number | null;
+  value_top_band_label: string | null;
+  rent_top_band_lower: number | null;
+  rent_top_band_label: string | null;
+  cutoff_percentile: number;
+  cutoff_label: string;
+};
+
+export type CountyTaxRate = {
+  median_real_estate_taxes: number;
+  median_home_value: number;
+  effective_rate: number;
+};
+
+export type PmmsPin = {
+  series: string;
+  rate: number;
+  rate_date: string;
+  source: string;
+  retrieved_at: string;
+  expires_on: string;
+  expiry_rule?: string;
+};
+
+export type HousingBandsRow = {
+  v: number[];
+  r: number[];
+  vacancy_rate: number | null;
+};
+
+export type HousingBandsFile = {
+  value_band_lower: number[];
+  rent_band_lower: number[];
+  tracts: Record<string, HousingBandsRow>;
+};
+
 let cache: {
   tracts: Record<string, TractRow>;
   counties: Record<string, CountyRow>;
   bps: Record<string, { per_unit_1unit: number | null; per_unit_5plus: number | null; units_1unit: number; units_5plus: number }>;
   cbecs: Record<string, number>;
-  qcew: Record<string, Record<string, number>>;
+  qcew: Record<string, QcewCounty>;
   hud: { areas: Array<{ mfi: number; county_fips: Record<string, unknown> }> };
   manifest: SourcesManifest;
+  assessors: Record<string, { name: string; url: string | null; source?: string; note?: string; verification?: string }>;
+  premium: PremiumHousingFile;
+  taxRates: Record<string, CountyTaxRate>;
+  pmms: PmmsPin;
+  housingBands: HousingBandsFile;
 } | null = null;
 
 export function loadScorerData() {
@@ -88,8 +171,15 @@ export function loadScorerData() {
   }>("ga_bps_2025.json");
   const cbecsFile = loadJson<{ sf_per_worker: Record<string, number> }>("cbecs_sf_per_worker.json");
   const hud = loadJson<{ areas: Array<{ mfi: number; county_fips: Record<string, unknown> }> }>("ga_hud_mfi.json");
-  const qcewFile = loadJson<{ counties: Record<string, Record<string, number>> }>("ga_qcew_2025.json");
+  const qcewFile = loadJson<{ counties: Record<string, QcewCounty> }>("ga_qcew_2025.json");
   const manifest = loadJson<SourcesManifest>("sources_manifest.json");
+  const assessorFile = loadJson<{
+    counties: Record<string, { name: string; url: string | null; source?: string; note?: string; verification?: string }>;
+  }>("ga_assessor_urls.json");
+  const premium = loadJson<PremiumHousingFile>("ga_premium_housing.json");
+  const taxFile = loadJson<{ counties: Record<string, CountyTaxRate> }>("ga_county_tax_rates.json");
+  const pmms = loadJson<PmmsPin>("pmms_rate.json");
+  const housingBands = loadJson<HousingBandsFile>("ga_housing_bands.json");
   cache = {
     tracts: tractsFile.tracts,
     counties: countiesFile.counties,
@@ -98,6 +188,11 @@ export function loadScorerData() {
     qcew: qcewFile.counties,
     hud,
     manifest,
+    assessors: assessorFile.counties,
+    premium,
+    taxRates: taxFile.counties,
+    pmms,
+    housingBands,
   };
   return cache;
 }
@@ -118,4 +213,74 @@ export function hudMfiForCounty(countyFips: string): number | null {
     if (area.county_fips && countyFips in area.county_fips) return area.mfi;
   }
   return null;
+}
+
+/** Look up the official county or qPublic assessor search URL by FIPS. Never guesses a URL. */
+export function assessorLinkForFips(countyFips: string): AssessorLink {
+  const { assessors } = loadScorerData();
+  const row = assessors[countyFips];
+  if (!row) {
+    return {
+      county_fips: countyFips,
+      url: null,
+      note: "No assessor URL on file for this FIPS; not guessed.",
+    };
+  }
+  const out: AssessorLink = {
+    county_fips: countyFips,
+    county_name: row.name,
+    url: row.url ?? null,
+    source: row.source,
+  };
+  if (!row.url && row.note) out.note = row.note;
+  return out;
+}
+
+/** County top-band premium share (ACS B25075 / B25063). Null share when the tract has no reported value/rent units. */
+export function premiumHousingForTract(tractGeoid: string): PremiumHousingLookup | null {
+  const { premium } = loadScorerData();
+  const row = premium.tracts[tractGeoid];
+  if (!row) return null;
+  const county = premium.counties[row.county_fips];
+  return {
+    tract_geoid: tractGeoid,
+    county_fips: row.county_fips,
+    premium_share: row.premium_share,
+    value_top_band_lower: county?.value_top_band_lower ?? null,
+    value_top_band_label: county?.value_top_band_label ?? null,
+    rent_top_band_lower: county?.rent_top_band_lower ?? null,
+    rent_top_band_label: county?.rent_top_band_label ?? null,
+    cutoff_percentile: premium.cutoff_percentile,
+    cutoff_label: premium.cutoff_label,
+  };
+}
+
+export function qcewPay(countyFips: string, industry: string): number | null {
+  const row = loadScorerData().qcew[countyFips];
+  if (!row) return null;
+  const v = row.pay?.[industry];
+  return v == null ? null : v;
+}
+
+export function qcewEmployment(countyFips: string, industry: string): QcewEmployment | null {
+  const row = loadScorerData().qcew[countyFips];
+  if (!row) return null;
+  return row.employment?.[industry] ?? null;
+}
+
+export function countyTaxRate(countyFips: string): CountyTaxRate | null {
+  return loadScorerData().taxRates[countyFips] ?? null;
+}
+
+export function pmmsPin(): PmmsPin {
+  return loadScorerData().pmms;
+}
+
+export function housingBandsForTract(tractGeoid: string): HousingBandsRow | null {
+  return loadScorerData().housingBands.tracts[tractGeoid] ?? null;
+}
+
+export function housingBandEdges(): { value: number[]; rent: number[] } {
+  const f = loadScorerData().housingBands;
+  return { value: f.value_band_lower, rent: f.rent_band_lower };
 }
