@@ -320,7 +320,7 @@ export default function AIInsights() {
                     </div>
                   </div>
                   <p className="text-sm text-muted-foreground mb-4">
-                    Increase engagement by 15% with targeted "vote-to-earn" nudges for inactive holders who haven't participated in 30+ days.
+                    In the proposed design, participation nudges could invite inactive holders to take part. Educational. Proposed design, not live, not an offer.
                   </p>
                   <Button size="sm" className="w-full" data-testid="button-apply-recommendation">
                     Apply Recommendation
