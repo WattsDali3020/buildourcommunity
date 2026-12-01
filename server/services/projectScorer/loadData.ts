@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { AssessorLink } from "./types.ts";
+import { useClassSpec } from "./params.ts";
 import { fileURLToPath } from "node:url";
 
 function dataDir(): string {
@@ -283,4 +284,92 @@ export function housingBandsForTract(tractGeoid: string): HousingBandsRow | null
 export function housingBandEdges(): { value: number[]; rent: number[] } {
   const f = loadScorerData().housingBands;
   return { value: f.value_band_lower, rent: f.rent_band_lower };
+}
+
+export function qcewCountyPresent(countyFips: string): boolean {
+  return loadScorerData().qcew[countyFips] != null;
+}
+
+function disclosureCode(emp: QcewEmployment | null | undefined): string | null {
+  if (!emp) return null;
+  const c = emp.disclosure_code;
+  if (c == null) return null;
+  const s = String(c).trim();
+  return s.length ? s : null;
+}
+
+/** A QCEW cell is disclosed only when own-county pay and employment/establishments are present and unsuppressed. */
+export function isQcewDisclosed(countyFips: string, industry: string): boolean {
+  const emp = qcewEmployment(countyFips, industry);
+  const pay = qcewPay(countyFips, industry);
+  if (pay == null || emp == null) return false;
+  if (emp.emp == null || emp.estabs == null) return false;
+  if (disclosureCode(emp)) return false;
+  return true;
+}
+
+export function isQcewSuppressed(countyFips: string, industry: string): boolean {
+  const emp = qcewEmployment(countyFips, industry);
+  if (!emp) return false;
+  return emp.emp == null || emp.estabs == null || disclosureCode(emp) != null;
+}
+
+export type QcewIndustryResolution =
+  | { ok: true; industry: string; fallback: boolean; note?: string }
+  | { ok: false; code: "QCEW_MISSING" | "OFFICE_QCEW_UNDISCLOSED" | "JOB_DATA_SUPPRESSED"; detail: string };
+
+/**
+ * Pick the QCEW industry code from the project's own county.
+ * Office: use NAICS 54 if that county discloses it; otherwise own-county supersector 1024
+ * with a label; if neither can be derived, fail closed. Never copy another county's code.
+ */
+export function resolveQcewIndustry(countyFips: string, useClass: string): QcewIndustryResolution {
+  if (!qcewCountyPresent(countyFips)) {
+    return {
+      ok: false,
+      code: "QCEW_MISSING",
+      detail: `No QCEW average pay for county ${countyFips}. Cherokee QCEW is not used for another county.`,
+    };
+  }
+  const spec = useClassSpec(useClass);
+  if (!spec) {
+    return { ok: false, code: "QCEW_MISSING", detail: `no QCEW mapping for use class ${useClass}` };
+  }
+  const preferred = spec.qcew;
+  const fallback = spec.qcew_fallback;
+  if (isQcewDisclosed(countyFips, preferred)) {
+    return { ok: true, industry: preferred, fallback: false };
+  }
+  if (fallback && isQcewDisclosed(countyFips, fallback)) {
+    return {
+      ok: true,
+      industry: fallback,
+      fallback: true,
+      note: `NAICS ${preferred} is not disclosed in county ${countyFips} QCEW; using own-county supersector ${fallback}. Another county's industry code was not used.`,
+    };
+  }
+  const tryCodes = fallback ? [preferred, fallback] : [preferred];
+  const suppressed = tryCodes.filter((c) => isQcewSuppressed(countyFips, c));
+  if (suppressed.length) {
+    const emp = qcewEmployment(countyFips, suppressed[0]);
+    const code = disclosureCode(emp) ?? "null";
+    return {
+      ok: false,
+      code: "JOB_DATA_SUPPRESSED",
+      detail: `QCEW ${suppressed.join(" / ")} in county ${countyFips} is suppressed (disclosure_code=${code}).`,
+    };
+  }
+  if (fallback) {
+    return {
+      ok: false,
+      code: "OFFICE_QCEW_UNDISCLOSED",
+      detail: `Office QCEW (NAICS ${preferred} or supersector ${fallback}) is not disclosed in county ${countyFips}; another county was not used.`,
+    };
+  }
+  return { ok: false, code: "QCEW_MISSING", detail: `industry ${preferred} in county ${countyFips}` };
+}
+
+export function lodesJobsSuppressed(row: { jobs?: number | null; res_workers?: number | null } | null | undefined): boolean {
+  if (!row) return true;
+  return row.jobs == null || row.res_workers == null;
 }

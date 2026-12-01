@@ -14,7 +14,20 @@ export type NeedKey = (typeof KEYS)[number];
 
 export const CV_MAX = new Frac("0.40");
 export const MIN_POP = 300;
+/**
+ * Absolute acreage tolerance for parcel-sum vs chosen reported acres (S3).
+ * JUDGMENT. Georgia parcel records commonly report to the hundredth of an acre
+ * (0.01 ac ≈ 436 sq ft). 0.02 acres (≈ 871 sq ft) allows a one-hundredth rounding
+ * difference on each side of a comparison, or a small GIS/survey mismatch.
+ * It is deliberately an absolute tolerance, not a percentage: a 0.05-acre gap
+ * on a 100-acre site is still ACREAGE_CONFLICT.
+ */
 export const TOL_ACRES = new Frac("0.02");
+/**
+ * Relative disagreement among competing acreage citations when no single
+ * primary source is marked. Distinct from TOL_ACRES (absolute). Value 0.02 = 2%.
+ */
+export const TOL_ACREAGE_RELATIVE = new Frac("0.02");
 export const TOL_SQFT = new Frac("0.05");
 export const TOL_VALUE = new Frac("0.05");
 export const TOL_SHARE = new Frac("0.005");
@@ -28,6 +41,12 @@ export const TIER_UH_MAX = 50;
 export const TIER_H_MAX = 120;
 export const RENT_SHARE_OF_INCOME = new Frac("0.30");
 export const RENT_MAX = 100000;
+/**
+ * JUDGMENT. A monthly rent or a sale price at or below $1 is treated as a typo,
+ * not as UH. $0 / missing rent stays RENT_NEEDED (B1).
+ */
+export const RENT_IMPLAUSIBLE_MAX = 1;
+export const SALE_PRICE_IMPLAUSIBLE_MAX = 1;
 export const TRAP_UH_SHARE = new Frac("0.30");
 export const TRAP_JOBS_PER_UH = new Frac("1.0");
 export const TRAP_CAP = 69;
@@ -36,7 +55,12 @@ export const WAGE_HI = new Frac("1.0");
 export const UPLIFT_FULL = 10;
 export const AV_RATIO = new Frac("0.40"); // O.C.G.A. § 48-5-7
 export const RES_CAP_MULT = new Frac("1.25");
-export const NONRES_CAP_PER_SF = 200; // PLACEHOLDER in v0.2.2; results using it are provisional
+/**
+ * PLACEHOLDER from v0.2.2. $200 of capped nonresidential FMV per square foot.
+ * Unsourced; results that use it are provisional. Listed in pending_methods[] as
+ * NONRES_CAP_PER_SF_PLACEHOLDER until Daniel sources or replaces it.
+ */
+export const NONRES_CAP_PER_SF = 200;
 export const S_REUSE: Record<string, Frac> = {
   adaptive_reuse: new Frac(1),
   demolish_replace: new Frac(1),
@@ -72,16 +96,27 @@ export function isAcsMissing(v: number | null | undefined): boolean {
   return v == null || Number.isNaN(v) || v <= ACS_SENTINEL_THRESHOLD;
 }
 
-export const USE_CLASSES: Record<string, { cbecs: string; qcew: string; needs_cbecs_density: boolean }> = {
+export type UseClassSpec = {
+  cbecs: string;
+  /** Preferred own-county QCEW industry / supersector code. */
+  qcew: string;
+  /** Own-county fallback used only when `qcew` is not disclosed in that county (office: 54 → 1024). */
+  qcew_fallback?: string;
+  needs_cbecs_density: boolean;
+};
+
+export const USE_CLASSES: Record<string, UseClassSpec> = Object.assign(Object.create(null), {
   clinic: { cbecs: "Clinic or other outpatient", qcew: "621", needs_cbecs_density: true },
-  office_admin_prof: { cbecs: "Administrative or professional", qcew: "1024", needs_cbecs_density: true },
+  // Preferred office code is NAICS 54. Supersector 1024 is an own-county fallback only
+  // when 54 is undisclosed in that same county (Cherokee today). Never copy another county's code.
+  office_admin_prof: { cbecs: "Administrative or professional", qcew: "54", qcew_fallback: "1024", needs_cbecs_density: true },
   restaurant: { cbecs: "Restaurant or cafeteria", qcew: "722", needs_cbecs_density: true },
   retail_store: { cbecs: "Retail store", qcew: "44-45", needs_cbecs_density: true },
   warehouse: { cbecs: "Warehouse", qcew: "493", needs_cbecs_density: true },
   grocery: { cbecs: "Grocery store or food market", qcew: "445", needs_cbecs_density: true },
   // Manufacturing has no CBECS row. Jobs come from a sourced project count (Decision M).
   manufacturing: { cbecs: "Manufacturing (no CBECS row)", qcew: "31-33", needs_cbecs_density: false },
-};
+});
 
 export const ACS_INDS = [
   "pre1970",
@@ -138,9 +173,11 @@ export const ALIGN_CAP = new Frac(69);
  *   scarcity_w_vacant = clamp(1 − vacancy_rate / 0.10, 0, 1).  [JUDGMENT 10% anchor]
  *
  * This is a BOC policy layer, not a Forrester term (Urban Dynamics has no
- * displacement/tenant-harm term). Forrester's §5.5 finding that demolition
- * can help when underemployed housing is in surplus is the reason surplus
- * tiers get a near-zero weight.
+ * displacement/tenant-harm term). scarcity_w = clamp(1 − share/(2×TARGET), 0, 1):
+ * a tier at its target gets weight 0.5; weight reaches 0 only at 2× target.
+ * H cannot go below 1 − 1/(2×0.60) = 1/6 ≈ 0.167, because a tract cannot be
+ * more than 100% H and 2× the H target (1.20) is unreachable. That floor is
+ * policy; held for Daniel (Auditor R2-2 / R2-5, Modeler r2 demolition).
  *
  * Adaptive reuse: the numeric loss is not applied; the output flags
  * "demolition treatment under adaptive reuse pending Daniel."
@@ -166,7 +203,8 @@ export const GA_STATE_FIPS = "13";
 /**
  * Decision A / t892u option 2 (Daniel, Dec 1, 2026, 7:39 AM ET).
  * Approved mortgage terms (no longer [NEW-METHOD] except the insurance line):
- *   - Rate: pinned Freddie Mac PMMS 30-year (weekly refresh script; no live request-path fetch)
+ *   - Rate: pinned Freddie Mac PMMS 30-year file, expires 2026-12-05, manual refresh script
+ *     (scripts/refresh_pmms.ts). No live fetch on the request path. Not an auto-update.
  *   - 10% down, 30-year term
  *   - 30% of income on housing (HUD convention; v0.4 RENT_SHARE_OF_INCOME)
  *   - County effective property tax from ACS B25103/B25077 (cited). No 1.5% default.
@@ -177,12 +215,16 @@ export const MORTGAGE_DOWN_PAYMENT_SHARE = new Frac("0.10");
 export const MORTGAGE_TERM_YEARS = 30;
 /**
  * JUDGMENT. Annual homeowners insurance as a share of sale price (0.40%).
+ * This is homeowners insurance, not PMI / mortgage insurance.
  * No public county-level premium survey was on disk or cited for this pass.
- * [NEW-METHOD] remains only on this insurance line.
+ * [NEW-METHOD] remains on this insurance line.
  */
-export const MORTGAGE_INSURANCE_RATE_JUDGMENT = new Frac("0.004");
-export const MORTGAGE_INSURANCE_NOTE =
-  "JUDGMENT. Annual homeowners insurance of 0.40% of sale price. No public county-level source was cited. This line is the only remaining [NEW-METHOD] mortgage item.";
+export const HOMEOWNERS_INSURANCE_RATE_JUDGMENT = new Frac("0.004");
+export const HOMEOWNERS_INSURANCE_NOTE =
+  "JUDGMENT. Annual homeowners insurance of 0.40% of sale price. No public county-level source was cited. This is homeowners insurance, not PMI.";
+/** PMI is not applied. 10% down would often carry PMI; left out pending Daniel. */
+export const PMI_EXCLUDED_NOTE =
+  "PMI excluded at 10% down, pending Daniel";
 
 /**
  * [NEW-METHOD] Decision M (t889u option 2). Plausibility vs the project's own
@@ -197,29 +239,46 @@ export const JOB_COUNT_PLAUSIBILITY = {
   source_types: ["permit_filing", "economic_development_announcement", "company_statement"] as const,
 };
 
-export const USE_CLASS_ALIASES: Record<string, string> = {
+export const USE_CLASS_ALIASES: Record<string, string> = Object.assign(Object.create(null), {
   storefront: "retail_store",
   retail: "retail_store",
   office: "office_admin_prof",
-};
+});
 
 /** Decision 9: not scored, and not UNSUPPORTED_USE_CLASS. Reason text contains "out of scope". */
-export const OUT_OF_SCOPE_USE_CLASSES: Record<string, string> = {
+export const OUT_OF_SCOPE_USE_CLASSES: Record<string, string> = Object.assign(Object.create(null), {
   data_center: "data centers are out of scope",
   solar: "solar is out of scope",
-};
+});
+
+function normUseKey(useClass: string): string {
+  return String(useClass).trim().toLowerCase();
+}
 
 export function resolveUseClass(useClass: string): string {
-  return USE_CLASS_ALIASES[useClass] ?? useClass;
+  const k = normUseKey(useClass);
+  if (Object.hasOwn(USE_CLASS_ALIASES, k)) return USE_CLASS_ALIASES[k];
+  if (Object.hasOwn(USE_CLASSES, k)) return k;
+  return k;
 }
 
 export function isOutOfScopeUseClass(useClass: string): boolean {
+  const k = normUseKey(useClass);
   const r = resolveUseClass(useClass);
-  return useClass in OUT_OF_SCOPE_USE_CLASSES || r in OUT_OF_SCOPE_USE_CLASSES;
+  return Object.hasOwn(OUT_OF_SCOPE_USE_CLASSES, k) || Object.hasOwn(OUT_OF_SCOPE_USE_CLASSES, r);
 }
 
-export function useClassSpec(useClass: string): { cbecs: string; qcew: string; needs_cbecs_density: boolean } | undefined {
-  return USE_CLASSES[resolveUseClass(useClass)];
+export function useClassSpec(useClass: string): UseClassSpec | undefined {
+  const r = resolveUseClass(useClass);
+  return Object.hasOwn(USE_CLASSES, r) ? USE_CLASSES[r] : undefined;
+}
+
+export function outOfScopeMessage(useClass: string): string | undefined {
+  const k = normUseKey(useClass);
+  const r = resolveUseClass(useClass);
+  if (Object.hasOwn(OUT_OF_SCOPE_USE_CLASSES, k)) return OUT_OF_SCOPE_USE_CLASSES[k];
+  if (Object.hasOwn(OUT_OF_SCOPE_USE_CLASSES, r)) return OUT_OF_SCOPE_USE_CLASSES[r];
+  return undefined;
 }
 
 /**
@@ -245,8 +304,9 @@ export const USE_CLASS_FACTORS = {
     cbecs: "Administrative or professional",
     sf_per_worker: 625,
     sf_source: "EIA CBECS 2018 Table B16 (Administrative or professional = 625), already in cbecs_sf_per_worker.json",
-    qcew: "1024",
-    qcew_source: "BLS QCEW CY2025, pinned Cherokee slice (NAICS 54 suppressed in Cherokee → supersector 1024)",
+    qcew: "54",
+    qcew_fallback: "1024",
+    qcew_source: "BLS QCEW CY2025, project's own county. Prefer NAICS 54 when that county discloses it; if 54 is undisclosed in the same county, use own-county supersector 1024 and label the fallback. If neither is disclosed, fail closed (OFFICE_QCEW_UNDISCLOSED). Never apply another county's code.",
     forrester_age: "New Enterprise when the project is new construction; reuse keeps the existing stock (S_REUSE).",
   },
   grocery: {
@@ -283,6 +343,8 @@ export function sfPerWorkerForUse(useClass: string, cbecs: Record<string, number
 /** Methods that must appear in the top-level pending_methods[] when they are in use. */
 export const PENDING_METHOD_IDS = {
   DEMOLITION_NET_TIER_SCARCITY: "DEMOLITION_NET_TIER_SCARCITY",
-  MORTGAGE_INSURANCE_RATE_JUDGMENT: "MORTGAGE_INSURANCE_RATE_JUDGMENT",
+  HOMEOWNERS_INSURANCE_RATE_JUDGMENT: "HOMEOWNERS_INSURANCE_RATE_JUDGMENT",
+  PMI_EXCLUDED_PENDING: "PMI_EXCLUDED_PENDING",
   JOB_COUNT_PLAUSIBILITY: "JOB_COUNT_PLAUSIBILITY",
+  NONRES_CAP_PER_SF_PLACEHOLDER: "NONRES_CAP_PER_SF_PLACEHOLDER",
 } as const;

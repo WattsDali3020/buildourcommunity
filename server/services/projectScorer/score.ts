@@ -36,7 +36,7 @@ import {
   UH_BAND,
   UNLOCK_BAND,
   JOB_COUNT_PLAUSIBILITY,
-  MORTGAGE_INSURANCE_RATE_JUDGMENT,
+  HOMEOWNERS_INSURANCE_RATE_JUDGMENT,
   PENDING_METHOD_IDS,
   AS_OF_MIN,
   sfPerWorkerForUse,
@@ -55,11 +55,14 @@ import {
   assessorLinkForFips,
   countyTaxRate,
   hudMfiForCounty,
+  isQcewSuppressed,
+  lodesJobsSuppressed,
   loadScorerData,
   pmmsPin,
   premiumHousingForTract,
   qcewEmployment,
   qcewPay,
+  resolveQcewIndustry,
 } from "./loadData.ts";
 import { chooseIndicators, freshnessFlags, indicatorRanks, percentileRank, todayIso } from "./reference.ts";
 import type {
@@ -184,9 +187,14 @@ function effects(rec: BuiltRecord, vals: Record<string, Frac>, countyFips: strin
       const wstar = new Frac(wstarNum);
       for (const u of rec.uses) {
         const spec = useClassSpec(u.use_class)!;
-        const pay = qcewPay(countyFips, spec.qcew);
+        const resolved = resolveQcewIndustry(countyFips, u.use_class);
+        if (!resolved.ok) {
+          reasons.push({ code: resolved.code, detail: resolved.detail });
+          continue;
+        }
+        const pay = qcewPay(countyFips, resolved.industry);
         if (pay == null) {
-          reasons.push({ code: "QCEW_MISSING", detail: `industry ${spec.qcew} in county ${countyFips}` });
+          reasons.push({ code: "QCEW_MISSING", detail: `industry ${resolved.industry} in county ${countyFips}` });
           continue;
         }
         let v: Frac;
@@ -213,11 +221,13 @@ function effects(rec: BuiltRecord, vals: Record<string, Frac>, countyFips: strin
         const row: Record<string, unknown> = {
           id: u.id,
           use_class: u.use_class,
+          qcew_industry: resolved.industry,
           verified_jobs: v.toDec(6),
           wage_index: wi.toDec(4),
           credit: credit.toDec(4),
           forrester_age: "New Enterprise when this is new construction; not classified by industry. Reuse keeps existing stock (S_REUSE).",
         };
+        if (resolved.note) row.qcew_industry_note = resolved.note;
         if (jobsLabel) {
           row.jobs_label = jobsLabel;
           const src = (u as { job_count_source?: unknown }).job_count_source;
@@ -257,14 +267,15 @@ function effects(rec: BuiltRecord, vals: Record<string, Frac>, countyFips: strin
 
   // Wage-mix Effect D: verified-job-weighted wage credit (v0.2.2).
   let ED = ZERO;
-  if (rec.uses.length && !reasons.some((r) => r.code === "QCEW_MISSING" || r.code === "CBECS_MISSING")) {
+  if (rec.uses.length && !reasons.some((r) => r.code === "QCEW_MISSING" || r.code === "CBECS_MISSING" || r.code === "OFFICE_QCEW_UNDISCLOSED" || r.code === "JOB_DATA_SUPPRESSED")) {
     const wstarNum = qcewPay(countyFips, "10")!;
     const wstar = new Frac(wstarNum);
     let creditSum = ZERO;
     let jobSum = ZERO;
     for (const u of rec.uses) {
       const spec = useClassSpec(u.use_class)!;
-      const pay = qcewPay(countyFips, spec.qcew)!;
+      const resolved = resolveQcewIndustry(countyFips, u.use_class);
+      const pay = qcewPay(countyFips, resolved.ok ? resolved.industry : spec.qcew)!;
       let v: Frac;
       if (!spec.needs_cbecs_density) {
         v = new Frac(String(u.claimed_jobs ?? 0));
@@ -528,7 +539,7 @@ export function scoreProject(rawIntake: unknown, opts: ScoreOptions = {}): Score
         detail: `county tax rate needed (no ACS B25103/B25077 effective rate on file for ${rec.county_fips}; another county was not used)`,
       });
     } else {
-      rates = loadMortgageRates(new Frac(String(tax.effective_rate)), MORTGAGE_INSURANCE_RATE_JUDGMENT);
+      rates = loadMortgageRates(new Frac(String(tax.effective_rate)), HOMEOWNERS_INSURANCE_RATE_JUDGMENT);
     }
   }
 
@@ -547,9 +558,27 @@ export function scoreProject(rawIntake: unknown, opts: ScoreOptions = {}): Score
     const spec = useClassSpec(u.use_class);
     if (!spec || spec.needs_cbecs_density) continue;
     const claimed = u.claimed_jobs ?? 0;
-    const emp = qcewEmployment(rec.county_fips, spec.qcew);
-    if (!emp || emp.emp == null || emp.estabs == null || emp.estabs <= 0) {
-      // Without county employment we cannot run the check; QCEW_MISSING already fires for pay.
+    const resolved = resolveQcewIndustry(rec.county_fips, u.use_class);
+    const industry = resolved.ok ? resolved.industry : spec.qcew;
+    if (!resolved.ok && (resolved.code === "JOB_DATA_SUPPRESSED" || resolved.code === "QCEW_MISSING" || resolved.code === "OFFICE_QCEW_UNDISCLOSED")) {
+      reasons.push({ code: resolved.code, detail: resolved.detail });
+      continue;
+    }
+    const emp = qcewEmployment(rec.county_fips, industry);
+    if (!emp || emp.emp == null || emp.estabs == null || emp.estabs <= 0 || isQcewSuppressed(rec.county_fips, industry)) {
+      const disc = emp?.disclosure_code != null && String(emp.disclosure_code).trim() ? String(emp.disclosure_code) : "null";
+      reasons.push({
+        code: "JOB_DATA_SUPPRESSED",
+        detail: `QCEW ${industry} employment or establishments in county ${rec.county_fips} are suppressed or unusable (disclosure_code=${disc}); the plausibility check fails closed.`,
+      });
+      continue;
+    }
+    const tract = loadScorerData().tracts[rec.geoid];
+    if (lodesJobsSuppressed(tract)) {
+      reasons.push({
+        code: "JOB_DATA_SUPPRESSED",
+        detail: `LODES jobs or resident workers for tract ${rec.geoid} are suppressed or missing; the plausibility check fails closed.`,
+      });
       continue;
     }
     const avgEstab = emp.emp / emp.estabs;
@@ -679,13 +708,18 @@ export function scoreProject(rawIntake: unknown, opts: ScoreOptions = {}): Score
   if (rec.site_action === "adaptive_reuse" && rec.existing.count > 0) {
     pending_methods.push(PENDING_METHOD_IDS.DEMOLITION_NET_TIER_SCARCITY);
   }
-  if (rates) pending_methods.push(PENDING_METHOD_IDS.MORTGAGE_INSURANCE_RATE_JUDGMENT);
+  if (rates) {
+    pending_methods.push(PENDING_METHOD_IDS.HOMEOWNERS_INSURANCE_RATE_JUDGMENT);
+    pending_methods.push(PENDING_METHOD_IDS.PMI_EXCLUDED_PENDING);
+  }
   if (jobFlags.some((x) => x.flag === "moderate_outlier" || x.flag === "accepted") || rec.uses.some((u) => {
     const s = useClassSpec(u.use_class);
     return s != null && !s.needs_cbecs_density;
   })) {
     pending_methods.push(PENDING_METHOD_IDS.JOB_COUNT_PLAUSIBILITY);
   }
+  const nonresSfUsed = rec.uses.reduce((s, u) => s + (u.sqft || 0), 0);
+  if (nonresSfUsed > 0) pending_methods.push(PENDING_METHOD_IDS.NONRES_CAP_PER_SF_PLACEHOLDER);
 
   const reliable = reliableFromFlags(chosen.flags);
   const { W } = weightsFromNeeds(needs, reliable);

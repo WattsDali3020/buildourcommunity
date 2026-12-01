@@ -7,14 +7,16 @@ import {
   HUD_MFI_MAX,
   HUD_MFI_MIN,
   JOB_COUNT_PLAUSIBILITY,
-  OUT_OF_SCOPE_USE_CLASSES,
   RANGE_LIMITS,
+  RENT_IMPLAUSIBLE_MAX,
   RENT_MAX,
+  SALE_PRICE_IMPLAUSIBLE_MAX,
   SITE_ACTIONS,
+  TOL_ACREAGE_RELATIVE,
   TOL_ACRES,
   TOL_SHARE,
-  USE_CLASSES,
   isOutOfScopeUseClass,
+  outOfScopeMessage,
   resolveUseClass,
   useClassSpec,
 } from "./params.ts";
@@ -70,11 +72,11 @@ function pickAcres(values: SourceCitation[], v: ValidationBatch): number | null 
   const chosen = primary.length === 1 ? primary[0] : null;
   const base = chosen ?? values[0];
   if (!isFiniteNumber(base.value)) return null;
-  const conflict = values.some((x) => isFiniteNumber(x.value) && relativeDisagree(x.value, base.value, TOL_ACRES));
+  const conflict = values.some((x) => isFiniteNumber(x.value) && relativeDisagree(x.value, base.value, TOL_ACREAGE_RELATIVE));
   if (conflict && primary.length !== 1) {
     v.add(
       "ACREAGE_CONFLICT",
-      `acreage figures disagree by more than ${TOL_ACRES.toDec(2)} relative tolerance (${values
+      `acreage figures disagree by more than ${TOL_ACREAGE_RELATIVE.toDec(2)} relative tolerance (${values
         .map((x) => `${x.value} [${x.source}]`)
         .join("; ")}). Cite one primary source or stop.`
     );
@@ -275,7 +277,7 @@ export function validateIntake(raw: unknown): { intake?: ProjectIntake; reasons:
     if (chosenAcres != null && Math.abs(parcelAcres - chosenAcres) > Number(TOL_ACRES.toDec(8))) {
       v.add(
         "ACREAGE_CONFLICT",
-        `parcel acres sum to ${parcelAcres} but the chosen acreage is ${chosenAcres} (tolerance ${TOL_ACRES.toDec(2)} acres)`
+        `parcel acres sum to ${parcelAcres} but the chosen acreage is ${chosenAcres} (absolute tolerance TOL_ACRES=${TOL_ACRES.toDec(2)} acres)`
       );
     }
   }
@@ -321,9 +323,9 @@ export function validateIntake(raw: unknown): { intake?: ProjectIntake; reasons:
   for (const u of uses) {
     const cls = u.use_class;
     if (isOutOfScopeUseClass(cls)) {
-      const msg = OUT_OF_SCOPE_USE_CLASSES[cls] ?? OUT_OF_SCOPE_USE_CLASSES[resolveUseClass(cls)];
+      const msg = outOfScopeMessage(cls) ?? "out of scope";
       v.add("OUT_OF_SCOPE", msg);
-    } else if (!USE_CLASSES[resolveUseClass(cls)]) {
+    } else if (!useClassSpec(cls)) {
       v.add("UNSUPPORTED_USE_CLASS", `${cls}`);
     }
     if (!isFiniteNumber(u.sqft) || !(u.sqft > 0) || u.sqft > RANGE_LIMITS.sqft) v.add("RANGE", `use ${u.id} sqft`);
@@ -400,47 +402,62 @@ export function validateIntake(raw: unknown): { intake?: ProjectIntake; reasons:
     }
   }
 
+  function bandCountSum(label: string, rows: { count?: unknown }[]): number {
+    let sum = 0;
+    let ok = true;
+    for (const r of rows) {
+      if (!Number.isInteger(r.count) || (r.count as number) < 0) {
+        v.add("RANGE", `${label} count must be an integer ≥ 0 (no negatives, no fractions)`);
+        ok = false;
+      } else {
+        sum += r.count as number;
+      }
+    }
+    return ok ? sum : sum;
+  }
+
   if ((i.tenure === "rent" || i.tenure === "mixed") && totalUnits > 0) {
     const rents = i.rents ?? [];
     for (const r of rents) {
-      if (!isFiniteNumber(r.monthly_rent) || !(r.monthly_rent > 0) || r.monthly_rent > RENT_MAX) {
-        const missing = r.monthly_rent == null || (typeof r.monthly_rent === "number" && r.monthly_rent === 0);
-        v.add(missing ? "RENT_NEEDED" : "INVALID_INPUT", "each rent band needs a monthly_rent above 0 and at most RENT_MAX");
+      const missing = r.monthly_rent == null || (typeof r.monthly_rent === "number" && r.monthly_rent === 0);
+      if (missing) {
+        v.add("RENT_NEEDED", "each rent band needs a monthly_rent above 0 and at most RENT_MAX");
+      } else if (!isFiniteNumber(r.monthly_rent) || r.monthly_rent < 0 || r.monthly_rent > RENT_MAX) {
+        v.add("INVALID_INPUT", "each rent band needs a monthly_rent above 0 and at most RENT_MAX");
+      } else if (r.monthly_rent <= RENT_IMPLAUSIBLE_MAX) {
+        v.add("IMPLAUSIBLE_VALUE", `monthly_rent ${r.monthly_rent} is at or below $${RENT_IMPLAUSIBLE_MAX} and is treated as a typo, not UH`);
       }
     }
-  }
-
-  if (i.tenure === "rent" && totalUnits > 0) {
-    const rents = i.rents ?? [];
-    const nRent = rents.reduce((s, r) => s + (r.count || 0), 0);
-    if (nRent !== totalUnits) {
-      v.add("DISCREPANCY", `rent-roll counts (${nRent}) must equal units total (${totalUnits})`);
+    const nRent = bandCountSum("rent band", rents);
+    if (i.tenure === "rent") {
+      if (rents.length === 0 || nRent !== totalUnits) {
+        v.add("DISCREPANCY", `rent-roll counts (${nRent}) must equal units total (${totalUnits})`);
+      }
     }
   }
 
   if ((i.tenure === "for_sale" || i.tenure === "mixed") && totalUnits > 0) {
     const bands = i.sale_bands ?? [];
-    const nSale = bands.reduce((s, b) => s + (b.count || 0), 0);
-    const nRent = (i.rents ?? []).reduce((s, r) => s + (r.count || 0), 0);
+    const nSale = bandCountSum("sale_bands", bands);
+    const nRentOnly = i.tenure === "mixed" ? (i.rents ?? []).reduce((s, r) => s + (Number.isInteger(r.count) && (r.count as number) >= 0 ? (r.count as number) : 0), 0) : 0;
     if (i.tenure === "for_sale") {
       if (bands.length === 0 || nSale !== totalUnits) {
         v.add("SALE_PRICE_NEEDED", "sale price needed");
       }
     } else {
-      const uncovered = totalUnits - nRent;
+      const uncovered = totalUnits - nRentOnly;
       if (uncovered > 0 && (bands.length === 0 || nSale !== uncovered)) {
         v.add("SALE_PRICE_NEEDED", "sale price needed");
       }
-      if (nRent + nSale !== totalUnits && (bands.length > 0 || (i.rents ?? []).length > 0)) {
-        if (nRent + nSale !== totalUnits) {
-          v.add("DISCREPANCY", `rent-roll (${nRent}) plus sale-band counts (${nSale}) must equal units total (${totalUnits})`);
-        }
+      if (nRentOnly + nSale !== totalUnits && (bands.length > 0 || (i.rents ?? []).length > 0)) {
+        v.add("DISCREPANCY", `rent-roll (${nRentOnly}) plus sale-band counts (${nSale}) must equal units total (${totalUnits})`);
       }
     }
     for (const b of bands) {
-      if (!Number.isInteger(b.count) || b.count < 0) v.add("RANGE", "sale_bands count");
       if (!isFiniteNumber(b.sale_price) || !(b.sale_price > 0) || b.sale_price > RANGE_LIMITS.value) {
         v.add("SALE_PRICE_NEEDED", "sale price needed");
+      } else if (b.sale_price <= SALE_PRICE_IMPLAUSIBLE_MAX) {
+        v.add("IMPLAUSIBLE_VALUE", `sale_price ${b.sale_price} is at or below $${SALE_PRICE_IMPLAUSIBLE_MAX} and is treated as a typo, not UH`);
       }
     }
   }
