@@ -12,7 +12,7 @@ import {
   TIER_UH_MAX,
   TOL_ACRES,
 } from "./params.ts";
-import type { ExistingHomesBand, ProjectIntake, SourceCitation } from "./types.ts";
+import type { ExistingHomesBand, ForSaleBand, ProjectIntake, SourceCitation } from "./types.ts";
 
 export type BuiltRecord = {
   as_of: string;
@@ -29,6 +29,7 @@ export type BuiltRecord = {
   total_units: number;
   cov_units: { UH: number; H: number; PH: number };
   rents: { count: number; monthly_rent: number }[];
+  sale_bands: ForSaleBand[];
   covenant_tiers: { count: number; ami_pct_cap: number | null }[];
   uses: { id: string; use_class: string; sqft: number; claimed_jobs: number }[];
   valuation_res: Frac;
@@ -120,10 +121,12 @@ export function buildRecord(intake: ProjectIntake): BuiltRecord {
     cov_units.PH = intake.units.PH;
   }
 
-  // For-sale units are classified by covenant / claimed mix only.
-  // Rent-roll re-tiering (rents can only move units toward UH) applies to rental units, never to a $0 sentinel.
+  // Starting mix is the covenant / claimed mix. Rent-roll and sale-price re-tiering
+  // happen in score.ts once the project's own HUD MFI is resolved (never a $0 sentinel,
+  // never another area's MFI).
   let units = { ...cov_units };
-  const rents = intake.tenure === "rent" ? intake.rents ?? [] : intake.tenure === "mixed" ? intake.rents ?? [] : [];
+  const rents = intake.tenure === "rent" || intake.tenure === "mixed" ? intake.rents ?? [] : [];
+  const sale_bands = intake.tenure === "for_sale" || intake.tenure === "mixed" ? intake.sale_bands ?? [] : [];
 
   const existing =
     intake.existing_homes.status === "none"
@@ -154,6 +157,7 @@ export function buildRecord(intake: ProjectIntake): BuiltRecord {
     total_units: units.UH + units.H + units.PH,
     cov_units,
     rents,
+    sale_bands,
     covenant_tiers: cov.length ? cov : [
       { count: units.UH, ami_pct_cap: TIER_UH_MAX },
       { count: units.H, ami_pct_cap: 80 },

@@ -9,7 +9,8 @@ import { validateIntake } from "./validate.ts";
 import { buildRecord } from "./buildRecord.ts";
 import { chooseIndicators, _clearRankCache } from "./reference.ts";
 import { loadScorerData, _setDataForTests, _resetData } from "./loadData.ts";
-import { DEMOLITION_LOSS_WEIGHTS, EDUCATIONAL_DISCLAIMER } from "./params.ts";
+import { DEMOLITION_LOSS_WEIGHTS, EDUCATIONAL_DISCLAIMER, MORTGAGE_AFFORDABILITY } from "./params.ts";
+import { maxAffordableSalePrice, tierFromSalePrice } from "./mortgage.ts";
 import type { ProjectIntake, ScoreResult } from "./types.ts";
 
 type TestFn = () => void;
@@ -54,7 +55,18 @@ function angierBase(over: Partial<ProjectIntake> = {}): ProjectIntake {
       bands: [{ count: 24, occupancy: "occupied", ami_pct_cap: 80 }],
     },
   };
-  return { ...base, ...over, existing_homes: over.existing_homes ?? base.existing_homes, parcels: over.parcels ?? base.parcels, acres_reported: over.acres_reported ?? base.acres_reported, units: over.units ?? base.units };
+  return { ...base, ...over, existing_homes: over.existing_homes ?? base.existing_homes, parcels: over.parcels ?? base.parcels, acres_reported: over.acres_reported ?? base.acres_reported, units: over.units ?? base.units, sale_bands: over.sale_bands ?? base.sale_bands, hud_mfi: over.hud_mfi ?? base.hud_mfi };
+}
+
+/** Market-rate synthetic price that stays PH at Atlanta FY2026 MFI under MORTGAGE_AFFORDABILITY. */
+const ANGIER_MARKET_PRICE = 600_000;
+/** Mid-H synthetic price at Atlanta FY2026 MFI (between the 50% and 120% AMI sale ceilings). */
+const ANGIER_H_PRICE = 300_000;
+
+function angierPriced(over: Partial<ProjectIntake> = {}, price = ANGIER_MARKET_PRICE): ProjectIntake {
+  const base = angierBase(over);
+  if (over.sale_bands) return base;
+  return { ...base, sale_bands: [{ count: base.units.UH + base.units.H + base.units.PH, sale_price: price, product: "condo" }] };
 }
 
 // ---- (a) Angier Ave
@@ -72,7 +84,7 @@ test("Angier: unknown jobs is NOT_SCORABLE JOBS_UNKNOWN", () => {
 });
 
 test("Angier: clean intake (AV supplied, housing-only jobs n/a, 24 occupied affordable existing) is scorable", () => {
-  const r = scoreProject(angierBase(), { includeEngineScore: true, now: "2026-12-01" });
+  const r = scoreProject(angierPriced(), { includeEngineScore: true, now: "2026-12-01" });
   if (r.status !== "OK") throw new Error(`expected OK, got ${r.status} ${JSON.stringify(r.status === "NOT_SCORABLE" ? r.reasons : r)}`);
   assert(typeof r.score === "number" && r.score >= 0 && r.score <= 69, `preview score ${r.score}`);
   assert(r.current === true, "should be current on 2026-12-01");
@@ -84,15 +96,18 @@ test("Angier: clean intake (AV supplied, housing-only jobs n/a, 24 occupied affo
 
 // ---- (c) fixture-leak regression
 test("fixture-leak regression: record is built only from intake (no T10 leftover parcel or 1966 year)", () => {
-  const intake = angierBase();
+  const intake = angierPriced();
   const rec = buildRecord(intake);
   assert(rec.year_built == null, `year_built leaked: ${rec.year_built}`);
   assert(rec.total_units === 52, `units ${rec.total_units}`);
-  assert(rec.units.PH === 52 && rec.units.UH === 0, `for-sale PH must not be re-tiered as UH: ${JSON.stringify(rec.units)}`);
+  assert(rec.units.PH === 52 && rec.units.UH === 0, `claimed mix stays PH before MFI retier: ${JSON.stringify(rec.units)}`);
   assert(rec.acres.toNumber() === 0.638, `acres ${rec.acres}`);
   // no EXAMPLE-P2 0.2 ac
   const v = validateIntake(intake);
   assert(v.reasons.length === 0, JSON.stringify(v.reasons));
+  const scored = scoreProject(intake, { now: "2026-12-01" });
+  assert(scored.status === "OK", JSON.stringify(scored));
+  assert((scored as any).notes?.sale_classification?.bands?.[0]?.tier === "PH", "market-rate $600k must stay PH; must not $0-rent re-tier as UH");
 });
 
 // ---- (d) non-GA GEOID
@@ -179,7 +194,7 @@ test("Decision 4 cross-county guard: if the project's county figure is missing, 
 
 // ---- Decision 5: freshness
 test("Decision 5: before LODES expiry (2026-12-01) the score is current", () => {
-  const r = scoreProject(angierBase(), { now: "2026-12-01" });
+  const r = scoreProject(angierPriced(), { now: "2026-12-01" });
   assert(r.status === "OK", JSON.stringify(r));
   assert(r.current === true, "current");
   assert(r.data_outdated.length === 0, JSON.stringify(r.data_outdated));
@@ -187,7 +202,7 @@ test("Decision 5: before LODES expiry (2026-12-01) the score is current", () => 
 });
 
 test("Decision 5: after LODES expiry the output flags 'data outdated: LODES 2023'", () => {
-  const r = scoreProject(angierBase(), { now: "2027-02-01" });
+  const r = scoreProject(angierPriced(), { now: "2027-02-01" });
   // may still be numerically scorable, but must not be silent/current
   assert(r.data_outdated.includes("LODES 2023"), JSON.stringify(r.data_outdated));
   assert(r.data_outdated_label === "data outdated: LODES 2023" || (r.data_outdated_label ?? "").includes("LODES 2023"), r.data_outdated_label ?? "");
@@ -196,7 +211,7 @@ test("Decision 5: after LODES expiry the output flags 'data outdated: LODES 2023
 
 // ---- Decision 7: demolition loss
 test("Decision 7: Angier 24 occupied units at 50-80% AMI apply the heavier occupied_affordable weight", () => {
-  const r = scoreProject(angierBase(), { now: "2026-12-01" });
+  const r = scoreProject(angierPriced(), { now: "2026-12-01" });
   assert(r.status === "OK", JSON.stringify(r));
   const d = r.demolition as any;
   assert(d, "demolition block missing");
@@ -209,7 +224,7 @@ test("Decision 7: Angier 24 occupied units at 50-80% AMI apply the heavier occup
 
 test("Decision 7: 22 existing occupied affordable also applies the heavier weight", () => {
   const r = scoreProject(
-    angierBase({
+    angierPriced({
       existing_homes: {
         status: "known",
         counts_reported: [{ value: 22, source: "Fulton GIS living units, queried 2026-11-30", role: "primary" }],
@@ -229,6 +244,71 @@ test("Decision 7: unknown existing homes is NOT_SCORABLE 'existing homes unknown
   assert(r.status === "NOT_SCORABLE", r.status);
   assert(r.reasons.some((x) => x.code === "EXISTING_HOMES_UNKNOWN"), JSON.stringify(r.reasons));
   assert(r.reasons.some((x) => x.detail.toLowerCase().includes("existing homes unknown")), JSON.stringify(r.reasons));
+});
+
+
+// ---- Decision 6: for-sale classification by mortgage affordability
+test("Decision 6: Angier with no sale price is NOT_SCORABLE 'sale price needed'", () => {
+  const r = scoreProject(angierBase());
+  assert(r.status === "NOT_SCORABLE", r.status);
+  assert(r.reasons.some((x) => x.code === "SALE_PRICE_NEEDED"), JSON.stringify(r.reasons));
+  assert(r.reasons.some((x) => x.detail.toLowerCase().includes("sale price needed")), JSON.stringify(r.reasons));
+});
+
+test("Decision 6: Angier with a synthetic price gets a tier using Atlanta-metro MFI", () => {
+  const r = scoreProject(angierPriced({}, ANGIER_H_PRICE), { now: "2026-12-01" });
+  assert(r.status === "OK", JSON.stringify(r));
+  const notes = (r as any).notes;
+  assert(notes.hud_mfi === 117800, `expected Atlanta FY2026 MFI 117800, got ${notes.hud_mfi}`);
+  const sc = notes.sale_classification;
+  assert(sc && sc.method === "NEW-METHOD", JSON.stringify(sc));
+  assert(sc.pmms_rate_date === "2026-11-25", sc.pmms_rate_date);
+  assert(sc.bands[0].tier === "H", `expected H at $${ANGIER_H_PRICE}, got ${sc.bands[0].tier}`);
+  assert(r.status === "OK" && (r as any).notes && true, "ok");
+  // Confirm $300k sits between the 50% and 120% AMI sale-price ceilings at this MFI.
+  // Compare as exact rationals (toNumber overflows on the unreduced (1+r)^360 fraction).
+  const uhCap = maxAffordableSalePrice(117800, 50);
+  const hCap = maxAffordableSalePrice(117800, 120);
+  assert(uhCap.lt(ANGIER_H_PRICE) && hCap.gte(ANGIER_H_PRICE), `$300k should be in (UH cap ${uhCap.toDec(0)}, H cap ${hCap.toDec(0)}]`);
+  assert(tierFromSalePrice(ANGIER_H_PRICE, 117800) === "H", "helper agrees");
+});
+
+test("Decision 6: a non-Atlanta GA county without hud_mfi is AMI_MISSING", () => {
+  const r = scoreProject(
+    angierPriced({
+      tract_geoid: "13245000100",
+      county_fips: "13245",
+      county_name: "Richmond",
+      structure: "1unit",
+      parcels: [{ parcel_id: "TEST-RICHMOND", acres: 0.638, tract_geoid: "13245000100", assessed_value: 2_000_000 }],
+    }),
+    { now: "2026-12-01" }
+  );
+  assert(r.status === "NOT_SCORABLE", r.status);
+  assert(r.reasons.some((x) => x.code === "AMI_MISSING"), JSON.stringify(r.reasons));
+  assert(!JSON.stringify(r.reasons).includes("117800"), "must not have applied Atlanta MFI to Richmond County");
+});
+
+test("Decision 6: a non-Atlanta GA county with a cited hud_mfi gets a tier", () => {
+  const cited = 80000;
+  const r = scoreProject(
+    angierPriced({
+      tract_geoid: "13245000100",
+      county_fips: "13245",
+      county_name: "Richmond",
+      structure: "1unit",
+      parcels: [{ parcel_id: "TEST-RICHMOND", acres: 0.638, tract_geoid: "13245000100", assessed_value: 2_000_000 }],
+      hud_mfi: { value: cited, source: "test citation: hypothetical HUD MFI for Richmond County, GA", area: "Richmond County, GA" },
+    }, ANGIER_H_PRICE),
+    { now: "2026-12-01" }
+  );
+  assert(r.status === "OK", JSON.stringify(r));
+  assert((r as any).notes.hud_mfi === cited, `used ${(r as any).notes.hud_mfi}, Atlanta MFI was not applied`);
+  const got = (r as any).notes.sale_classification.bands[0].tier;
+  const expected = tierFromSalePrice(ANGIER_H_PRICE, cited);
+  assert(got === expected, `tier ${got} != ${expected} at cited MFI ${cited}`);
+  // $300k is H at Atlanta MFI $117,800; at a lower cited MFI it may differ — must follow the cited figure
+  assert(expected === tierFromSalePrice(ANGIER_H_PRICE, cited), "cited MFI drives the tier");
 });
 
 // ---- (b) 200-scenario set
@@ -283,9 +363,18 @@ function mapScenario(s: any): unknown {
     valuation_res: program.valuation_res ?? 0,
     valuation_nonres: program.valuation_nonres ?? 0,
     abated_share: program.abated_share ?? 0,
-    uses: program.uses || [],
+    uses: (program.uses || []).map((u: any) => ({
+      id: u.id || u.kind || "use",
+      // Scenarios store the class as `kind`, not `use_class`. Pass it through
+      // unchanged (no synonym map). This is a schema mismatch, not the for-sale gap.
+      use_class: u.use_class || u.kind,
+      sqft: u.sqft,
+      claimed_jobs: u.claimed_jobs,
+    })),
     jobs_status: (program.uses && program.uses.length) ? "known" : "not_applicable",
     existing_homes,
+    sale_bands: program.sale_bands || program.sale_prices || undefined,
+    hud_mfi: program.hud_mfi || s.hud_mfi,
   };
 }
 
@@ -327,6 +416,29 @@ test("200-scenario set: run all and tabulate scorable vs not-scorable by reason"
   assert(combined.n === 200, `expected 200 scenarios, got ${combined.n}`);
   const outDir = "/workspace/artifacts/builds/project_scorer_20261201";
   mkdirSync(outDir, { recursive: true });
+  const kindCounts: Record<string, number> = {};
+  let scenariosWithUnsupportedKind = 0;
+  let forSaleWithUnitsNoPrice = 0;
+  for (const file of [`${dir}/scenarios.jsonl`, `${dir}/team_scenarios.jsonl`]) {
+    for (const line of readFileSync(file, "utf8").split("\n")) {
+      if (!line.trim()) continue;
+      const s = JSON.parse(line);
+      const program = s.program || {};
+      const uses = program.uses || [];
+      const units = program.units || {};
+      const tot = (units.UH || 0) + (units.H || 0) + (units.PH || 0);
+      if (program.tenure === "for_sale" && tot > 0 && !program.sale_bands && !program.sale_prices) forSaleWithUnitsNoPrice++;
+      let bad = false;
+      for (const u of uses) {
+        const k = u.use_class || u.kind || "undefined";
+        if (!["clinic", "office_admin_prof", "restaurant", "retail_store", "warehouse"].includes(k)) {
+          kindCounts[k] = (kindCounts[k] || 0) + 1;
+          bad = true;
+        }
+      }
+      if (bad) scenariosWithUnsupportedKind++;
+    }
+  }
   const summary = {
     n: combined.n,
     scorable: combined.scorable,
@@ -335,7 +447,15 @@ test("200-scenario set: run all and tabulate scorable vs not-scorable by reason"
     random_set: { n: t1.n, scorable: t1.scorable, not_scorable: t1.not_scorable, by_reason: t1.by_reason },
     team_set: { n: t2.n, scorable: t2.scorable, not_scorable: t2.not_scorable, by_reason: t2.by_reason },
     scored_at: "2026-12-01",
-    note: "Synthetic projects. Georgia-only scorer: non-GA GEOIDs are NOT_SCORABLE. Demolished homes without occupancy/affordability bands fail closed.",
+    note: "Synthetic projects. Georgia-only scorer: non-GA GEOIDs are NOT_SCORABLE. Demolished homes without occupancy/affordability bands fail closed. For-sale units without a sale price are SALE_PRICE_NEEDED. UNSUPPORTED_USE_CLASS is a use.kind/use_class schema mismatch, not the Decision 6 for-sale gap.",
+    unsupported_use_class_analysis: {
+      is_for_sale_gap: false,
+      scenarios_with_unsupported_kind: scenariosWithUnsupportedKind,
+      kinds: kindCounts,
+      for_sale_with_units_and_no_price: forSaleWithUnitsNoPrice,
+      sale_price_needed: combined.by_reason.SALE_PRICE_NEEDED || 0,
+      cause: "Scenario uses list a 'kind' field (storefront, office, manufacturing, grocery, data_center, solar, disaster_hub, and also clinic/restaurant/warehouse which match USE_CLASSES only after mapping kind→use_class). The previous 112 count was use_class undefined because the mapper forwarded uses as-is. That is a schema mismatch, not Decision 6.",
+    },
   };
   writeFileSync(`${outDir}/scenario_200_tally.json`, JSON.stringify(summary, null, 2));
   writeFileSync(`${outDir}/scenario_200_rows.jsonl`, combined.rows.map((x) => JSON.stringify(x)).join("\n") + "\n");

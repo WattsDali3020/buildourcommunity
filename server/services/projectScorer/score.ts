@@ -45,6 +45,7 @@ import {
   type NeedKey,
 } from "./params.ts";
 import { applyRentRetier, buildRecord, type BuiltRecord } from "./buildRecord.ts";
+import { applySaleRetier, saleClassificationNotes } from "./mortgage.ts";
 import { hudMfiForCounty, loadScorerData } from "./loadData.ts";
 import { chooseIndicators, freshnessFlags, indicatorRanks, percentileRank, todayIso } from "./reference.ts";
 import type {
@@ -372,9 +373,15 @@ export function scoreProject(rawIntake: unknown, opts: ScoreOptions = {}): Score
   reasons.push(...chosen.reasons);
 
   const hudMfi = resolveHudMfi(intake, reasons);
-  if (hudMfi != null && rec.tenure === "rent" && rec.rents.length) {
+  let saleNotes: ReturnType<typeof saleClassificationNotes> | undefined;
+  if (hudMfi != null && rec.rents.length) {
     rec.units = applyRentRetier(rec.units, rec.rents, hudMfi);
     rec.total_units = rec.units.UH + rec.units.H + rec.units.PH;
+  }
+  if (hudMfi != null && rec.sale_bands.length) {
+    rec.units = applySaleRetier(rec.units, rec.sale_bands, hudMfi);
+    rec.total_units = rec.units.UH + rec.units.H + rec.units.PH;
+    saleNotes = saleClassificationNotes(rec.sale_bands, hudMfi);
   }
 
   // Freshness: sources this run actually uses
@@ -436,7 +443,7 @@ export function scoreProject(rawIntake: unknown, opts: ScoreOptions = {}): Score
   const uh = rec.units.UH;
   let capv = new Frac(100);
   if (rec.total_units > 0 && uh > 0) {
-    // simplified v0.3 trap using unit UH share and jobs per UH (analysis). Full UH-equivalent credits omitted for for-sale (no rent AMI).
+    // simplified v0.3 trap using unit UH share and jobs per UH (analysis). For-sale UH comes from mortgage affordability (Decision 6).
     const s = new Frac(uh).div(rec.total_units);
     const a = s.sub(SHARE_BAND[0]).div(SHARE_BAND[1].sub(SHARE_BAND[0])).clamp(0, 1);
     const j = uh > 0 ? vj.div(uh) : ZERO;
@@ -468,7 +475,7 @@ export function scoreProject(rawIntake: unknown, opts: ScoreOptions = {}): Score
     weights: objDec(W),
     indicator_flags: chosen.flags,
     demolition,
-    notes: { ...notes, hud_mfi: hudMfi ?? null, alignment: al, preview_cap: PREVIEW_CAP, unsigned_preview: true },
+    notes: { ...notes, hud_mfi: hudMfi ?? null, sale_classification: saleNotes ?? null, alignment: al, preview_cap: PREVIEW_CAP, unsigned_preview: true },
     run_label: "PROJECT",
   };
 }
