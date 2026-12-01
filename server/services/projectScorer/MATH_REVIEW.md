@@ -167,6 +167,8 @@ Every output has `run_id` (input hash + manifest hash + code ref + timestamp), a
 
 These are bug fixes and labeling. No demolition, premium-housing, or manufacturing-cutoff method was changed this pass.
 
+**Run ID (t910u / t913u, Auditor R3-1):** official `run_id` is `<project_id>-<YYYYMMDD>-r<NN>`. Intake `project_id` is a required slug. Hashes stay in `trace_id` / `run_trace`. The 200-tally batch run ID is `ga-scorer-tally200-20261201-r01`; every saved row also has `run_id` and `trace_id`.
+
 - `NONRES_CAP_PER_SF = 200` is a v0.2.2 placeholder. It is now listed in `pending_methods[]` as `NONRES_CAP_PER_SF_PLACEHOLDER` whenever nonresidential square footage is used, and is disclosed in the docs.
 - Office QCEW uses the project's **own county**. Preferred code is NAICS **54**. If that county does not disclose 54 but does disclose supersector **1024**, 1024 is used and labeled (this is Cherokee's situation today). If neither can be derived from own-county data, the result is `OFFICE_QCEW_UNDISCLOSED`. Another county's code is never copied.
 - Suppressed QCEW employment cells, and suppressed LODES jobs/resident-worker cells when they are needed for the jobs plausibility check, fail closed with `JOB_DATA_SUPPRESSED` (the disclosure code is in the detail). They are not skipped silently.

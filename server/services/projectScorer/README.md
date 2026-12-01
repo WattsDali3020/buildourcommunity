@@ -13,7 +13,7 @@ Entry points:
 Intake is rebuilt into a record field-by-field. There is no fixture copy.
 
 Every output (scorable or not) carries:
-- `run_id` — hash of the input, data manifest, and code ref, plus the calendar timestamp and a per-call nonce (unique per run, still traceable)
+- `run_id` — `<project_id>-<YYYYMMDD>-r<NN>` (t910u / t913u). `project_id` is a required intake slug, never inferred. Hashes and the per-call nonce are in `trace_id` / `run_trace`, not in `run_id`.
 - `label` — `PROJECT` or `ANALOG`, taken from the explicit intake field `run_kind` (never inferred)
 - `figures[]` — each figure has `source`, `county` (FIPS, or `national`), and `estimate` (with `judgment` or `county figure used` where that applies)
 - `claims_check` — `pass`, or the output becomes `CLAIMS_CHECK_FAILED`

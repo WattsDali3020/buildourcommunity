@@ -14,6 +14,10 @@ This notes file covers **r3** on `feat/project-scorer-ga`. Evidence is in `/work
 - `npx tsc` / `npm run check`: exit 0. The typecheck log is non-empty and records the exit code.
 - `npm run build`: exit 0. Scorer data is copied into `dist/`.
 
+## Run ID format (t910u / t913u, Auditor R3-1)
+
+Official `run_id` is `<project_id>-<YYYYMMDD>-r<NN>`, e.g. `angier-ave-20261201-r01`. Intake `project_id` is a required slug (never inferred). Missing or invalid → `PROJECT_ID_REQUIRED`. The hash/nonce trace is a separate `trace_id` (and `run_trace`); hashes are not part of `run_id`. The 200-scenario tally is ANALOG with batch run ID `ga-scorer-tally200-20261201-r01`; every saved row also has its own `run_id` and `trace_id`.
+
 ## r3 changes (bug fixes and labeling; no new scoring method)
 
 Held for Daniel and **not changed**: demolition scaling (scale-free L_frac, UH not offsetting H, vacant units not netted, band-edge vs interpolation — Modeler r2 and Auditor R2-2 / R2-5); the premium-housing sign / ln(MP / premium share) formula and the 27 all-owner or all-renter null tracts if the fix depends on that formula (Modeler r2); the manufacturing job cutoff at 443 and the cliff at 442 (Modeler r2); commercial/permit coverage (Auditor R2-4).
