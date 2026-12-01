@@ -106,6 +106,11 @@ export type ProjectIntake = {
    * comparison or synthetic scenario. Never inferred by the scorer.
    */
   run_kind: "PROJECT" | "ANALOG";
+  /**
+   * Mandatory slug (t910u / t913u). Used in run_id as <project_id>-<YYYYMMDD>-r<NN>.
+   * Lowercase letters, digits, and hyphens only. Never inferred.
+   */
+  project_id: string;
   budget?: number; // accepted on intake but not used as a return or token figure; ignored by the scorer
 };
 
@@ -158,12 +163,14 @@ export type ScoreOk = {
   /** Set when parcels span tracts and a share list was provided. */
   tract_disclosure?: string;
   run_id: string;
+  /** Hash/nonce trace; not the official run_id. */
+  trace_id: string;
   label: RunKind;
   /** @deprecated same as label; kept so older readers still see a run class */
   run_label: RunKind;
   figures: ClaimedFigure[];
   claims_check: ClaimsCheck;
-  run_trace?: { input_hash: string; manifest_hash: string; code_ref: string };
+  run_trace?: { input_hash: string; manifest_hash: string; code_ref: string; trace_id: string };
 };
 
 export type ScoreNot = {
@@ -181,11 +188,13 @@ export type ScoreNot = {
   pending_methods?: string[];
   tract_disclosure?: string;
   run_id: string;
+  /** Hash/nonce trace; not the official run_id. */
+  trace_id: string;
   label: OutputLabel;
   run_label: OutputLabel;
   figures: ClaimedFigure[];
   claims_check: ClaimsCheck;
-  run_trace?: { input_hash: string; manifest_hash: string; code_ref: string };
+  run_trace?: { input_hash: string; manifest_hash: string; code_ref: string; trace_id: string };
 };
 
 export type ScoreResult = ScoreOk | ScoreNot;

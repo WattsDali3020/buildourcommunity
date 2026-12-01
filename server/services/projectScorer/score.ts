@@ -472,11 +472,17 @@ function emit(raw: unknown, now: string, opts: ScoreOptions, out: Record<string,
   if (label === "UNSET") check = { ok: false, missing: [...check.missing, "label"] };
   const meta = {
     run_id: trace.run_id,
+    trace_id: trace.trace_id,
     label,
     run_label: label,
     figures,
     claims_check: (check.ok ? "pass" : "fail") as "pass" | "fail",
-    run_trace: { input_hash: trace.input_hash, manifest_hash: trace.manifest_hash, code_ref: trace.code_ref },
+    run_trace: {
+      input_hash: trace.input_hash,
+      manifest_hash: trace.manifest_hash,
+      code_ref: trace.code_ref,
+      trace_id: trace.trace_id,
+    },
   };
   if (withAssessor.status === "OK" && !check.ok) {
     return attachAssessor({

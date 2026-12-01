@@ -22,6 +22,7 @@ import {
 } from "./params.ts";
 import type { NotScorableReason, ProjectIntake, SourceCitation } from "./types.ts";
 import { hudMfiForCounty } from "./loadData.ts";
+import { isProjectIdSlug } from "./claims.ts";
 
 export class ValidationBatch {
   reasons: NotScorableReason[] = [];
@@ -151,6 +152,12 @@ export function validateIntake(raw: unknown): { intake?: ProjectIntake; reasons:
 
   if (i.run_kind !== "PROJECT" && i.run_kind !== "ANALOG") {
     v.add("RUN_KIND_REQUIRED", "run_kind must be an explicit 'PROJECT' or 'ANALOG' input; it is never inferred");
+  }
+  if (!isProjectIdSlug(i.project_id)) {
+    v.add(
+      "PROJECT_ID_REQUIRED",
+      "project_id must be an explicit slug (lowercase letters, digits, hyphens; 2–80 characters), e.g. angier-ave; it is never inferred"
+    );
   }
 
   if (!isStrictIsoDate(i.as_of)) {
