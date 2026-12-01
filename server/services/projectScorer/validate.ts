@@ -8,9 +8,7 @@ import {
   HUD_MFI_MIN,
   JOB_COUNT_PLAUSIBILITY,
   RANGE_LIMITS,
-  RENT_IMPLAUSIBLE_MAX,
   RENT_MAX,
-  SALE_PRICE_IMPLAUSIBLE_MAX,
   SITE_ACTIONS,
   TOL_ACREAGE_RELATIVE,
   TOL_ACRES,
@@ -23,6 +21,7 @@ import {
 import type { NotScorableReason, ProjectIntake, SourceCitation } from "./types.ts";
 import { hudMfiForCounty } from "./loadData.ts";
 import { isProjectIdSlug } from "./claims.ts";
+import { floorThreshold, isBelowValueFloor, rentValueFloor, saleValueFloor } from "./valueFloor.ts";
 
 export class ValidationBatch {
   reasons: NotScorableReason[] = [];
@@ -143,10 +142,11 @@ export function tractDisclosure(shares: { geoid: string; share: number }[], main
 /**
  * Fail-closed intake validator. Collects every reason; does not guess or fill from another county or a fixture.
  */
-export function validateIntake(raw: unknown): { intake?: ProjectIntake; reasons: NotScorableReason[] } {
+export function validateIntake(raw: unknown): { intake?: ProjectIntake; reasons: NotScorableReason[]; usedImplausibleFloor: boolean } {
+  let usedImplausibleFloor = false;
   const v = new ValidationBatch();
   if (!raw || typeof raw !== "object") {
-    return { reasons: [{ code: "MISSING_INPUT", detail: "intake body is required" }] };
+    return { reasons: [{ code: "MISSING_INPUT", detail: "intake body is required" }], usedImplausibleFloor: false };
   }
   const i = raw as Partial<ProjectIntake> & Record<string, unknown>;
 
@@ -431,8 +431,19 @@ export function validateIntake(raw: unknown): { intake?: ProjectIntake; reasons:
         v.add("RENT_NEEDED", "each rent band needs a monthly_rent above 0 and at most RENT_MAX");
       } else if (!isFiniteNumber(r.monthly_rent) || r.monthly_rent < 0 || r.monthly_rent > RENT_MAX) {
         v.add("INVALID_INPUT", "each rent band needs a monthly_rent above 0 and at most RENT_MAX");
-      } else if (r.monthly_rent <= RENT_IMPLAUSIBLE_MAX) {
-        v.add("IMPLAUSIBLE_VALUE", `monthly_rent ${r.monthly_rent} is at or below $${RENT_IMPLAUSIBLE_MAX} and is treated as a typo, not UH`);
+      } else {
+        const floor = rentValueFloor(String(i.county_fips || ""), (r as { bedrooms?: number }).bedrooms);
+        if (!floor.ok) {
+          v.add("IMPLAUSIBLE_FLOOR_DATA_MISSING", floor.detail);
+        } else {
+          usedImplausibleFloor = true;
+          if (isBelowValueFloor(r.monthly_rent, floor.basis, floor.share)) {
+            v.add(
+              "IMPLAUSIBLE_VALUE",
+              `monthly_rent ${r.monthly_rent} is below ${floor.share * 100}% of own-county ${floor.source} $${floor.basis} (floor $${floorThreshold(floor)}; JUDGMENT) and is treated as a typo, not UH`
+            );
+          }
+        }
       }
     }
     const nRent = bandCountSum("rent band", rents);
@@ -463,8 +474,19 @@ export function validateIntake(raw: unknown): { intake?: ProjectIntake; reasons:
     for (const b of bands) {
       if (!isFiniteNumber(b.sale_price) || !(b.sale_price > 0) || b.sale_price > RANGE_LIMITS.value) {
         v.add("SALE_PRICE_NEEDED", "sale price needed");
-      } else if (b.sale_price <= SALE_PRICE_IMPLAUSIBLE_MAX) {
-        v.add("IMPLAUSIBLE_VALUE", `sale_price ${b.sale_price} is at or below $${SALE_PRICE_IMPLAUSIBLE_MAX} and is treated as a typo, not UH`);
+      } else {
+        const floor = saleValueFloor(String(i.county_fips || ""));
+        if (!floor.ok) {
+          v.add("IMPLAUSIBLE_FLOOR_DATA_MISSING", floor.detail);
+        } else {
+          usedImplausibleFloor = true;
+          if (isBelowValueFloor(b.sale_price, floor.basis, floor.share)) {
+            v.add(
+              "IMPLAUSIBLE_VALUE",
+              `sale_price ${b.sale_price} is below ${floor.share * 100}% of own-county ${floor.source} $${floor.basis} (floor $${floorThreshold(floor)}; JUDGMENT) and is treated as a typo, not UH`
+            );
+          }
+        }
       }
     }
   }
@@ -482,5 +504,5 @@ export function validateIntake(raw: unknown): { intake?: ProjectIntake; reasons:
     }
   }
 
-  return { intake: v.ok() ? (i as ProjectIntake) : undefined, reasons: v.reasons };
+  return { intake: v.ok() ? (i as ProjectIntake) : undefined, reasons: v.reasons, usedImplausibleFloor };
 }

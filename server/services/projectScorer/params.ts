@@ -42,11 +42,15 @@ export const TIER_H_MAX = 120;
 export const RENT_SHARE_OF_INCOME = new Frac("0.30");
 export const RENT_MAX = 100000;
 /**
- * JUDGMENT. A monthly rent or a sale price at or below $1 is treated as a typo,
- * not as UH. $0 / missing rent stays RENT_NEEDED (B1).
+ * JUDGMENT share for the implausible-value floor (Auditor follow-up to R2-7).
+ * A rent below 10% of the county's own HUD FMR for that bedroom count, or of
+ * the official ACS median gross rent (B25064) if FMR is missing, is treated as
+ * a typo, not UH. A sale price below 10% of the official own-county ACS median
+ * home value (B25077) is treated the same. If neither source exists, fail
+ * closed. Flagged in pending_methods as IMPLAUSIBLE_VALUE_FLOOR_JUDGMENT.
+ * $0 / missing rent stays RENT_NEEDED (B1).
  */
-export const RENT_IMPLAUSIBLE_MAX = 1;
-export const SALE_PRICE_IMPLAUSIBLE_MAX = 1;
+export const IMPLAUSIBLE_VALUE_FLOOR_SHARE = 0.10;
 export const TRAP_UH_SHARE = new Frac("0.30");
 export const TRAP_JOBS_PER_UH = new Frac("1.0");
 export const TRAP_CAP = 69;
@@ -347,4 +351,5 @@ export const PENDING_METHOD_IDS = {
   PMI_EXCLUDED_PENDING: "PMI_EXCLUDED_PENDING",
   JOB_COUNT_PLAUSIBILITY: "JOB_COUNT_PLAUSIBILITY",
   NONRES_CAP_PER_SF_PLACEHOLDER: "NONRES_CAP_PER_SF_PLACEHOLDER",
+  IMPLAUSIBLE_VALUE_FLOOR_JUDGMENT: "IMPLAUSIBLE_VALUE_FLOOR_JUDGMENT",
 } as const;

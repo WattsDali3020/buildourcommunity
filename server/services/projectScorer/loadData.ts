@@ -37,6 +37,12 @@ function loadJson<T>(name: string): T {
   return JSON.parse(readFileSync(join(dataDir(), name), "utf8")) as T;
 }
 
+function loadJsonOptional<T>(name: string): T | null {
+  const path = join(dataDir(), name);
+  if (!existsSync(path)) return null;
+  return JSON.parse(readFileSync(path, "utf8")) as T;
+}
+
 export type TractRow = {
   county_fips: string;
   pop: number;
@@ -126,6 +132,17 @@ export type CountyTaxRate = {
   effective_rate: number;
 };
 
+export type CountyMedianRent = {
+  median_gross_rent: number;
+  moe?: number | null;
+};
+
+/** Optional pinned HUD FMR file. Not committed in this pass; loader returns null when absent. */
+export type CountyHudFmr = {
+  year?: number;
+  by_bedrooms: Record<string, number>;
+};
+
 export type PmmsPin = {
   series: string;
   rate: number;
@@ -159,6 +176,8 @@ let cache: {
   assessors: Record<string, { name: string; url: string | null; source?: string; note?: string; verification?: string }>;
   premium: PremiumHousingFile;
   taxRates: Record<string, CountyTaxRate>;
+  medianRents: Record<string, CountyMedianRent>;
+  fmr: Record<string, CountyHudFmr>;
   pmms: PmmsPin;
   housingBands: HousingBandsFile;
 } | null = null;
@@ -179,6 +198,8 @@ export function loadScorerData() {
   }>("ga_assessor_urls.json");
   const premium = loadJson<PremiumHousingFile>("ga_premium_housing.json");
   const taxFile = loadJson<{ counties: Record<string, CountyTaxRate> }>("ga_county_tax_rates.json");
+  const medianRentFile = loadJson<{ counties: Record<string, CountyMedianRent> }>("ga_county_median_rents.json");
+  const fmrFile = loadJsonOptional<{ counties: Record<string, CountyHudFmr> }>("ga_hud_fmr.json");
   const pmms = loadJson<PmmsPin>("pmms_rate.json");
   const housingBands = loadJson<HousingBandsFile>("ga_housing_bands.json");
   cache = {
@@ -192,6 +213,8 @@ export function loadScorerData() {
     assessors: assessorFile.counties,
     premium,
     taxRates: taxFile.counties,
+    medianRents: medianRentFile.counties,
+    fmr: fmrFile?.counties ?? {},
     pmms,
     housingBands,
   };
@@ -271,6 +294,20 @@ export function qcewEmployment(countyFips: string, industry: string): QcewEmploy
 
 export function countyTaxRate(countyFips: string): CountyTaxRate | null {
   return loadScorerData().taxRates[countyFips] ?? null;
+}
+
+export function countyMedianGrossRent(countyFips: string): number | null {
+  const row = loadScorerData().medianRents[countyFips];
+  const v = row?.median_gross_rent;
+  return v != null && Number.isFinite(v) && v > 0 ? v : null;
+}
+
+/** HUD FMR for a bedroom count from an optional pinned file. Null when the file or cell is missing; never guessed. */
+export function countyHudFmr(countyFips: string, bedrooms: number): number | null {
+  const row = loadScorerData().fmr[countyFips];
+  if (!row || !row.by_bedrooms) return null;
+  const v = row.by_bedrooms[String(bedrooms)];
+  return v != null && Number.isFinite(v) && v > 0 ? v : null;
 }
 
 export function pmmsPin(): PmmsPin {

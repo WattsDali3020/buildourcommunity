@@ -71,7 +71,7 @@ import type {
   ScoreOptions,
   ScoreResult,
 } from "./types.ts";
-import { buildRunId, claimsCheck, fig, type ClaimedFigure } from "./claims.ts";
+import { buildRunId, claimsCheck, fig, RunIdCollisionError, UNSPECIFIED_PROJECT_ID, calendarStamp, type ClaimedFigure } from "./claims.ts";
 import { validateIntake } from "./validate.ts";
 
 function needFromVals(vals: Record<string, Frac>): Record<NeedKey, Frac> {
@@ -461,7 +461,33 @@ function collectFigures(out: Record<string, any>, raw: unknown, countyFips?: str
 
 function emit(raw: unknown, now: string, opts: ScoreOptions, out: Record<string, any>): ScoreResult {
   const withAssessor = attachAssessor(out);
-  const trace = buildRunId(raw, now);
+  let trace: ReturnType<typeof buildRunId>;
+  try {
+    trace = buildRunId(raw, now);
+  } catch (err) {
+    if (err instanceof RunIdCollisionError) {
+      const stamp = calendarStamp(now);
+      return attachAssessor({
+        status: "NOT_SCORABLE",
+        formula_version: withAssessor.formula_version,
+        disclaimer: withAssessor.disclaimer,
+        current: withAssessor.current,
+        data_outdated: withAssessor.data_outdated,
+        data_outdated_label: withAssessor.data_outdated_label,
+        reasons: [...(withAssessor.reasons || []), { code: "RUN_ID_COLLISION", detail: err.message }],
+        tract_geoid: withAssessor.tract_geoid,
+        county_fips: withAssessor.county_fips,
+        pending_methods: withAssessor.pending_methods,
+        run_id: `${UNSPECIFIED_PROJECT_ID}-${stamp}-r00`,
+        trace_id: "run-id-collision",
+        label: "UNSET",
+        run_label: "UNSET",
+        figures: [],
+        claims_check: "fail",
+      }) as ScoreResult;
+    }
+    throw err;
+  }
   const rk = (raw as any)?.run_kind;
   const label = rk === "PROJECT" || rk === "ANALOG" ? rk : "UNSET";
   let figures = collectFigures(withAssessor, raw, withAssessor.county_fips);
@@ -514,7 +540,15 @@ export function scoreProject(rawIntake: unknown, opts: ScoreOptions = {}): Score
 
   const checked = validateIntake(rawIntake);
   if (checked.reasons.length) {
-    return emit(rawIntake, now, opts, { status: "NOT_SCORABLE", ...common, reasons: checked.reasons, tract_geoid: (rawIntake as any)?.tract_geoid, county_fips: (rawIntake as any)?.county_fips, tract_disclosure: (rawIntake as any)?._tract_disclosure });
+    return emit(rawIntake, now, opts, {
+      status: "NOT_SCORABLE",
+      ...common,
+      reasons: checked.reasons,
+      tract_geoid: (rawIntake as any)?.tract_geoid,
+      county_fips: (rawIntake as any)?.county_fips,
+      tract_disclosure: (rawIntake as any)?._tract_disclosure,
+      pending_methods: checked.usedImplausibleFloor ? [PENDING_METHOD_IDS.IMPLAUSIBLE_VALUE_FLOOR_JUDGMENT] : undefined,
+    });
   }
   const intake = checked.intake!;
   const reasons: NotScorableReason[] = [];
@@ -726,6 +760,7 @@ export function scoreProject(rawIntake: unknown, opts: ScoreOptions = {}): Score
   }
   const nonresSfUsed = rec.uses.reduce((s, u) => s + (u.sqft || 0), 0);
   if (nonresSfUsed > 0) pending_methods.push(PENDING_METHOD_IDS.NONRES_CAP_PER_SF_PLACEHOLDER);
+  if (checked.usedImplausibleFloor) pending_methods.push(PENDING_METHOD_IDS.IMPLAUSIBLE_VALUE_FLOOR_JUDGMENT);
 
   const reliable = reliableFromFlags(chosen.flags);
   const { W } = weightsFromNeeds(needs, reliable);
