@@ -23,7 +23,7 @@ export function ShareModal({ title, description, url, image, type, children }: S
   const shareUrl = url || (typeof window !== "undefined" ? window.location.href : "");
   const shareText = type === "nomination" 
     ? `I just nominated "${title}" for community revitalization on RevitaHub! Help bring this property back to life.`
-    : `Check out "${title}" on RevitaHub - a community-owned revitalization project. Invest starting at $12.50!`;
+    : `Check out "${title}" on Build Our Community — a proposed neighboring-community project. Educational. Proposed design, not live, not an offer.`;
 
   const handleCopy = async () => {
     if (typeof navigator === "undefined" || !navigator.clipboard) {
@@ -82,7 +82,7 @@ export function ShareModal({ title, description, url, image, type, children }: S
   const shareOnChain = () => {
     toast({
       title: "Share On-Chain",
-      description: "Once you own tokens, you can share your investment on-chain. Connect your wallet to get started.",
+      description: "If you hold tokens in the proposed design, you can share the project. Connect your wallet to get started.",
     });
   };
 
@@ -174,7 +174,7 @@ export function ShareModal({ title, description, url, image, type, children }: S
 
           <div className="p-3 rounded-md bg-muted/50 text-xs text-muted-foreground">
             <p className="font-medium text-foreground mb-1">Pro tip:</p>
-            <p>Share your {type === "nomination" ? "nomination" : "investment"} to earn referral rewards when others invest through your link!</p>
+            <p>Share your {type === "nomination" ? "nomination" : "project"} with neighbors who may want to help fund or back it.</p>
           </div>
         </div>
       </DialogContent>

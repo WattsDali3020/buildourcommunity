@@ -23,7 +23,7 @@ export interface Property {
   tokensSold: number;
   fundingGoal: number;
   fundingRaised: number;
-  projectedROI: number;
+  projectedROI?: number;
   communityBenefits: string[];
   phase?: string;
   engagementPercent?: number;
