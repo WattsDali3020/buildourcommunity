@@ -9,7 +9,7 @@ import {
   TIER_H_MAX,
   TIER_UH_MAX,
 } from "./params.ts";
-import { housingBandEdges, housingBandsForTract } from "./loadData.ts";
+import { housingBandEdges, housingBandsForTract, tractRow } from "./loadData.ts";
 import { maxAffordableSalePrice, monthlyAmiCeiling, type MortgageRates } from "./mortgage.ts";
 import type { ExistingHomesBand } from "./types.ts";
 
@@ -22,15 +22,31 @@ export function tierFromAmiCap(cap: number | null): AffordabilityTier {
   return "PH";
 }
 
-function countAtOrBelow(counts: number[], lowers: number[], ceiling: number): number {
+/**
+ * Count units at or below a ceiling with uniform interpolation inside each ACS interval
+ * (Modeler MR2 2(d); fixes the Auditor's R2-5 straddling-band bias). A band [lo, next_lo)
+ * counts fully when next_lo <= ceiling, and by (ceiling - lo) / (next_lo - lo) when it
+ * straddles the ceiling. The open-ended top interval is never counted below a ceiling.
+ */
+export function countAtOrBelowInterpolated(counts: number[], lowers: number[], ceiling: number): number {
   let n = 0;
   for (let i = 0; i < counts.length && i < lowers.length; i++) {
-    const upper = i + 1 < lowers.length ? lowers[i + 1] : Infinity;
-    // Include the band if its lower edge is at or below the ceiling
-    // (the band contains units that may be at the affordable cutoff).
+    const lo = lowers[i];
+    const hi = i + 1 < lowers.length ? lowers[i + 1] : null;
+    const c = counts[i] ?? 0;
+    if (hi == null) continue;
+    if (hi <= ceiling) n += c;
+    else if (lo < ceiling) n += (c * (ceiling - lo)) / (hi - lo);
+  }
+  return n;
+}
+
+/** Former whole-band rule (lower edge <= ceiling). Kept only for the before/after test. */
+export function countAtOrBelowBandEdge(counts: number[], lowers: number[], ceiling: number): number {
+  let n = 0;
+  for (let i = 0; i < counts.length && i < lowers.length; i++) {
     if (lowers[i] <= ceiling) n += counts[i] ?? 0;
     else break;
-    void upper;
   }
   return n;
 }
@@ -41,11 +57,17 @@ function clamp01(x: number): number {
   return x;
 }
 
-export function tractTierShares(
-  tractGeoid: string,
-  mfi: number,
-  rates: MortgageRates
-): { UH: number; H: number; PH: number; vacancy_rate: number | null; denom: number } | null {
+export type TierStock = {
+  UH: number;
+  H: number;
+  PH: number;
+  vacancy_rate: number | null;
+  denom: number;
+  stock: { UH: number; H: number; PH: number; vacant: number | null };
+  housing_units: number | null;
+};
+
+export function tractTierShares(tractGeoid: string, mfi: number, rates: MortgageRates): TierStock | null {
   const row = housingBandsForTract(tractGeoid);
   if (!row) return null;
   const edges = housingBandEdges();
@@ -53,18 +75,21 @@ export function tractTierShares(
   const hRent = Number(monthlyAmiCeiling(mfi, TIER_H_MAX).toDec(6));
   const uhVal = Number(maxAffordableSalePrice(mfi, TIER_UH_MAX, rates).toDec(2));
   const hVal = Number(maxAffordableSalePrice(mfi, TIER_H_MAX, rates).toDec(2));
-  const rentUH = countAtOrBelow(row.r, edges.rent, uhRent);
-  const rentH = countAtOrBelow(row.r, edges.rent, hRent);
+  const rentUH = countAtOrBelowInterpolated(row.r, edges.rent, uhRent);
+  const rentH = countAtOrBelowInterpolated(row.r, edges.rent, hRent);
   const rentAll = (row.r || []).reduce((s, n) => s + n, 0);
-  const valUH = countAtOrBelow(row.v, edges.value, uhVal);
-  const valH = countAtOrBelow(row.v, edges.value, hVal);
+  const valUH = countAtOrBelowInterpolated(row.v, edges.value, uhVal);
+  const valH = countAtOrBelowInterpolated(row.v, edges.value, hVal);
   const valAll = (row.v || []).reduce((s, n) => s + n, 0);
   const denom = rentAll + valAll;
-  if (denom <= 0) return { UH: 0, H: 0, PH: 0, vacancy_rate: row.vacancy_rate, denom: 0 };
-  const uh = (rentUH + valUH) / denom;
-  const h = (rentH + valH - rentUH - valUH) / denom;
-  const ph = 1 - uh - h;
-  return { UH: uh, H: h, PH: ph, vacancy_rate: row.vacancy_rate, denom };
+  const units = tractRow(tractGeoid)?.units ?? null;
+  const vacantStock = row.vacancy_rate != null && units != null ? row.vacancy_rate * units : null;
+  const stockUH = rentUH + valUH;
+  const stockH = rentH + valH - stockUH;
+  const stockPH = denom - stockUH - stockH;
+  const stock = { UH: stockUH, H: stockH, PH: stockPH, vacant: vacantStock };
+  if (denom <= 0) return { UH: 0, H: 0, PH: 0, vacancy_rate: row.vacancy_rate, denom: 0, stock, housing_units: units };
+  return { UH: stockUH / denom, H: stockH / denom, PH: stockPH / denom, vacancy_rate: row.vacancy_rate, denom, stock, housing_units: units };
 }
 
 function scarcityWeight(tractShare: number, target: number): number {
@@ -133,32 +158,60 @@ export function netTierDemolition(opts: {
     PH: scarcityWeight(shares.PH, TARGET_MIX.PH.toNumber()),
     vacant: clamp01(1 - (shares.vacancy_rate ?? 0) / Number(DEMOLITION_METHOD.vacant_vacancy_anchor.toDec(6))),
   };
+  // Same-tier netting only (cross-tier netting, MR2 2(b), stays pending).
   const L = {
     UH: Math.max(0, existing.UH - opts.newUnits.UH),
     H: Math.max(0, existing.H - opts.newUnits.H),
     PH: Math.max(0, existing.PH - opts.newUnits.PH),
-    vacant: Math.max(0, existing.vacant),
+    vacant: 0,
   };
-  const weighted =
-    L.UH * w.UH + L.H * w.H + L.PH * w.PH + L.vacant * w.vacant;
-  const denom = Math.max(opts.existingCount, 1);
-  const lFrac = Math.min(1, weighted / denom);
+  // Vacant netting (MR2 2(c)): new units left after same-tier netting offset vacant units lost.
+  const leftoverNew =
+    Math.max(0, opts.newUnits.UH - existing.UH) + Math.max(0, opts.newUnits.H - existing.H) + Math.max(0, opts.newUnits.PH - existing.PH);
+  L.vacant = Math.max(0, existing.vacant - leftoverNew);
+
+  // MR2 Q1 option 2: scale each tier's loss by the tract's own stock in that tier.
+  const S = shares.stock;
+  const frac: Record<"UH" | "H" | "PH" | "vacant", number> = { UH: 0, H: 0, PH: 0, vacant: 0 };
+  for (const t of ["UH", "H", "PH", "vacant"] as const) {
+    if (L[t] <= 0) continue;
+    const st = S[t];
+    if (st == null || !(st > 0)) {
+      reasons.push({
+        code: "DEMOLITION_TIER_STOCK_ZERO",
+        detail: `Tract ${opts.tractGeoid} has no ACS ${t === "vacant" ? "vacant (B25002 x B25001)" : t + " (B25063/B25075)"} stock, so ${L[t]} lost ${t} home(s) cannot be scaled. No value was made up and no other tract was used.`,
+      });
+      continue;
+    }
+    frac[t] = Math.min(1, L[t] / st);
+  }
+  if (reasons.length) {
+    return { scale: ONE, reasons, demolition: { method: "NEW-METHOD", applied: false, tract_stock: S, net_loss: L } };
+  }
+  const weighted = w.UH * frac.UH + w.H * frac.H + w.PH * frac.PH + w.vacant * frac.vacant;
+  const lFrac = Math.min(1, weighted);
   const scale = ONE.sub(new Frac(String(lFrac)));
   return {
     scale: scale.lt(ZERO) ? ZERO : scale,
     reasons,
     demolition: {
       method: "NEW-METHOD",
-      pending_review: "BOC policy calibration; Forrester Modeler recheck of scarcity weights",
+      pending_review: "BOC policy calibration; Forrester Modeler recheck of scarcity weights; cross-tier netting pending",
       policy: DEMOLITION_METHOD.policy,
       decision: DEMOLITION_METHOD.decision,
+      scale_rule: DEMOLITION_METHOD.scale_rule,
+      band_rule: DEMOLITION_METHOD.band_rule,
+      vacant_netting: DEMOLITION_METHOD.vacant_netting,
+      cross_tier_netting: DEMOLITION_METHOD.cross_tier_netting,
       applied: true,
-      note: "L_tier = max(0, existing_tier − new_tier); weighted by tract scarcity in that AMI band. EC' = EC × (1 − L_frac). Not diluted by new project size. ACS 2020-2024 B25063/B25075 vs the project's HUD MFI; vacancy from B25002. 80% AMI existing homes are H (50–120), not UH.",
+      note: "L_t = max(0, existing_t - new_t), same tier; vacant lost = max(0, vacant - leftover new units). f_t = min(1, L_t / S_t) with S_t the tract's own ACS 2020-2024 stock in tier t (B25063 cash-rent + B25075 owner units, interpolated at the project's HUD MFI tier ceilings; vacant = B25002 vacancy rate x tract units). L_frac = min(1, sum_t w_t f_t). EC' = EC x (1 - L_frac). 80% AMI existing homes are H (50-120), not UH.",
       existing_count: opts.existingCount,
       existing_tiers: existing,
       new_tiers: opts.newUnits,
       net_loss: L,
-      tract_shares: shares,
+      tract_stock: S,
+      tract_shares: { UH: shares.UH, H: shares.H, PH: shares.PH, vacancy_rate: shares.vacancy_rate, denom: shares.denom },
+      loss_fraction_of_stock: frac,
       scarcity_weights: w,
       weighted_loss: weighted,
       l_frac: lFrac,
