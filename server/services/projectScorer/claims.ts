@@ -3,7 +3,7 @@
  * Every figure in a scorer output must carry source, county, and estimate.
  * run_kind is an explicit intake field; it is never inferred.
  */
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { FORMULA_VERSION } from "./params.ts";
 import { loadScorerData } from "./loadData.ts";
 
@@ -35,7 +35,11 @@ function stable(value: unknown): string {
   return "{" + keys.map((k) => JSON.stringify(k) + ":" + stable(obj[k])).join(",") + "}";
 }
 
-/** Unique and traceable: input hash + manifest hash + code ref + timestamp (now). */
+/**
+ * Traceable and unique per run: input hash + manifest hash + code ref + calendar
+ * stamp (from injectable `now`) + a per-call nonce. The first four parts replay
+ * the inputs; the nonce makes two calls with the same intake distinct.
+ */
 export function buildRunId(rawIntake: unknown, now: string): { run_id: string; input_hash: string; manifest_hash: string; code_ref: string } {
   const input_hash = sha256(stable(rawIntake)).slice(0, 16);
   let manifest_hash = "manifest-unavailable";
@@ -46,7 +50,8 @@ export function buildRunId(rawIntake: unknown, now: string): { run_id: string; i
   }
   const code_ref = (process.env.PROJECT_SCORER_CODE_SHA || FORMULA_VERSION).replace(/[^A-Za-z0-9._-]/g, "").slice(0, 24);
   const stamp = now.replace(/[^0-9]/g, "");
-  const run_id = `${input_hash}-${manifest_hash.slice(0, 8)}-${code_ref}-${stamp}`;
+  const nonce = randomBytes(4).toString("hex");
+  const run_id = `${input_hash}-${manifest_hash.slice(0, 8)}-${code_ref}-${stamp}-${nonce}`;
   return { run_id, input_hash, manifest_hash, code_ref };
 }
 

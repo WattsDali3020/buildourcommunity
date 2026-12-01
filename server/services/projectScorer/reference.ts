@@ -182,7 +182,7 @@ export function _clearRankCache() {
 
 /**
  * Decision 5 option 3: compare each used source's expires_on to an injectable `now` date.
- * Expired sources are returned as labels like "LODES 2023" for the 'data outdated' flag.
+ * Expired sources are returned as labels like "LODES 2024" for the 'data outdated' flag.
  * The run is not presented as current.
  */
 export function freshnessFlags(

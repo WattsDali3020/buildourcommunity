@@ -6,9 +6,10 @@
 import { Frac, ONE } from "./fraction.ts";
 import {
   MORTGAGE_DOWN_PAYMENT_SHARE,
-  MORTGAGE_INSURANCE_NOTE,
-  MORTGAGE_INSURANCE_RATE_JUDGMENT,
+  HOMEOWNERS_INSURANCE_NOTE,
+  HOMEOWNERS_INSURANCE_RATE_JUDGMENT,
   MORTGAGE_TERM_YEARS,
+  PMI_EXCLUDED_NOTE,
   RENT_SHARE_OF_INCOME,
   TIER_H_MAX,
   TIER_UH_MAX,
@@ -31,7 +32,7 @@ function powFrac(base: Frac, exp: number): Frac {
   return out;
 }
 
-export function loadMortgageRates(taxRate: Frac, insuranceRate: Frac = MORTGAGE_INSURANCE_RATE_JUDGMENT): MortgageRates {
+export function loadMortgageRates(taxRate: Frac, insuranceRate: Frac = HOMEOWNERS_INSURANCE_RATE_JUDGMENT): MortgageRates {
   const pin = pmmsPin();
   return {
     annualInterestRate: new Frac(String(pin.rate)),
@@ -71,6 +72,24 @@ export function monthlyAmiCeiling(mfi: number, amiPct: number): Frac {
 export function maxAffordableSalePrice(mfi: number, amiPct: number, rates: MortgageRates): Frac {
   return monthlyAmiCeiling(mfi, amiPct).div(perDollarCost(rates));
 }
+
+/**
+ * Display rounding for dollar ceilings: half-up (round half away from zero) to the nearest cent.
+ * Classification uses the exact rational and is not rounded.
+ * The earlier documented UH ceiling of $205,053.63 was Frac.toDec(2), which truncates toward −∞.
+ */
+export function roundHalfUpToCents(x: Frac): string {
+  const neg = x.lt(0);
+  const abs = neg ? x.neg() : x;
+  const cents = abs.mul(100).add(new Frac("0.5")).floor();
+  const whole = cents / BigInt(100);
+  const frac = cents % BigInt(100);
+  const body = `${whole.toString()}.${frac.toString().padStart(2, "0")}`;
+  return neg && cents !== BigInt(0) ? `-${body}` : body;
+}
+
+export const CEILING_ROUNDING_NOTE =
+  "Displayed ceilings are rounded half-up to the nearest cent; classification uses exact rationals and is not rounded.";
 
 export type AffordabilityTier = "UH" | "H" | "PH";
 
@@ -130,8 +149,12 @@ export function saleClassificationNotes(bands: ForSaleBand[], mfi: number, rates
     property_tax_rate: rates.taxRate.toDec(6),
     property_tax_source: "ACS 5-year 2020-2024 B25103_E001 / B25077_E001 (official county medians)",
     insurance_rate: rates.insuranceRate.toDec(4),
-    insurance_note: MORTGAGE_INSURANCE_NOTE,
+    insurance_note: HOMEOWNERS_INSURANCE_NOTE,
     insurance_method: "NEW-METHOD",
+    pmi: PMI_EXCLUDED_NOTE,
+    ceiling_rounding: CEILING_ROUNDING_NOTE,
+    uh_ceiling_usd: roundHalfUpToCents(maxAffordableSalePrice(mfi, TIER_UH_MAX, rates)),
+    h_ceiling_usd: roundHalfUpToCents(maxAffordableSalePrice(mfi, TIER_H_MAX, rates)),
     bands: bands.map((b) => ({
       count: b.count,
       sale_price: b.sale_price,
