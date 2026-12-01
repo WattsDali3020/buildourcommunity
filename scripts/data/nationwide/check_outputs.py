@@ -3,7 +3,7 @@
    usage: check_outputs.py OUT_DIR [--ga-indicators path/to/ga_tract_indicators.csv] [--ga-inputs path/to/ga_tract_inputs.json]"""
 import argparse, csv, gzip, json, sys
 from collections import Counter, defaultdict
-ap = argparse.ArgumentParser(); ap.add_argument("out"); ap.add_argument("--ga-indicators"); ap.add_argument("--ga-inputs")
+ap = argparse.ArgumentParser(); ap.add_argument("out"); ap.add_argument("--ga-indicators"); ap.add_argument("--ga-inputs", help="ga_tract_inputs.json (Forrester shape) to compare against tract_inputs_forrester.ndjson.gz")
 a = ap.parse_args(); fails = []; info = []
 def ok(cond, msg): (info if cond else fails).append(("PASS " if cond else "FAIL ") + msg)
 rd = lambda n: list(csv.DictReader(gzip.open(f"{a.out}/{n}", "rt")))
@@ -62,6 +62,16 @@ ok(atl == atl_h, f"$117,800 (Atlanta MFI) appears only where HUD publishes it ({
 ok(R["13121"]["hud_fy26_mfi"] == "117800" and R["51760"]["hud_fy26_mfi"] != "117800", f"Fulton GA = 117800; Richmond city VA = {R['51760']['hud_fy26_mfi']} ({R['51760']['hud_area_name']})")
 multi = [c for c, r in R.items() if r["hud_null_reason"]]
 ok(all(R[c]["hud_fy26_mfi"] == "" for c in multi), f"{len(multi)} counties spanning several HUD town areas left null with a reason (no area picked)")
+# 6b LODES year: 2024 wherever published (Daniel t891u), never an older year
+M = json.load(open(f"{a.out}/MANIFEST.json"))
+ok(M["lodes_year"] == "2024", f"MANIFEST lodes_year = 2024 (got {M['lodes_year']})")
+lodes_raw = [k for k in M["raw_files"] if k.startswith("lodes/") and ("_wac_" in k or "_rac_" in k)]
+ok(all(k.endswith("_2024.csv.gz") for k in lodes_raw), f"every LODES WAC/RAC file fetched is year 2024 ({len(lodes_raw)} files, no older year)")
+unpub = sorted(k for k in lodes_raw if M["raw_files"][k]["status"] != "OK")
+ok(all(M["raw_files"][k]["status"] in ("HTTP_404_NOT_PUBLISHED", "ABSENT_FROM_CACHE_OFFLINE") for k in unpub), "unavailable 2024 files: " + ", ".join(x.split("/")[1] for x in unpub))
+ok(all(s["lodes_year"] in ("2024", "") for s in S.values()) and all((s["lodes_year"] == "") == (s["state"] in ("AK", "MI", "PR")) for s in S.values()),
+   "tract lodes_year is 2024 everywhere except AK/MI/PR (blank, NOT_SCORABLE)")
+ok(all(r["lodes_wac_year"] in ("2024", "") and r["lodes_rac_year"] in ("2024", "") for r in R.values()), "county LODES years are 2024 or blank")
 # 7 GA parity with the existing v0.4 table (ACS columns derived identically)
 if a.ga_indicators:
     G = {r["geoid"]: r for r in csv.DictReader(open(a.ga_indicators))}; N = {r["geoid"]: r for r in T if r["geoid"].startswith("13")}
@@ -71,6 +81,30 @@ if a.ga_indicators:
     ok(not diff, f"GA ACS indicator + CV columns byte-identical to v0.4 table ({len(diff)} cell diffs)")
     jd = sum(1 for g in G if G[g]["jobs"] != N[g]["jobs"])
     info.append(f"INFO GA jobs differ from v0.4 table in {jd}/{len(G)} tracts: expected, v0.4 table = LODES 2023, this build = LODES 2024")
+if a.ga_inputs:
+    # compare the Forrester-shape GA file field by field; allowed differences are only the two documented GA-file quirks
+    GI = {r["geoid"]: r for r in json.load(open(a.ga_inputs))["municipalities"]}; NF = {}
+    for l in gzip.open(f"{a.out}/tract_inputs_forrester.ndjson.gz", "rt"):
+        if l[10:12] == "13": d = json.loads(l); NF[d["geoid"]] = d
+    ok(set(GI) == set(NF), f"ga_tract_inputs.json tract set identical to national GA records ({len(GI)} vs {len(NF)})")
+    sent = lambda v: isinstance(v, (int, float)) and v < -1e8
+    def same(gv, nv):
+        if sent(gv): return nv is None                     # GA kept an ACS special value as a number; national = null + reason
+        if isinstance(gv, list): return isinstance(nv, list) and len(gv) == len(nv) and all(same(x, y) for x, y in zip(gv, nv))
+        if isinstance(gv, dict): return isinstance(nv, dict) and all(same(gv[k], nv.get(k)) for k in gv)
+        return gv == nv
+    bad = []; pci = 0; sc = 0
+    for g, r in GI.items():
+        n = NF.get(g)
+        if n is None: continue
+        for k in ("name", "county", "land_sqmi", "lat", "lon"):
+            if r[k] != n[k]: bad.append((g, k))
+        for k, v in r["acs"].items():
+            if k == "per_capita_income": pci += v != n["acs"].get(k); continue   # GA file copied B19013 here; national uses B19301
+            if sent(v): sc += 1
+            if not same(v, n["acs"].get(k)): bad.append((g, "acs." + k))
+    ok(not bad, f"ga_tract_inputs.json matches national GA records on geography + all ACS fields except the documented quirks ({len(bad)} unexpected diffs{': ' + str(bad[:5]) if bad else ''})")
+    info.append(f"INFO ga_tract_inputs.json quirks not copied: per_capita_income differs on {pci}/{len(GI)} tracts (GA = median household income; national = B19301); {sc} scalar ACS special-value cells (other than per_capita_income) kept as numbers in GA are null here")
 for l in info + fails: print(l)
 print(f"\n{len(info)} pass/info, {len(fails)} fail")
 sys.exit(1 if fails else 0)

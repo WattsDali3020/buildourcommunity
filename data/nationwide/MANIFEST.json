@@ -276,7 +276,8 @@
   }
  },
  "lodes_year": "2024",
- "note": "raw_files = the online fetch log (incl. HTTP 404 checks for AK/MI WAC and PR WAC+RAC 2024); outputs = deterministic offline rebuild from the same raw files (gzip mtime fixed at 0; two rebuilds produced identical sha256s).",
+ "lodes_year_decision": "Daniel, Dec 1 2026 7:38 AM ET (t891u): LODES 2024. Re-verified 2026-12-01: data outputs unchanged (offline rebuild sha256s identical).",
+ "note": "raw_files = the online fetch log (incl. HTTP 404 checks for AK/MI WAC and PR WAC+RAC 2024); outputs = deterministic offline rebuild from the same raw files (gzip mtime fixed at 0; two rebuilds produced identical sha256s). MANIFEST.json itself is not bit-reproducible (timestamps; offline runs log missing files differently); the data files are.",
  "outputs": {
   "county_indicators_v04.csv.gz": {
    "bytes": 272880,
@@ -2026,6 +2027,7 @@
   "licence_note": "US federal data; not endorsed by the Census Bureau or HUD."
  },
  "vintage_notes": [
+  "LODES year 2024 used for every state where LEHD publishes it (Daniel, Dec 1 2026, t891u: LODES 2024). Where the 2024 file is not published (AK WAC, MI WAC, PR WAC+RAC) the geography is NOT_SCORABLE; no older year is substituted.",
   "ACS period 2020-2024 vs LODES 2024 jobs: LODES year equals the ACS end year; ACS values are 5-year averages, LODES is a single reference year (Q2 2024 job counts).",
   "LODES8 uses 2020 census blocks; tracts = first 11 digits of the block GEOID, except Connecticut, re-keyed with LODES ct_xwalk.csv.gz (trct, planning regions).",
   "HUD FY2026 limits are effective 2026 program-year values; ACS/LODES describe 2020-2024 / 2024 conditions.",

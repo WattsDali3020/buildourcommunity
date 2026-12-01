@@ -198,9 +198,9 @@ def lodes_agg(path, keycol, cols, xwalk=None):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--raw", default="/workspace/artifacts/builds/nationwide_data_20261201/raw")
-    ap.add_argument("--out", default="/workspace/artifacts/builds/nationwide_data_20261201/out")
+    ap.add_argument("--out", default="/workspace/artifacts/builds/nationwide_data_20261201/out-data")  # not "out": that folder name is wiped on box refresh
     ap.add_argument("--acs-cache", default="/workspace/acs", help="optional dir of already-downloaded acsdt5y2024-*.dat; reused only if byte size equals the live file")
-    ap.add_argument("--lodes-year", default="2024")
+    ap.add_argument("--lodes-year", default="2024", help="LODES8 year; 2024 confirmed by Daniel Dec 1 2026 (t891u). A state whose file for this year is not published is NOT_SCORABLE; older years are never substituted.")
     ap.add_argument("--offline", action="store_true")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
@@ -461,7 +461,8 @@ def main():
         "geography": {"tract_vintage": "2020 census tracts as tabulated in ACS 2020-2024 (Connecticut = 2022 planning-region GEOIDs 09110-09190)",
                       "county_vintage": "ACS 2020-2024 counties and county-equivalents: parishes (LA), independent cities (VA, MD Baltimore city, MO St. Louis city, NV Carson City), AK boroughs/census areas, CT planning regions, PR municipios",
                       "counts": {"tracts": len(tract_ids), "counties": len(county_ids)}},
-        "vintage_notes": [f"ACS period 2020-2024 vs LODES {Y} jobs: LODES year equals the ACS end year; ACS values are 5-year averages, LODES is a single reference year (Q2 {Y} job counts).",
+        "vintage_notes": [f"LODES year {Y} used for every state where LEHD publishes it (Daniel, Dec 1 2026, t891u: LODES 2024). Where the {Y} file is not published (AK WAC, MI WAC, PR WAC+RAC) the geography is NOT_SCORABLE; no older year is substituted.",
+                          f"ACS period 2020-2024 vs LODES {Y} jobs: LODES year equals the ACS end year; ACS values are 5-year averages, LODES is a single reference year (Q2 {Y} job counts).",
                           "LODES8 uses 2020 census blocks; tracts = first 11 digits of the block GEOID, except Connecticut, re-keyed with LODES ct_xwalk.csv.gz (trct, planning regions).",
                           "HUD FY2026 limits are effective 2026 program-year values; ACS/LODES describe 2020-2024 / 2024 conditions.",
                           "Gazetteer 2024 (land area, internal point) uses the same 2020 tract set as ACS 2020-2024."],

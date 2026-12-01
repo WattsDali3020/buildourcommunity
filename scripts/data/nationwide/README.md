@@ -34,7 +34,16 @@ Stdlib Python 3.9+, plus `openpyxl` for the HUD `.xlsx`. No API key (bulk files 
 Committed here: `data/nationwide/MANIFEST.json` (sources, vintages, retrieval times, sha256 + row counts of every raw file and output)
 and `data/nationwide/coverage_by_state.csv`. The generated tables (~9.6 MB gzipped county + tract tables, plus a ~33 MB tract
 record file) are **not committed**: they are rebuilt byte-for-byte checkable against the manifest sha256s by the script, and a
-built copy is kept on the build box at `/workspace/artifacts/builds/nationwide_data_20261201/out/`.
+built copy is kept on the build box at `/workspace/artifacts/builds/nationwide_data_20261201/out-data/`.
+**Reproducibility:** the data files (every `.gz` table and `coverage_by_state.csv`) are bit-reproducible — rows sorted by GEOID,
+fixed float formatting, gzip header mtime 0; two offline rebuilds gave identical sha256s. `MANIFEST.json` is **not** bit-reproducible:
+it carries build/fetch timestamps, and an `--offline` rebuild records missing LODES files as `ABSENT_FROM_CACHE_OFFLINE` instead of the
+online `HTTP_404_NOT_PUBLISHED` check. The committed manifest keeps the online fetch log (`raw_files`) with the output sha256s of the
+deterministic rebuild (`outputs`); compare data files by those sha256s, not the manifest file's own hash.
+
+**LODES year:** 2024 (Daniel, Dec 1 2026, t891u) for every state where LEHD publishes it. Where the 2024 file is missing
+(AK WAC, MI WAC, PR WAC+RAC) the geography is `NOT_SCORABLE`; no older year is substituted. `check_outputs.py` asserts this.
+
 * `tract_indicators_v04.csv.gz` / `county_indicators_v04.csv.gz` — exactly the column set of the v0.4 scorer's `ga_tract_indicators.csv`
   (`build_tables.py` math ported verbatim; Georgia ACS + CV columns reproduce the existing table byte-for-byte).
 * `tract_status.csv.gz` — status, not-scorable reasons, null reasons per tract. `county_reference.csv.gz` — county status + HUD FY26 area/MFI/limits.
