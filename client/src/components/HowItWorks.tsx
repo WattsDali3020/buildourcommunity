@@ -4,27 +4,27 @@ import { Search, Coins, Vote, TrendingUp } from "lucide-react";
 const steps = [
   {
     icon: Search,
-    title: "Find Your Investment",
-    benefit: "Browse properties that match your goals",
-    description: "Discover verified revitalization projects in your community or across America. See exactly how your investment will transform neighborhoods.",
+    title: "Find a project",
+    benefit: "Browse proposed projects in your county",
+    description: "See proposed revitalization projects in your community and how residents can help fund or back them.",
   },
   {
     icon: Coins,
-    title: "Own Real Estate for $12.50",
-    benefit: "Designed for all income levels",
-    description: "Skip the traditional barriers to real estate. Buy tokens that represent real ownership, with prices starting at $12.50 for local investors.",
+    title: "Help fund a project",
+    benefit: "Open to residents who want to take part",
+    description: "The proposed design lets residents help fund local projects. Educational. Proposed design, not live, not an offer.",
   },
   {
     icon: Vote,
     title: "Shape Your Community",
-    benefit: "Your investment, your voice",
+    benefit: "Your vote, your voice",
     description: "Vote on how properties are developed. Decide between affordable housing, green spaces, or local businesses.",
   },
   {
     icon: TrendingUp,
-    title: "Earn Quarterly Returns",
-    benefit: "8.2% average annual returns",
-    description: "Receive dividends from property income directly to your wallet. Watch your community thrive while your investment grows.",
+    title: "Follow the project",
+    benefit: "See what the community chooses to build",
+    description: "Watch how a proposed project could serve homes, shops, and jobs in your county.",
   },
 ];
 
@@ -34,10 +34,10 @@ export function HowItWorks() {
       <div className="mx-auto max-w-7xl px-4">
         <div className="text-center mb-12">
           <p className="text-primary font-medium mb-2">Simple 4-Step Process</p>
-          <h2 className="text-3xl font-semibold mb-4">From Investor to Owner in Minutes</h2>
+          <h2 className="text-3xl font-semibold mb-4">From resident to participant</h2>
           <p className="text-muted-foreground max-w-2xl mx-auto">
-            No real estate experience needed. No large down payments. 
-            Just pick a property, invest what you're comfortable with, and start earning.
+            No real estate experience needed. Pick a proposed project, vote, and help fund or back it if you choose.
+            Educational. Proposed design, not live, not an offer.
           </p>
         </div>
 

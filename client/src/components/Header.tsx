@@ -18,7 +18,7 @@ const basePublicNavLinks = [
   { href: "/learn", label: "Learn" },
 ];
 
-const investNavLink = { href: "/invest", label: "Invest" };
+const investNavLink = { href: "/invest", label: "Help fund" };
 
 const authenticatedNavLinks = [
   { href: "/dashboard", label: "Dashboard" },
