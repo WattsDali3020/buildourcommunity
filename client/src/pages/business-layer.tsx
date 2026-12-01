@@ -49,7 +49,7 @@ export default function BusinessLayer() {
             <h1 className="text-3xl font-bold mb-4">Business Documentation</h1>
             <p className="text-muted-foreground mb-8">
               Access detailed technical documentation, smart contract code, 
-              and institutional investor materials.
+              and partner materials.
             </p>
             <Button size="lg" asChild>
               <a href="/api/login">Sign In to Access</a>
@@ -74,7 +74,7 @@ export default function BusinessLayer() {
                 <Badge variant="secondary">Institutional Access</Badge>
               </div>
               <p className="text-muted-foreground">
-                Technical documentation for partners, investors, and developers
+                Technical documentation for partners and developers
               </p>
             </div>
           </div>
@@ -174,7 +174,7 @@ GET /api/holdings`}
                         <li>ERC-1155 Property Tokens</li>
                         <li>GovernanceDAO Contracts</li>
                         <li>FundingEscrow (USDC)</li>
-                        <li>Dividend Distribution</li>
+                        <li>Community benefit sharing (proposed)</li>
                       </ul>
                     </div>
                     <div className="p-4 bg-chart-2/5 rounded-lg">
@@ -267,7 +267,7 @@ contract GovernanceDAO is Governor {
                     FundingEscrow.sol
                   </CardTitle>
                   <CardDescription>
-                    USDC escrow with 3% APR refund protection
+                    USDC escrow in the proposed design (educational, not a live offer)
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -280,7 +280,7 @@ import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
 contract FundingEscrow {
     IERC20 public immutable USDC;
-    uint256 public constant APR = 3; // 3% annual
+    // Sample only. Educational. Proposed design, not live, not an offer.
     uint256 public constant FUNDING_PERIOD = 365 days;
     
     struct Investment {
@@ -293,7 +293,8 @@ contract FundingEscrow {
     mapping(uint256 => uint256) public fundingTarget;
     mapping(uint256 => uint256) public deadline;
     
-    function invest(uint256 propertyId, uint256 amount) external {
+    // Sample identifier only; not a live offer.
+    function contribute(uint256 propertyId, uint256 amount) external {
         require(block.timestamp < deadline[propertyId], "Funding closed");
         require(USDC.transferFrom(msg.sender, address(this), amount));
         
@@ -313,12 +314,10 @@ contract FundingEscrow {
         
         Investment storage inv = investments[propertyId][msg.sender];
         uint256 principal = inv.amount;
-        uint256 daysHeld = (block.timestamp - inv.timestamp) / 1 days;
-        uint256 interest = (principal * APR * daysHeld) / 36500;
-        
+        // Sample omits interest or a return. Educational. Proposed design, not live, not an offer.
         inv.amount = 0;
-        USDC.transfer(msg.sender, principal + interest);
-        emit Refund(msg.sender, propertyId, principal, interest);
+        USDC.transfer(msg.sender, principal);
+        emit Refund(msg.sender, propertyId, principal);
     }
 }`}
                     </pre>
@@ -355,7 +354,7 @@ contract FundingEscrow {
                         <ul className="space-y-1">
                           <li>Data Feeds - Property valuations</li>
                           <li>Proof of Reserve - Asset verification</li>
-                          <li>Automation - Dividend distribution</li>
+                          <li>Automation - reporting in the proposed design</li>
                           <li>CCIP - Cross-chain governance</li>
                           <li>Functions - Off-chain data access</li>
                         </ul>
@@ -387,8 +386,8 @@ contract FundingEscrow {
                       <div className="p-3 bg-muted/50 rounded-md">
                         <p className="text-sm font-medium mb-2">Use Cases</p>
                         <ul className="text-xs text-muted-foreground space-y-1">
-                          <li>Institutional investor onboarding</li>
-                          <li>Cross-network dividend distribution</li>
+                          <li>Institutional partner onboarding</li>
+                          <li>Cross-network reporting in the proposed design</li>
                           <li>Confidential property appraisals</li>
                         </ul>
                       </div>
@@ -401,7 +400,7 @@ contract FundingEscrow {
                 <CardHeader>
                   <CardTitle>Republic Crypto Integration</CardTitle>
                   <CardDescription>
-                    Regulation CF crowdfunding and investor access
+                    Proposed regulatory path (educational, not an offer)
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -412,7 +411,7 @@ contract FundingEscrow {
                     </div>
                     <div className="p-4 bg-muted/30 rounded-md text-center">
                       <p className="text-2xl font-bold text-primary">2M+</p>
-                      <p className="text-xs text-muted-foreground">Investor Network</p>
+                      <p className="text-xs text-muted-foreground">Partner network</p>
                     </div>
                     <div className="p-4 bg-muted/30 rounded-md text-center">
                       <p className="text-2xl font-bold text-primary">SEC</p>
@@ -436,14 +435,14 @@ contract FundingEscrow {
                     <div className="p-4 border rounded-lg">
                       <h4 className="font-semibold mb-2">Regulation D (506c)</h4>
                       <p className="text-sm text-muted-foreground mb-3">
-                        Accredited investors with general solicitation
+                        A proposed path for accredited participants (educational, not an offer)
                       </p>
-                      <Badge variant="outline">No Investment Limit</Badge>
+                      <Badge variant="outline">Proposed design only</Badge>
                     </div>
                     <div className="p-4 border rounded-lg">
                       <h4 className="font-semibold mb-2">Regulation A+ (Tier 2)</h4>
                       <p className="text-sm text-muted-foreground mb-3">
-                        Non-accredited investors welcome
+                        A proposed path for a wider group (educational, not an offer)
                       </p>
                       <Badge variant="outline">$75M Annual</Badge>
                     </div>

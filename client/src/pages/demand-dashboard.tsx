@@ -444,7 +444,7 @@ export default function DemandDashboard() {
                   <Separator />
                   <p>
                     When engagement reaches 75%, phases automatically advance, opening
-                    investment to wider audiences.
+                    a project to a wider audience, in the proposed design.
                   </p>
                 </CardContent>
               </Card>
