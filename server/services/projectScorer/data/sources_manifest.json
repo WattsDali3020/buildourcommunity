@@ -54,7 +54,7 @@
       "vintage_end": "2025-12-31",
       "expires_on": "2027-06-30",
       "expiry_rule": "Daniel decision 5 option 3: use 2027-06-30 unless pinned_reference.json says otherwise. pinned vintage_end 2025-12-31 + 18 months is also 2027-06-30.",
-      "geography": "Only Cherokee County (13057) is in the pinned QCEW slice, now including NAICS 445 and 31-33 (own_code 5) plus employment/establishment counts. Other counties are NOT filled from Cherokee.",
+      "geography": "Every county, including Georgia, uses the nationwide file us/us_qcew_county_own5.csv (BLS QCEW CY2025 annual, own_code 5). Cherokee 13057 values equal the former ga_qcew_2025.json pin (parity test). No county is filled from another county. (Auditor F5: the old 'Only Cherokee' text was stale.)",
       "source": "US Bureau of Labor Statistics QCEW open data",
       "url": "https://data.bls.gov/cew/data/api/2025/a/area/13057.csv",
       "retrieved_at": "2026-11-04T17:03:17Z",
@@ -100,13 +100,15 @@
       "expires_on": "2027-11-01",
       "expiry_rule": "vintage_end + 18 months (MAX_AGE_MONTHS HUD_MFI in revitascore_ref.py)",
       "geography": "Only county FIPS listed in ga_hud_mfi.json",
-      "source": "pinned_reference.json HUD_MFI (Invest Atlanta 2026 MTSP chart; HUD primary file not re-fetched)",
-      "url": "https://www.investatlanta.com/assets/2026_all_limits-rents__zyeOYzz.pdf",
-      "retrieved_at": "2026-11-04T17:12:58Z",
+      "source": "HUD FY2026 Section 8 income limits (Section8-FY26.xlsx), sheet Section8-FY26, column median2026: Fulton (row 610) and Cherokee (row 578) = 117800, Atlanta-Sandy Springs-Roswell, GA HUD Metro FMR Area",
+      "url": "https://www.huduser.gov/portal/datasets/il/il26/Section8-FY26.xlsx",
+      "retrieved_at": "2026-12-01T13:49:19Z",
       "file": "ga_hud_mfi.json",
       "used_for": [
         "rent / affordability tier ceilings"
-      ]
+      ],
+      "source_file_sha256": "bbadf0a080112fc1492c7752692c041c6a4299aad0173873b732c3f892d9aee0",
+      "prior_citation": "Invest Atlanta 2026 MTSP chart (secondary), replaced 2026-12-01; same value"
     },
     "PMMS": {
       "label": "Freddie Mac PMMS 2026-11-25",
@@ -137,7 +139,8 @@
       "file": "ga_county_tax_rates.json",
       "used_for": [
         "county effective property-tax rate"
-      ]
+      ],
+      "decision": "Daniel t923u, 2026-12-01: keep the ACS effective property-tax rate (B25103 median taxes / B25077 median value, e.g. Fulton 0.879032%). Not pending."
     },
     "ACS_RENT": {
       "label": "ACS 5-year 2020-2024 county median gross rent",
@@ -153,18 +156,61 @@
       "used_for": [
         "implausible-value rent floor (10% of own-county median when HUD FMR is not on file; JUDGMENT)"
       ]
+    },
+    "PMI": {
+      "label": "PMI 0.50% of loan per year at 10% down",
+      "method_label": "estimate (Daniel t921u/t924u); backed by the cited sources",
+      "geography": "United States (national, applied to the project county)",
+      "citations": [
+        {
+          "title": "Arch MI Borrower-Paid Monthly FICO rate card MCUS-B0283B",
+          "url": "https://mortgage.archgroup.com/wp-content/uploads/sites/4/MCUS-B0283B-AMI-BP-Monthly-FICO-Rate-Card.pdf",
+          "effective": "2026-02-09",
+          "retrieved_at": "2026-12-01",
+          "evidence_file": "raw/arch_mi_MCUS-B0283B.pdf",
+          "sha256": "6798f9389354c6a3d348409e92eaefb25b1be9efd090e85a2402776872e5815d",
+          "figure": "85.01-90% LTV, 25% coverage: 0.46% (FICO 720-739), 0.55% (FICO 700-719)"
+        },
+        {
+          "title": "Freddie Mac, Breaking down PMI",
+          "url": "https://myhome.freddiemac.com/buying/breaking-down-pmi",
+          "retrieved_at": "2026-12-01",
+          "figure": "$30-$70 per month per $100,000 borrowed"
+        }
+      ],
+      "used_for": [
+        "for-sale mortgage affordability ceiling (PMI term)"
+      ],
+      "note": "Not a dated data series; no freshness expiry is applied. Constant PMI_RATE_ESTIMATE in params.ts."
+    },
+    "COMMERCIAL_COST": {
+      "label": "RLB Q3 2026 indicative construction cost (USD/sf GFA, hard cost)",
+      "publisher": "Rider Levett Bucknall (RLB)",
+      "table": "North America Quarterly Construction Cost Report, Third Quarter 2026, page 10 'Indicative Construction Costs' (OFFICES prime/secondary, RETAIL shopping center/strip; low/high)",
+      "url": "https://www.rlb.com/wp-content/uploads/sites/4/2026/09/Q3-2026-QCR.pdf",
+      "vintage": "Q3 2026 (data current to mid-Q3 2026; PDF created 2026-09-21)",
+      "accessed": "2026-12-01T14:54:41Z",
+      "sha256": "13884c218026a527cc98302cd6b42453a94931e07187888dc67e62551f332d00",
+      "file": "us/us_commercial_cost.csv",
+      "builder": "scripts/data/project_scorer_us/build_commercial_cost.py",
+      "why_chosen": "Free public PDF with named publisher, vintage, units and per-city values. RSMeans city cost indexes are licensed; Census value put in place is national only (a national number is not allowed); Census BPS valuation is residential only.",
+      "area_rule": "The figure for a named RLB city applies only to the county containing that city (New York: its 5 counties). No metro widening, no neighboring county, no national or default value. 18 cities, 22 counties.",
+      "fail_closed": "Any other county, or a use with no RLB category (clinic, warehouse, manufacturing), gets flag COMMERCIAL_COST_NEEDED ('commercial cost needed') and no commercial capital component.",
+      "judgment": "Use-class -> category mapping and using the HIGH end as the cap point (pending COMMERCIAL_COST_MAPPING_JUDGMENT). Warehouse values exist on the unlabeled half of the table and are NOT used.",
+      "decision": "Daniel t928u, 2026-12-01: replace the $200/sf placeholder (deleted).",
+      "expires_on": "2027-12-31",
+      "expiry_rule": "JUDGMENT: refresh with a newer RLB quarterly report; Q3 2026 + ~15 months",
+      "used_for": [
+        "nonresidential capital cap (fmv_nonres)"
+      ]
     }
   },
   "input_checksums": {
-    "ga_tract_indicators.csv": "3abf29d80d574b58b131d1919d7f10e28763c2bb9b5e82c7cef9bf0db3056ff8",
-    "co2025a.txt": "5d523b1ff172c886ee7f2bc770c82c8c5470b5aaaec5f63441a18c621c80b30e",
-    "b16.html": "f0e61ae1ee858f8c79852a3360e5df6f6cc810edbffc3e732455e123f5bcb4e4",
-    "pinned_reference.json": "7744ae031e42cb76a05819820aab31f6242f10f11145b87f53e88d8f9bb42e46",
     "ga_tract_indicators.json": "23da0fdb37d5650ba4a57adfd07d845ac2d2cfeefd7d01b8fc5e0fcf1af5afd2",
     "ga_county_indicators.json": "c9018912fd5ecd677ef8eaca5b329febb9245e93b1741c19d894680e333d8d88",
     "ga_bps_2025.json": "420ebd0628db4055201ed2612e06f6b7c522b0ff9dba3c57ff2140157627a18e",
     "cbecs_sf_per_worker.json": "66dcc2812fef22aba830c734515fef6b19d9c8683ddadf999cb02018bbc80047",
-    "ga_hud_mfi.json": "82c903a499f021b176db05fe769c8a4e8082b137cfc562a111d18940dc8fed66",
+    "ga_hud_mfi.json": "3453b3edb19054eb8f6e3c2f23df22a4475194dc8b9e6739c3ab32590217fe42",
     "ga_qcew_2025.json": "cc1757360fd9ffd0db1280eb7795c132f898253f012f7a26ee27e9626c931fe8",
     "ga_assessor_urls.json": "36e89055c4dc5948d977c43aded2d3f0d1eb4a0fa3242e4754af1bb4137e6cec",
     "ga_premium_housing.json": "2928d671bdd4f473fd31530d00a4f561718c8f39cfa0b8072eb281fc1b9fa721",
@@ -172,9 +218,10 @@
     "ga_county_median_rents.json": "82b8a8ad73fb58e9921b0084392bed56860dc913caf8f7ebfecee35bdb66f1b9",
     "pmms_rate.json": "f37490eb07bc7bc48291c5a0142e5e8a3e1c09e40a1cc3cd6f265d4c61c1519a",
     "ga_housing_bands.json": "658910ffd5270f3b9095930fd425e2143c305877566639bd4452554ab8a22533",
-    "us/MANIFEST.json": "75674acf1cca0458dfb914c59bd88f18e37e3b8084b056d22f1548d247f090a9",
+    "us/MANIFEST.json": "6dbcc00b0d48734bb7f98535e3ace9353faf469286d60846b984774f90dcb828",
     "us/us_assessor_links.csv": "d5e7780f661fb38a2b24fb7f620a26a25ff044e1c50b16b988b8741ce7a8474e",
     "us/us_cbp2023_size_classes.csv": "e6e238ee1c04341b70b1272bbe27d675d06f6d1684bafcf808e5db3d8bf11381",
+    "us/us_commercial_cost.csv": "1900225fbfbae32053c75219667e20795faa45c542a07f60555673058739fc72",
     "us/us_counties.csv": "8165fee7648ce7366588d99a43bb9d17462b5730f38124594fff537f009734ec",
     "us/us_county_median_gross_rent.csv": "123dd8610efad872cb6c4949adc88ec5d22464dbf38d5d3ea995759f2d44bc49",
     "us/us_qcew_county_own5.csv": "ebfcafe75eed083aa4b506b034e6ec667d345dc3ec35f826c6fda90df46e4a82",
@@ -229,5 +276,14 @@
     "us/tracts/WI.csv": "62f602923f4b8cff4d86e7747eec5eabf0c834188406c417a808805e517d618e",
     "us/tracts/WV.csv": "2cc7b57a50a30db2e7893ea6f8ce4b58bcd71da0ae4e842c599dcf29419d2808",
     "us/tracts/WY.csv": "ca9b90d55312da0cb7df955b660b06a3c8d57634c32ec883ecdb194e25a96684"
+  },
+  "input_checksums_upstream_not_shipped": {
+    "note": "Auditor F9: inherited from feat/project-scorer-ga. These upstream inputs are NOT shipped in this data dir and are NOT loaded by the scorer; hashes kept for provenance only.",
+    "files": {
+      "ga_tract_indicators.csv": "3abf29d80d574b58b131d1919d7f10e28763c2bb9b5e82c7cef9bf0db3056ff8",
+      "co2025a.txt": "5d523b1ff172c886ee7f2bc770c82c8c5470b5aaaec5f63441a18c621c80b30e",
+      "b16.html": "f0e61ae1ee858f8c79852a3360e5df6f6cc810edbffc3e732455e123f5bcb4e4",
+      "pinned_reference.json": "7744ae031e42cb76a05819820aab31f6242f10f11145b87f53e88d8f9bb42e46"
+    }
   }
 }

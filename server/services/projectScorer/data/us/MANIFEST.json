@@ -62,7 +62,8 @@
    "source": "ACS 5-year 2020-2024 B25103_E001 / B25077_E001 official county medians (acsdt5y2024-b25103.dat, -b25077.dat)",
    "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/",
    "retrieved_at": "2026-12-01",
-   "file": "us/us_counties.csv"
+   "file": "us/us_counties.csv",
+   "decision": "Daniel t923u, 2026-12-01: keep the ACS effective property-tax rate (B25103 median taxes / B25077 median value). Not pending."
   },
   "QCEW": {
    "label": "QCEW CY2025",
@@ -121,6 +122,16 @@
   "builder": "scripts/data/project_scorer_us/build_assessor_links.py + spot_check_assessors.py",
   "sources": "Official state government directories only: GA DOR (pinned ga_assessor_urls.json), Texas Comptroller county directory (appraisal district website), Florida DOR Local Officials (PALink), Washington DOR, Idaho State Tax Commission, Nebraska DOR. Raw pages kept in evidence raw/assessor_sources/.",
   "rule": "URLs copied exactly from the state page (Outlook safelinks unwrapped to their url= target). Every other state is null with a note; no URL guessed. verification = 'listed' or the curl spot-check result. The box egress proxy returns 500 for any plain-http URL, so http URLs were checked in their https form and say so."
+ },
+ "commercial_cost": {
+  "file": "us/us_commercial_cost.csv",
+  "builder": "scripts/data/project_scorer_us/build_commercial_cost.py",
+  "decision": "Daniel t928u, 2026-12-01",
+  "source": "Rider Levett Bucknall, North America Quarterly Construction Cost Report Q3 2026, p.10 Indicative Construction Costs (USD/sf GFA, hard cost)",
+  "url": "https://www.rlb.com/wp-content/uploads/sites/4/2026/09/Q3-2026-QCR.pdf",
+  "retrieved_at": "2026-12-01T14:54:41Z",
+  "sha256": "13884c218026a527cc98302cd6b42453a94931e07187888dc67e62551f332d00",
+  "rule": "County containing the named RLB city only (18 cities, 22 counties). Everything else: COMMERCIAL_COST_NEEDED, no commercial capital component. No default/national/neighbor value."
  },
  "input_sha256": {
   "nationwide/county_indicators_v04.csv.gz": "91abe8362c9344cacc6d016ad968574a019332d503df7da1f1a013185095e832",
@@ -199,6 +210,7 @@
   "tracts/WY.csv": "ca9b90d55312da0cb7df955b660b06a3c8d57634c32ec883ecdb194e25a96684",
   "us_assessor_links.csv": "d5e7780f661fb38a2b24fb7f620a26a25ff044e1c50b16b988b8741ce7a8474e",
   "us_cbp2023_size_classes.csv": "e6e238ee1c04341b70b1272bbe27d675d06f6d1684bafcf808e5db3d8bf11381",
+  "us_commercial_cost.csv": "1900225fbfbae32053c75219667e20795faa45c542a07f60555673058739fc72",
   "us_counties.csv": "8165fee7648ce7366588d99a43bb9d17462b5730f38124594fff537f009734ec",
   "us_county_median_gross_rent.csv": "123dd8610efad872cb6c4949adc88ec5d22464dbf38d5d3ea995759f2d44bc49",
   "us_qcew_county_own5.csv": "ebfcafe75eed083aa4b506b034e6ec667d345dc3ec35f826c6fda90df46e4a82"
