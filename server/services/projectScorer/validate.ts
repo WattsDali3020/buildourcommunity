@@ -3,14 +3,11 @@ import {
   ASSESSED_VALUE_MAX,
   ASSESSED_VALUE_MIN,
   AS_OF_MIN,
-  GA_STATE_FIPS,
   HUD_MFI_MAX,
   HUD_MFI_MIN,
   JOB_COUNT_PLAUSIBILITY,
   RANGE_LIMITS,
-  RENT_IMPLAUSIBLE_MAX,
   RENT_MAX,
-  SALE_PRICE_IMPLAUSIBLE_MAX,
   SITE_ACTIONS,
   TOL_ACREAGE_RELATIVE,
   TOL_ACRES,
@@ -21,7 +18,10 @@ import {
   useClassSpec,
 } from "./params.ts";
 import type { NotScorableReason, ProjectIntake, SourceCitation } from "./types.ts";
-import { hudMfiForCounty } from "./loadData.ts";
+import { countyRow, hudForProject } from "./loadData.ts";
+import { validateProvenance } from "./provenance.ts";
+import { isProjectIdSlug } from "./claims.ts";
+import { floorThreshold, isBelowValueFloor, rentValueFloor, saleValueFloor } from "./valueFloor.ts";
 
 export class ValidationBatch {
   reasons: NotScorableReason[] = [];
@@ -102,11 +102,8 @@ function parseShareList(
       v.add("MISSING_INPUT", "each tracts[] entry needs an 11-digit geoid");
       continue;
     }
-    if (!t.geoid.startsWith(GA_STATE_FIPS)) {
-      v.add(
-        "GEOID_NOT_GEORGIA",
-        `secondary tract ${t.geoid} is outside Georgia (must start with 13)`
-      );
+    if (typeof i.county_fips === "string" && t.geoid.slice(0, 2) !== i.county_fips.slice(0, 2)) {
+      v.add("DISCREPANCY", `secondary tract ${t.geoid} is in a different state from county_fips ${i.county_fips}`);
     }
     if (!isFiniteNumber(t.share) || t.share < 0 || t.share > 1) {
       v.add("RANGE", `tract share for ${t.geoid} must be a number in [0, 1]`);
@@ -142,15 +139,22 @@ export function tractDisclosure(shares: { geoid: string; share: number }[], main
 /**
  * Fail-closed intake validator. Collects every reason; does not guess or fill from another county or a fixture.
  */
-export function validateIntake(raw: unknown): { intake?: ProjectIntake; reasons: NotScorableReason[] } {
+export function validateIntake(raw: unknown, now?: string): { intake?: ProjectIntake; reasons: NotScorableReason[]; usedImplausibleFloor: boolean } {
+  let usedImplausibleFloor = false;
   const v = new ValidationBatch();
   if (!raw || typeof raw !== "object") {
-    return { reasons: [{ code: "MISSING_INPUT", detail: "intake body is required" }] };
+    return { reasons: [{ code: "MISSING_INPUT", detail: "intake body is required" }], usedImplausibleFloor: false };
   }
   const i = raw as Partial<ProjectIntake> & Record<string, unknown>;
 
   if (i.run_kind !== "PROJECT" && i.run_kind !== "ANALOG") {
     v.add("RUN_KIND_REQUIRED", "run_kind must be an explicit 'PROJECT' or 'ANALOG' input; it is never inferred");
+  }
+  if (!isProjectIdSlug(i.project_id)) {
+    v.add(
+      "PROJECT_ID_REQUIRED",
+      "project_id must be an explicit slug (lowercase letters, digits, hyphens; 2–80 characters), e.g. angier-ave; it is never inferred"
+    );
   }
 
   if (!isStrictIsoDate(i.as_of)) {
@@ -167,10 +171,10 @@ export function validateIntake(raw: unknown): { intake?: ProjectIntake; reasons:
       "MISSING_INPUT",
       "county_fips (5-digit Census state+county FIPS string) is required; counties are looked up by FIPS, not name. A numeric FIPS is not accepted."
     );
-  } else if (!i.county_fips.startsWith(GA_STATE_FIPS)) {
+  } else if (!countyRow(i.county_fips)) {
     v.add(
-      "GEOID_NOT_GEORGIA",
-      `county_fips ${i.county_fips} is outside Georgia (must start with 13). Nationwide scoring is a separate pending decision. Name ${JSON.stringify(i.county_name ?? null)} was not used for lookup.`
+      "COUNTY_NOT_IN_TABLE",
+      `county_fips ${i.county_fips} is not a 2020-2024 ACS county or county-equivalent in the nationwide table. Name ${JSON.stringify(i.county_name ?? null)} was not used for lookup; no other county was substituted.`
     );
   }
 
@@ -182,11 +186,6 @@ export function validateIntake(raw: unknown): { intake?: ProjectIntake; reasons:
     if (!shareList || shareList.length === 0) {
       v.add("MISSING_INPUT", "tract_geoid must be an 11-digit Census tract GEOID");
     }
-  } else if (!i.tract_geoid.startsWith(GA_STATE_FIPS)) {
-    v.add(
-      "GEOID_NOT_GEORGIA",
-      `tract_geoid ${i.tract_geoid} is outside Georgia (must start with 13). Nationwide scoring is a separate pending decision.`
-    );
   } else if (typeof i.county_fips === "string" && i.tract_geoid.slice(0, 5) !== i.county_fips) {
     v.add("DISCREPANCY", `tract_geoid ${i.tract_geoid} is not in county_fips ${i.county_fips}`);
   }
@@ -232,8 +231,8 @@ export function validateIntake(raw: unknown): { intake?: ProjectIntake; reasons:
       else {
         if (typeof p.tract_geoid !== "string" || !/^\d{11}$/.test(p.tract_geoid)) {
           v.add("MISSING_INPUT", `parcel ${p.parcel_id} tract_geoid must be an 11-digit string`);
-        } else if (!p.tract_geoid.startsWith(GA_STATE_FIPS)) {
-          v.add("GEOID_NOT_GEORGIA", `parcel ${p.parcel_id} tract ${p.tract_geoid} is outside Georgia`);
+        } else if (typeof i.county_fips === "string" && p.tract_geoid.slice(0, 2) !== i.county_fips.slice(0, 2)) {
+          v.add("DISCREPANCY", `parcel ${p.parcel_id} tract ${p.tract_geoid} is in a different state from county_fips ${i.county_fips}`);
         } else {
           tracts.add(p.tract_geoid);
         }
@@ -331,6 +330,12 @@ export function validateIntake(raw: unknown): { intake?: ProjectIntake; reasons:
     if (!isFiniteNumber(u.sqft) || !(u.sqft > 0) || u.sqft > RANGE_LIMITS.sqft) v.add("RANGE", `use ${u.id} sqft`);
     const spec = useClassSpec(cls);
     const isMfg = spec && !spec.needs_cbecs_density;
+    const sub = (u as { naics_subsector?: unknown }).naics_subsector;
+    if (sub != null) {
+      if (!isMfg || typeof sub !== "string" || !/^3[1-3]\d$/.test(sub)) {
+        v.add("RANGE", `use ${u.id} naics_subsector must be a 3-digit manufacturing NAICS (311-339) and only on manufacturing uses`);
+      }
+    }
     if (isMfg) {
       const src = u.job_count_source;
       const hasSrc =
@@ -424,8 +429,19 @@ export function validateIntake(raw: unknown): { intake?: ProjectIntake; reasons:
         v.add("RENT_NEEDED", "each rent band needs a monthly_rent above 0 and at most RENT_MAX");
       } else if (!isFiniteNumber(r.monthly_rent) || r.monthly_rent < 0 || r.monthly_rent > RENT_MAX) {
         v.add("INVALID_INPUT", "each rent band needs a monthly_rent above 0 and at most RENT_MAX");
-      } else if (r.monthly_rent <= RENT_IMPLAUSIBLE_MAX) {
-        v.add("IMPLAUSIBLE_VALUE", `monthly_rent ${r.monthly_rent} is at or below $${RENT_IMPLAUSIBLE_MAX} and is treated as a typo, not UH`);
+      } else {
+        const floor = rentValueFloor(String(i.county_fips || ""), (r as { bedrooms?: number }).bedrooms);
+        if (!floor.ok) {
+          v.add("IMPLAUSIBLE_FLOOR_DATA_MISSING", floor.detail);
+        } else {
+          usedImplausibleFloor = true;
+          if (isBelowValueFloor(r.monthly_rent, floor.basis, floor.share)) {
+            v.add(
+              "IMPLAUSIBLE_VALUE",
+              `monthly_rent ${r.monthly_rent} is below ${floor.share * 100}% of own-county ${floor.source} $${floor.basis} (floor $${floorThreshold(floor)}; JUDGMENT) and is treated as a typo, not UH`
+            );
+          }
+        }
       }
     }
     const nRent = bandCountSum("rent band", rents);
@@ -456,14 +472,26 @@ export function validateIntake(raw: unknown): { intake?: ProjectIntake; reasons:
     for (const b of bands) {
       if (!isFiniteNumber(b.sale_price) || !(b.sale_price > 0) || b.sale_price > RANGE_LIMITS.value) {
         v.add("SALE_PRICE_NEEDED", "sale price needed");
-      } else if (b.sale_price <= SALE_PRICE_IMPLAUSIBLE_MAX) {
-        v.add("IMPLAUSIBLE_VALUE", `sale_price ${b.sale_price} is at or below $${SALE_PRICE_IMPLAUSIBLE_MAX} and is treated as a typo, not UH`);
+      } else {
+        const floor = saleValueFloor(String(i.county_fips || ""));
+        if (!floor.ok) {
+          v.add("IMPLAUSIBLE_FLOOR_DATA_MISSING", floor.detail);
+        } else {
+          usedImplausibleFloor = true;
+          if (isBelowValueFloor(b.sale_price, floor.basis, floor.share)) {
+            v.add(
+              "IMPLAUSIBLE_VALUE",
+              `sale_price ${b.sale_price} is below ${floor.share * 100}% of own-county ${floor.source} $${floor.basis} (floor $${floorThreshold(floor)}; JUDGMENT) and is treated as a typo, not UH`
+            );
+          }
+        }
       }
     }
   }
 
   if (i.hud_mfi) {
-    const pinned = typeof i.county_fips === "string" ? hudMfiForCounty(i.county_fips) : null;
+    const pinned =
+      typeof i.county_fips === "string" && typeof i.tract_geoid === "string" ? hudForProject(i.county_fips, i.tract_geoid).mfi : null;
     // S1: a pinned county MFI is kept; the intake figure is ignored (and flagged in score), even if out of range.
     if (pinned == null) {
       if (!isFiniteNumber(i.hud_mfi.value) || i.hud_mfi.value < HUD_MFI_MIN || i.hud_mfi.value > HUD_MFI_MAX) {
@@ -475,5 +503,8 @@ export function validateIntake(raw: unknown): { intake?: ProjectIntake; reasons:
     }
   }
 
-  return { intake: v.ok() ? (i as ProjectIntake) : undefined, reasons: v.reasons };
+  // Daniel (8:36 AM): every provided project fact carries {value, source, date, source_type}.
+  for (const r of validateProvenance(i, now)) v.add(r.code, r.detail);
+
+  return { intake: v.ok() ? (i as ProjectIntake) : undefined, reasons: v.reasons, usedImplausibleFloor };
 }
