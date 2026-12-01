@@ -1,0 +1,15 @@
+{
+  "source": "BLS QCEW CY2025 annual, own_code 5, from pinned slice. Only counties present in this file may be used. Cherokee 13057 is the only area in the pinned extract. Other counties are NOT filled from Cherokee.",
+  "year": 2025,
+  "keep": "Only industry codes the v0.2.2 use-class map needs, plus industry 10 (all). Other counties must not use 13057.",
+  "counties": {
+    "13057": {
+      "10": 56215,
+      "621": 74685,
+      "1024": 68572,
+      "722": 23776,
+      "44-45": 38314,
+      "493": 83351
+    }
+  }
+}
