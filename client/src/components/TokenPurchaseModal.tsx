@@ -97,7 +97,7 @@ export function TokenPurchaseModal({
         <DialogHeader>
           <DialogTitle>Purchase {offering.tokenSymbol} Tokens</DialogTitle>
           <DialogDescription>
-            Invest in {offering.tokenName}
+            Help fund {offering.tokenName}
           </DialogDescription>
         </DialogHeader>
 

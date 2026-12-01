@@ -32,7 +32,7 @@ export function TokenOfferingTimeline({ phases, propertyCounty, propertyState }:
       <CardHeader>
         <CardTitle className="text-lg">5-Phase Community-First Offering</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Local community members invest first at the lowest prices
+          Local community members can take part first, in the proposed design
         </p>
       </CardHeader>
       <CardContent>
@@ -80,7 +80,7 @@ export function TokenOfferingTimeline({ phases, propertyCounty, propertyState }:
                       {phaseStatus.phase === "county" && `${propertyCounty} County residents only`}
                       {phaseStatus.phase === "state" && `${propertyState} residents`}
                       {phaseStatus.phase === "national" && "All US residents"}
-                      {phaseStatus.phase === "international" && "Global investors"}
+                      {phaseStatus.phase === "international" && "A wider group"}
                     </p>
                     
                     <div className="grid grid-cols-3 gap-2 text-xs mb-2">
@@ -114,12 +114,10 @@ export function TokenOfferingTimeline({ phases, propertyCounty, propertyState }:
         </div>
         
         <div className="mt-6 p-4 rounded-md bg-muted/30 border">
-          <h5 className="font-medium text-sm mb-2">Why Community-First Pricing?</h5>
+          <h5 className="font-medium text-sm mb-2">Why community-first?</h5>
           <p className="text-xs text-muted-foreground leading-relaxed">
-            This 5-phase system ensures local community members who will be most affected by development 
-            can invest first at the lowest price ($12.50/token). As phases open to broader audiences, 
-            prices increase algorithmically. This prevents wealthy outside investors from monopolizing 
-            community assets and ensures local voices have governance power before external capital enters.
+            The proposed design lets local residents take part first, so people who live with a project have a say before a wider group does.
+            Educational. Proposed design, not live, not an offer.
           </p>
         </div>
       </CardContent>
