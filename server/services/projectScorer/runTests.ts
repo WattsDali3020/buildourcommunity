@@ -10,7 +10,8 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { scoreProject as scoreProjectRaw } from "./score.ts";
+import { scoreProject as scoreProjectRaw, commercialCostBlock } from "./score.ts";
+import { commercialCostFor } from "./loadData.ts";
 import { validateIntake as validateIntakeRaw } from "./validate.ts";
 import { requiredFacts } from "./provenance.ts";
 import { buildRecord } from "./buildRecord.ts";
@@ -24,7 +25,7 @@ import { tractTierShares, countAtOrBelowInterpolated, countAtOrBelowBandEdge } f
 import { EDUCATIONAL_DISCLAIMER, PENDING_METHOD_IDS } from "./params.ts";
 import { loadMortgageRates, maxAffordableSalePrice, monthlyAmiCeiling, monthlyHousingCost, pmiPerDollar, roundHalfUpToCents, tierFromSalePrice } from "./mortgage.ts";
 import { countyTaxRate } from "./loadData.ts";
-import { claimsCheck, isProjectIdSlug, RUN_ID_PATTERN, _resetRunCounters, calendarStamp } from "./claims.ts";
+import { claimsCheck, isProjectIdSlug, RUN_ID_PATTERN, _resetRunCounters, calendarStamp, buildOfficialRunId } from "./claims.ts";
 import { _setRunRegistryDir, allocateInMemoryIndex, _resetMemoryIndex, allocateRunSeq, assertRunRegistryDurable, RunRegistryNotDurableError } from "./runRegistry.ts";
 import { registerProjectScorerRoutes } from "./routes.ts";
 import { refreshPmms, parsePmmsCsv, _setPmmsDir, loadPersistedPmms, startPmmsAutoUpdate, PMMS_CSV_URL, type FetchLike } from "./pmmsLive.ts";
@@ -429,7 +430,7 @@ test("Decision 6: Angier with a synthetic price gets a tier using Atlanta-metro 
   assert(roundHalfUpToCents(uhCap) === "194877.01", `UH ceiling half-up cents got ${roundHalfUpToCents(uhCap)} (exact ${uhCap.toDec(6)})`);
   assert(roundHalfUpToCents(hCap) === "467704.82", `H ceiling half-up cents got ${roundHalfUpToCents(hCap)}`);
   assert(sc.uh_ceiling_usd === "194877.01" && sc.h_ceiling_usd === "467704.82", JSON.stringify({ uh: sc.uh_ceiling_usd, h: sc.h_ceiling_usd }));
-  assert(String(sc.pmi).startsWith("estimate (Daniel t921u), pending public source") && sc.pmi_rate === "0.0050", `${sc.pmi} ${sc.pmi_rate}`);
+  assert(String(sc.pmi).startsWith("estimate (Daniel t921u/t924u); backed by the cited sources") && sc.pmi_rate === "0.0050", `${sc.pmi} ${sc.pmi_rate}`);
   assert(sc.ceiling_rounding && String(sc.ceiling_rounding).includes("half-up"), sc.ceiling_rounding);
   assert((r as any).pending_methods.includes(PENDING_METHOD_IDS.HOMEOWNERS_INSURANCE_RATE_JUDGMENT), JSON.stringify((r as any).pending_methods));
   assert((r as any).pending_methods.includes(PENDING_METHOD_IDS.PMI_RATE_ESTIMATE), JSON.stringify((r as any).pending_methods));
@@ -576,15 +577,16 @@ function runScenarioFile(path: string): Tally {
     const s = JSON.parse(line);
     tally.n++;
     // Raw scorer (no test-meta wrapper): project_id and provenance come only from the fixture row.
-    const r: ScoreResult = scoreProjectRaw(mapScenario(s), { now: "2026-12-01" });
+    const mapped = mapScenario(s);
+    const r: ScoreResult = scoreProjectRaw(mapped, { now: "2026-12-01" });
     if (r.status === "OK") {
       tally.scorable++;
-      tally.rows.push({ id: s.id, status: "OK", score: r.score, county_fips: s.county_fips, tract: s.tract_geoid, label: r.label, run_id: r.run_id, review_status: (r as any).review_status, trace_id: r.trace_id });
+      tally.rows.push({ id: s.id, project_id: (mapped as any).project_id, status: "OK", score: r.score, county_fips: s.county_fips, tract: s.tract_geoid, label: r.label, run_id: r.run_id, review_status: (r as any).review_status, trace_id: r.trace_id });
     } else {
       tally.not_scorable++;
       const codes = Array.from(new Set(r.reasons.map((x) => x.code)));
       for (const c of codes) tally.by_reason[c] = (tally.by_reason[c] || 0) + 1;
-      tally.rows.push({ id: s.id, status: "NOT_SCORABLE", reasons: codes, details: r.reasons, county_fips: s.county_fips, tract: s.tract_geoid, label: r.label, run_id: r.run_id, trace_id: r.trace_id });
+      tally.rows.push({ id: s.id, project_id: (mapped as any).project_id, status: "NOT_SCORABLE", reasons: codes, details: r.reasons, county_fips: s.county_fips, tract: s.tract_geoid, label: r.label, run_id: r.run_id, ...((r as any).run_id_status ? { run_id_status: (r as any).run_id_status } : {}), trace_id: r.trace_id });
     }
   }
   return tally;
@@ -604,12 +606,34 @@ test("200-scenario set: run all and tabulate scorable vs not-scorable by reason"
   };
   for (const [k, v] of Object.entries(t2.by_reason)) combined.by_reason[k] = (combined.by_reason[k] || 0) + v;
   assert(combined.n === 200, `expected 200 scenarios, got ${combined.n}`);
-  const TALLY_RUN_ID = "ga-scorer-tally200-20261201-r03";
+  // Auditor F1 (MUST): the tally id is ALLOCATED from the run registry (project us-scorer-tally200,
+  // ET calendar date, next rNN), never hand-written. The final evidence run points
+  // PROJECT_SCORER_TALLY_REGISTRY_DIR at a persistent registry; scratch runs use this run's temp registry.
+  const TALLY_PROJECT_ID = "us-scorer-tally200";
+  const tallyRegistry = process.env.PROJECT_SCORER_TALLY_REGISTRY_DIR;
+  if (tallyRegistry) _setRunRegistryDir(tallyRegistry);
+  let TALLY_RUN_ID: string;
+  try {
+    TALLY_RUN_ID = buildOfficialRunId(TALLY_PROJECT_ID, "2026-12-01");
+  } finally {
+    _setRunRegistryDir(_testRegistryDir);
+  }
+  assert(TALLY_RUN_ID.startsWith(`${TALLY_PROJECT_ID}-20261201-r`) && RUN_ID_PATTERN.test(TALLY_RUN_ID), TALLY_RUN_ID);
+  console.log(`    [F1] tally run_id allocated from the registry (${tallyRegistry ?? "temp test registry"}): ${TALLY_RUN_ID}`);
+  let rowsNotAllocated = 0;
   for (const row of combined.rows) {
     assert(row.label === "ANALOG" || row.label === "PROJECT", `row ${row.id} missing PROJECT/ANALOG label: ${JSON.stringify(row)}`);
+    // Daniel S17: an intake rejected by validation gets run_id null (no registry entry).
+    if (row.run_id === null) {
+      assert(row.status === "NOT_SCORABLE" && /S17/.test(row.run_id_status), `row ${row.id} null run_id without S17 status`);
+      rowsNotAllocated++;
+      continue;
+    }
     assert(typeof row.run_id === "string" && RUN_ID_PATTERN.test(String(row.run_id)), `row ${row.id} bad run_id: ${row.run_id}`);
     assert(typeof row.trace_id === "string" && String(row.trace_id).length > 10, `row ${row.id} missing trace_id`);
     assert(row.run_id !== row.trace_id, `row ${row.id} must keep hashes out of run_id`);
+    assert(typeof row.project_id === "string" && String(row.run_id).startsWith(`${row.project_id}-20261201-r`), `row ${row.id} run_id ${row.run_id} not under its project_id ${row.project_id}`);
+    assert(!String(row.run_id).startsWith("ga-scorer-tally200") && !String(row.run_id).startsWith("us-scorer-tally200"), `row ${row.id} uses the tally id`);
   }
   const outDir = evidenceDir();
   mkdirSync(outDir, { recursive: true });
@@ -650,7 +674,9 @@ test("200-scenario set: run all and tabulate scorable vs not-scorable by reason"
       ANALOG: combined.rows.filter((x) => x.label === "ANALOG").length,
       PROJECT: combined.rows.filter((x) => x.label === "PROJECT").length,
     },
-    report_id: "us-scorer-tally200-20261201-r01",
+    report_id: TALLY_RUN_ID,
+    rows_rejected_no_run_number_S17: rowsNotAllocated,
+    rows_with_run_number: combined.rows.length - rowsNotAllocated,
     scenario_dir: dir,
     note: "ANALOG, educational only, not live, not an offer. feat/project-scorer-us tally (nationwide data; GA-only checks removed). Regenerated 2026-12-01 (America/New_York), now=2026-12-01. Every saved row has an explicit PROJECT/ANALOG label field copied from the scorer output (tally mapper sets ANALOG unless the scenario marks itself a real project). These 200 rows are synthetic preflight cases: many lack an assessed-value source, valuations, acreage, per-fact provenance, or a sourced job count, so they fail closed. This note is rewritten each run and is not the round-1 leftover.",
     refused_for_missing_sources: combined.rows.filter((x) => (x.reasons || []).includes("FACT_SOURCE_MISSING")).length,
@@ -685,7 +711,8 @@ test("t896u: missing run_kind is NOT_SCORABLE and is never inferred", () => {
   const r = scoreProject(rest, { now: "2026-12-01" });
   assert(r.status === "NOT_SCORABLE", r.status);
   assert(r.reasons.some((x) => x.code === "RUN_KIND_REQUIRED"), JSON.stringify(r.reasons));
-  assert(typeof r.run_id === "string" && r.run_id.length > 10, "run_id required on NOT_SCORABLE too");
+  // Daniel S17: a rejected intake gets no run number; the trace id is still present.
+  assert(r.run_id === null && /S17/.test((r as any).run_id_status) && typeof r.trace_id === "string" && r.trace_id.length > 10, "S17: run_id null with status; trace_id kept");
   assert(r.label === "UNSET", `label should be UNSET when run_kind was omitted, got ${r.label}`);
 });
 
@@ -1174,8 +1201,8 @@ test("t910u: missing or invalid project_id is PROJECT_ID_REQUIRED", () => {
   const missing = scoreProject({ ...rest, project_id: undefined }, { now: "2026-12-01" });
   assert(missing.status === "NOT_SCORABLE", missing.status);
   assert(reasonsOf(missing).some((x) => x.code === "PROJECT_ID_REQUIRED"), JSON.stringify(reasonsOf(missing)));
-  assert(RUN_ID_PATTERN.test(missing.run_id), missing.run_id);
-  assert(missing.run_id.startsWith("unspecified-20261201-r"), missing.run_id);
+  // Daniel S17: a rejected intake gets no run number (was unspecified-YYYYMMDD-rNN before S17).
+  assert(missing.run_id === null && /Daniel S17/.test((missing as any).run_id_status), String(missing.run_id));
   const bad = scoreProject(angierPriced({ project_id: "Angier Ave!" } as any), { now: "2026-12-01" });
   assert(bad.status === "NOT_SCORABLE" && reasonsOf(bad).some((x) => x.code === "PROJECT_ID_REQUIRED"), JSON.stringify(reasonsOf(bad)));
 });
@@ -1349,7 +1376,7 @@ test("R2-6: positive path Cherokee mixed scores 36", () => {
   assert(r.label === "ANALOG", r.label);
 });
 
-test("R2-6: positive path Cherokee commercial scores 60", () => {
+test("R2-6: positive path Cherokee commercial scores 57 (t928u: was 60; COMMERCIAL_COST_NEEDED)", () => {
   const r = scoreProject(
     angierBase({
       project_id: "cherokee-commercial-p4",
@@ -1382,9 +1409,13 @@ test("R2-6: positive path Cherokee commercial scores 60", () => {
     { now: "2026-12-01", includeEngineScore: true }
   );
   assert(r.status === "OK", JSON.stringify(r.status === "NOT_SCORABLE" ? (r as any).reasons : r));
-  assert(r.score === 60, `expected 60, got ${r.score}`);
+  // t928u: was 60 with the $200/sf placeholder; Cherokee has no RLB cost -> COMMERCIAL_COST_NEEDED, no commercial capital.
+  assert(r.score === 57, `expected 57, got ${r.score}`);
   assert(r.label === "ANALOG", r.label);
-  assert((r as any).pending_methods.includes(PENDING_METHOD_IDS.NONRES_CAP_PER_SF_PLACEHOLDER), JSON.stringify((r as any).pending_methods));
+  console.log(`    [t928u] Cherokee commercial score ${r.score} (was 60 with the $200/sf placeholder)`);
+  assert((r as any).pending_methods.includes(PENDING_METHOD_IDS.COMMERCIAL_COST_MAPPING_JUDGMENT), JSON.stringify((r as any).pending_methods));
+  assert((r as any).flags?.includes("COMMERCIAL_COST_NEEDED") && (r as any).commercial_cost_message === "commercial cost needed", JSON.stringify((r as any).flags));
+  assert((r as any).notes.commercial_cost.status === "COMMERCIAL_COST_NEEDED" && (r as any).notes.commercial_cost.cap_usd === null, JSON.stringify((r as any).notes.commercial_cost));
   const uses = (r as any).notes.uses as any[];
   const office = uses.find((u: any) => u.id === "o");
   assert(office && office.qcew_industry === "1024", JSON.stringify(office));
@@ -1751,14 +1782,30 @@ test("MR2 2(c): 24 vacant homes replaced by 52 H homes are netted (no vacant pen
   assert((r as any).pending_methods.includes(PENDING_METHOD_IDS.DEMOLITION_CROSS_TIER_NETTING_PENDING), "cross-tier netting stays pending");
 });
 
-test("MR2 Q1 option 2: zero tract stock in a tier that loses homes fails closed (no made-up value)", () => {
+test("MR3 (e): zero tract stock in a tier that loses homes fails closed with DEMOLITION_TIER_STOCK_MISSING (no made-up value)", () => {
   _resetData();
   const data = loadScorerData();
   const hb = data.housingBands;
   const z = { v: hb.tracts["13121001702"].v.map((_: number, i: number) => (i === 25 ? 1000 : 0)), r: hb.tracts["13121001702"].r.map(() => 0), vacancy_rate: 0.05 };
   _setDataForTests({ housingBands: { ...hb, tracts: { ...hb.tracts, "13121001702": z } } });
   const r = scoreProject(angierPriced(), { now: "2026-12-01" });
-  assert(r.status === "NOT_SCORABLE" && reasonsOf(r).some((x) => x.code === "DEMOLITION_TIER_STOCK_ZERO"), JSON.stringify(reasonsOf(r)));
+  assert(r.status === "NOT_SCORABLE" && reasonsOf(r).some((x) => x.code === "DEMOLITION_TIER_STOCK_MISSING" && /zero/.test(x.detail)), JSON.stringify(reasonsOf(r)));
+  _resetData();
+});
+
+test("MR3 (e): null tract vacant stock (no ACS vacancy rate) with vacant homes lost fails closed with DEMOLITION_TIER_STOCK_MISSING", () => {
+  _resetData();
+  const data = loadScorerData();
+  const hb = data.housingBands;
+  _setDataForTests({ housingBands: { ...hb, tracts: { ...hb.tracts, "13121001702": { ...hb.tracts["13121001702"], vacancy_rate: null } } } });
+  const r = scoreProject(
+    angierPriced({
+      units: { UH: 0, H: 0, PH: 5 },
+      existing_homes: { status: "known", counts_reported: [{ value: 10, source: "synthetic test count", role: "primary" }], bands: [{ count: 10, occupancy: "vacant" }] },
+    } as any),
+    { now: "2026-12-01" }
+  );
+  assert(r.status === "NOT_SCORABLE" && reasonsOf(r).some((x) => x.code === "DEMOLITION_TIER_STOCK_MISSING" && /null/.test(x.detail) && /vacant/.test(x.detail)), JSON.stringify(reasonsOf(r)));
   _resetData();
 });
 
@@ -1804,7 +1851,59 @@ test("SCB (nationwide): a non-GA county uses its own CBP row; with no county row
   assert(st.est !== cbpStateRow("13", "31-33")!.est, "must not use the GA state row for NC");
 });
 
-test("SCB T18: Cherokee 20 acres, claims 20..10,000 stay OK, engine score non-decreasing, 442 vs 443 no cliff, 443 = 2,000 = 76", () => {
+// ---- Daniel S18 (t935u, Auditor F4 option 1): state-level fallback kept, labeled per field, flag only
+function s18Project(j = 300) {
+  const src = { source_type: "company_statement", name: "synthetic test announcement", url: "https://example.invalid/jobs", date: "2026-06-01" };
+  return cherokeeMfg({
+    site_action: "greenfield",
+    acres_reported: [{ value: 20, source: "synthetic", role: "primary" }],
+    parcels: [{ parcel_id: "SYN", acres: 20, tract_geoid: "13057090101", assessed_value: 2_000_000 }],
+    valuation_nonres: 20_000_000,
+    uses: [{ id: "mfg", use_class: "manufacturing", sqft: 200000, claimed_jobs: j, job_count_source: src }],
+  });
+}
+test("S18 (a): county CBP cell present -> 'CBP 2023 county' on every field, no fallback text, no ACS label", () => {
+  const r = scoreProject(s18Project(), { now: "2026-12-01", includeEngineScore: true }) as any;
+  assert(r.status === "OK", JSON.stringify(r.reasons));
+  const b = r.notes.job_size_class_benchmark[0];
+  assert(b.basis === "county" && b.source === "CBP 2023 county" && b.source_level === "county" && b.fallback_note === undefined, JSON.stringify(b));
+  for (const f of ["est", "top_class", "U", "residual", "hidden_max", "emp", "emp_nf"]) assert(b.field_sources[f].source === "CBP 2023 county" && b.field_sources[f].source_level === "county", f);
+  assert(!JSON.stringify(r).includes("state-level fallback, not county data"), "no fallback text");
+  const figs = r.figures.filter((x: any) => x.path.startsWith("notes.job_size_class_benchmark"));
+  assert(figs.length > 0 && !figs.some((x: any) => x.estimate_reason === "ACS estimate"), JSON.stringify(figs));
+});
+test("S18 (b): county CBP cell suppressed -> state row with the exact fallback text and per-field labels; not rejected; score unchanged", () => {
+  const before = scoreProject(s18Project(), { now: "2026-12-01", includeEngineScore: true }) as any;
+  const data = loadScorerData();
+  const key = "13057|31-33";
+  assert(data.cbpCounty[key], "fixture needs Cherokee 31-33 county row");
+  _setDataForTests({ cbpCounty: { ...data.cbpCounty, [key]: { ...data.cbpCounty[key], est: null } as any } });
+  try {
+    const r = scoreProject(s18Project(), { now: "2026-12-01", includeEngineScore: true }) as any;
+    assert(r.status === "OK", `must not reject: ${JSON.stringify(r.reasons)}`);
+    const b = r.notes.job_size_class_benchmark[0];
+    assert(b.basis === "state benchmark" && b.source === "CBP 2023 state" && b.source_level === "state_fallback", JSON.stringify(b));
+    assert(b.fallback_note === "state-level fallback, not county data" && b.flags.includes("STATE_BENCHMARK_USED"), JSON.stringify(b));
+    for (const f of ["est", "top_class", "U", "residual", "hidden_max", "emp", "emp_nf"]) {
+      const fs = b.field_sources[f];
+      assert(fs.source === "CBP 2023 state" && fs.source_level === "state_fallback" && fs.note === "state-level fallback, not county data", `${f}: ${JSON.stringify(fs)}`);
+    }
+    assert(b.est === cbpStateRow("13", "31-33")!.est, "state row values");
+    const emp = r.figures.find((x: any) => x.path === "notes.job_size_class_benchmark.mfg.emp");
+    assert(emp && emp.estimate_reason === "CBP 2023 state (state-level fallback, not county data)" && emp.county === "13", JSON.stringify(emp));
+    assert(r.score === before.score && r.score_engine === before.score_engine, `score changed: ${before.score}/${before.score_engine} -> ${r.score}/${r.score_engine}`);
+  } finally {
+    _resetData();
+  }
+});
+test("S18 (c): county and state cells both missing -> existing fail-closed flag SIZE_CLASS_NO_BENCHMARK with its reason", () => {
+  const r = evaluateSizeClass("13057", { id: "u", use_class: "manufacturing", claimed_jobs: 100 }, { county: () => null, state: () => null });
+  assert(r.basis === "none" && JSON.stringify(r.flags) === JSON.stringify(["SIZE_CLASS_NO_BENCHMARK"]) && r.source === null && r.source_level === null, JSON.stringify(r));
+  assert(/no usable CBP 2023 county row \(13057\) or state row \(13\) for NAICS 31-33/.test(r.reason ?? ""), r.reason ?? "");
+  assert(r.fallback_note === undefined, "no fallback text without a state row");
+});
+
+test("SCB T18: Cherokee 20 acres, claims 20..10,000 stay OK, engine score non-decreasing, 442 vs 443 no cliff, 443 = 2,000 = 71 (t928u: was 76)", () => {
   const src = { source_type: "company_statement", name: "synthetic test announcement", url: "https://example.invalid/jobs", date: "2026-06-01" };
   const scores: number[] = [];
   const byJ: Record<number, number> = {};
@@ -1825,7 +1924,91 @@ test("SCB T18: Cherokee 20 acres, claims 20..10,000 stay OK, engine score non-de
   }
   for (let k = 1; k < scores.length; k++) assert(scores[k] >= scores[k - 1], `non-decreasing: ${scores.join(",")}`);
   assert(byJ[442] === byJ[443], `no cliff: 442 ${byJ[442]} vs 443 ${byJ[443]}`);
-  assert(byJ[443] === 76 && byJ[2000] === 76, `443 ${byJ[443]}, 2000 ${byJ[2000]}`);
+  // t928u: was 76 with the $200/sf placeholder; Cherokee manufacturing has no sourced cost -> no commercial capital.
+  assert(byJ[443] === 71 && byJ[2000] === 71, `443 ${byJ[443]}, 2000 ${byJ[2000]}`);
+});
+
+test("MFI re-cite: Fulton/Cherokee $117,800 cite HUD Section8-FY26.xlsx (sheet, row, column K, sha256) in data and manifest", () => {
+  const man = loadScorerData().manifest.sources as any;
+  assert(man.HUD_MFI.url === "https://www.huduser.gov/portal/datasets/il/il26/Section8-FY26.xlsx" && man.HUD_MFI.source_file_sha256 === "bbadf0a080112fc1492c7752692c041c6a4299aad0173873b732c3f892d9aee0", JSON.stringify(man.HUD_MFI));
+  assert(/row 610/.test(man.HUD_MFI.source) && /row 578/.test(man.HUD_MFI.source) && /median2026/.test(man.HUD_MFI.source) && /Invest Atlanta/.test(man.HUD_MFI.prior_citation), man.HUD_MFI.source);
+  const hud = JSON.parse(readFileSync(join(scorerDataDir(), "ga_hud_mfi.json"), "utf8"));
+  const area = hud.areas[0];
+  assert(area.mfi === 117800 && /column K 'median2026'/.test(area.source) && area.source_url.endsWith("Section8-FY26.xlsx"), area.source);
+  assert(/K578\) = 117800/.test(area.county_fips["13057"].basis) && /610/.test(area.county_fips["13121"].basis), JSON.stringify(area.county_fips));
+});
+
+test("Auditor F8: the 503 detail names the configured registry path, not the default", () => {
+  const dir = mkdtempSync(join(tmpdir(), "f8-reg-"));
+  _setRunRegistryDir(dir);
+  try {
+    withEnv({ NODE_ENV: "production", PROJECT_SCORER_RUN_REGISTRY: undefined, PROJECT_SCORER_RUN_REGISTRY_ALLOW_EPHEMERAL: undefined }, () => {
+      let msg = "";
+      try { assertRunRegistryDurable(); } catch (e) { msg = (e as Error).message; }
+      assert(msg.includes(dir) && !msg.includes("server/services/projectScorer/var/run_registry"), msg);
+    });
+  } finally {
+    _setRunRegistryDir(_testRegistryDir);
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("Auditor F9: inherited upstream checksums are marked not shipped; F7: build copies scorer data once", () => {
+  const raw = JSON.parse(readFileSync(join(scorerDataDir(), "sources_manifest.json"), "utf8"));
+  for (const f of ["ga_tract_indicators.csv", "co2025a.txt", "b16.html", "pinned_reference.json"]) {
+    assert(!(f in raw.input_checksums) && raw.input_checksums_upstream_not_shipped.files[f]?.length === 64 && !existsSync(join(scorerDataDir(), f)), f);
+  }
+  const build = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../script/build.ts"), "utf8");
+  assert((build.match(/await cp\(dataSrc/g) ?? []).length === 1 && !build.includes('"dist/server/services/projectScorer/data"'), "single data copy");
+});
+
+test("Auditor F1: no hardcoded tally run_id literal remains in the test runner", () => {
+  const src = readFileSync(fileURLToPath(import.meta.url), "utf8");
+  const re = new RegExp("tally" + "200-\\d{8}-r\\d{2}");
+  assert(!re.test(src), `hardcoded tally run_id found: ${src.match(re)?.[0]}`);
+});
+
+// ---- Daniel t928u: sourced commercial construction cost by area; fail closed elsewhere
+test("t928u: a sourced area (Mecklenburg 37119, Charlotte) resolves with its RLB citation", () => {
+  const b = commercialCostBlock([{ id: "s", use_class: "storefront", sqft: 10000 }, { id: "o", use_class: "office", sqft: 5000 }], "37119");
+  assert(b.status === "sourced" && b.flag === null, `${b.status} ${b.detail}`);
+  // 1.25 x (10,000 x $290 retail strip high + 5,000 x $370 office secondary high) = $5,937,500
+  assert(b.cap_usd!.toDec(2) === "5937500.00", b.cap_usd!.toDec(2));
+  const u = b.uses[0] as any;
+  assert(u.usd_per_sf === 290 && u.category === "retail_strip" && u.area === "Charlotte", JSON.stringify(u));
+  assert(u.citation.publisher.includes("Rider Levett Bucknall") && u.citation.url.endsWith("/2026/09/Q3-2026-QCR.pdf"), JSON.stringify(u.citation));
+  assert(u.citation.vintage.startsWith("Q3 2026") && u.citation.accessed.startsWith("2026-12-01") && u.citation.sha256.length === 64, JSON.stringify(u.citation));
+  const ny = commercialCostFor("36047", "office_secondary");
+  assert(ny?.high_usd_per_sf === 625 && ny.area === "New York", JSON.stringify(ny));
+});
+
+test("t928u: unsourced area, neighboring county or uncategorized use -> COMMERCIAL_COST_NEEDED", () => {
+  for (const [fips, cls] of [["13121", "storefront"], ["13057", "storefront"], ["37025", "storefront"], ["37119", "manufacturing"], ["37119", "warehouse"], ["37119", "clinic"]]) {
+    const b = commercialCostBlock([{ id: "u", use_class: cls, sqft: 8000 }], fips);
+    assert(b.status === "COMMERCIAL_COST_NEEDED" && b.flag === "COMMERCIAL_COST_NEEDED" && b.message === "commercial cost needed", `${fips} ${cls}: ${JSON.stringify(b)}`);
+    assert(b.cap_usd === null, `${fips} ${cls}: cap must be null`);
+  }
+  // One unsourced use voids the whole commercial capital component (no partial default).
+  const mixed = commercialCostBlock([{ id: "s", use_class: "storefront", sqft: 1000 }, { id: "m", use_class: "manufacturing", sqft: 1000 }], "37119");
+  assert(mixed.status === "COMMERCIAL_COST_NEEDED" && mixed.cap_usd === null, JSON.stringify(mixed));
+});
+
+test("t928u: no default path; the old constant is gone and only 22 counties carry a cost", () => {
+  const ident = "NONRES_CAP" + "_PER_SF";
+  for (const f of ["params.ts", "score.ts", "loadData.ts", "mortgage.ts", "claims.ts", "routes.ts", "buildRecord.ts", "types.ts"]) {
+    const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), f), "utf8");
+    assert(!src.includes(ident), `${f} still references ${ident}`);
+  }
+  const counties = new Set(Object.values(loadScorerData().commercialCost).map((r) => r.county_fips));
+  assert(counties.size === 22, `expected 22 sourced counties, got ${counties.size}`);
+  for (const r of Object.values(loadScorerData().commercialCost)) assert(r.url && r.publisher && r.vintage && r.accessed && r.source_sha256.length === 64, JSON.stringify(r));
+  let nulls = 0;
+  for (const fips of Object.keys(loadScorerData().usCounties)) {
+    if (counties.has(fips)) continue;
+    for (const c of ["retail_strip", "office_secondary", "office_prime", "retail_shopping_center"]) assert(commercialCostFor(fips, c) === null, `${fips} ${c}`);
+    nulls++;
+  }
+  assert(nulls > 3000, `checked ${nulls} unsourced counties`);
 });
 
 // ---- R3-2 own-county implausible floor, nationwide (parent steering 9:03 AM): non-GA uses its own B25064/B25077
@@ -1934,14 +2117,14 @@ test("Routes: PROJECT_SCORER_ENABLED=1 in production with the file store answers
     let mode = "";
     let threw = false;
     try {
-      mode = registerProjectScorerRoutes(app);
+      mode = registerProjectScorerRoutes(app, { requireAuth: ((req: any, _res: any, next: any) => next()) as any });
     } catch {
       threw = true;
     }
     assert(!threw && mode === "unavailable", `threw=${threw} mode=${mode}`);
     let code = 0;
     let body: any = null;
-    handlers["/api/project-score"]({ body: {} }, { status(c: number) { code = c; return this; }, json(b: any) { body = b; return this; } });
+    handlers["/api/project-score"]({ body: {}, session: { userId: "u" } }, { status(c: number) { code = c; return this; }, json(b: any) { body = b; return this; } });
     assert(code === 503 && body.reasons[0].code === "RUN_REGISTRY_NOT_DURABLE", `${code} ${JSON.stringify(body)}`);
   } finally {
     for (const [k, v] of [["PROJECT_SCORER_ENABLED", keep.e], ["NODE_ENV", keep.n], ["PROJECT_SCORER_RUN_REGISTRY_ALLOW_EPHEMERAL", keep.a], ["PROJECT_SCORER_RUN_REGISTRY", keep.b]] as const) {
@@ -2037,22 +2220,53 @@ atest("PMMS auto-update: bad data is rejected (schema, implausible rate, not new
     const now = new Date("2026-12-04T15:00:00Z");
     const seed = JSON.stringify(pmmsPin());
     const cases: Array<[string, string]> = [
-      ["<html>maintenance</html>\n<p>x</p>", "PMMS_SCHEMA_MISMATCH"],
-      [`week,rate\n12/3/2026,6.98`, "PMMS_SCHEMA_MISMATCH"],
-      [`${PMMS_HDR}\n12/3/2026,0.0698,,,,,,,`, "PMMS_RATE_IMPLAUSIBLE"],
-      [`${PMMS_HDR}\n12/3/2026,45.1,,,,,,,`, "PMMS_RATE_IMPLAUSIBLE"],
-      [`${PMMS_HDR}\n12/3/2026,n/a,,,,,,,`, "PMMS_RATE_INVALID"],
-      [`${PMMS_HDR}\n13/45/2026,6.9,,,,,,,`, "PMMS_SCHEMA_MISMATCH"],
-      [`${PMMS_HDR}\n1/7/2027,6.9,,,,,,,`, "PMMS_DATE_IN_FUTURE"],
+      ["<html>maintenance</html>\n<p>x</p>\n", "PMMS_SCHEMA_MISMATCH"],
+      [`week,rate\n12/3/2026,6.98\n`, "PMMS_SCHEMA_MISMATCH"],
+      [`${PMMS_HDR}\n12/3/2026,0.0698,,,,,,,\n`, "PMMS_RATE_IMPLAUSIBLE"],
+      [`${PMMS_HDR}\n12/3/2026,45.1,,,,,,,\n`, "PMMS_RATE_IMPLAUSIBLE"],
+      [`${PMMS_HDR}\n12/3/2026,n/a,,,,,,,\n`, "PMMS_RATE_INVALID"],
+      [`${PMMS_HDR}\n13/45/2026,6.9,,,,,,,\n`, "PMMS_SCHEMA_MISMATCH"],
+      [`${PMMS_HDR}\n1/7/2027,6.9,,,,,,,\n`, "PMMS_DATE_IN_FUTURE"],
     ];
     for (const [body, code] of cases) {
       const r = await refreshPmms(mockFetch(body), now);
       assert(r.status === "failed" && r.reason.startsWith(code), `${code}: ${JSON.stringify(r)}`);
     }
-    const older = await refreshPmms(mockFetch(`${PMMS_HDR}\n11/20/2026,6.5,,,,,,,\n11/25/2026,7.21,,,,,,,`), now);
+    const older = await refreshPmms(mockFetch(`${PMMS_HDR}\n11/20/2026,6.5,,,,,,,\n11/25/2026,7.21,,,,,,,\n`), now);
     assert(older.status === "unchanged" && older.reason.startsWith("PMMS_NOT_NEWER"), JSON.stringify(older));
     assert(JSON.stringify(pmmsPin()) === seed, "value in use must be unchanged");
-    assert(parsePmmsCsv(`${PMMS_HDR}\n"11/25/2026","7.21"`, now).ok, "quoted cells parse");
+    assert(parsePmmsCsv(`${PMMS_HDR}\n"11/25/2026","7.21","","6.54","","","",""\n`, now).ok, "quoted cells parse");
+  }));
+
+// Auditor F2: the live file's format (quoted, 8 cells, CRLF), copied from PMMS_history.csv fetched 2026-12-01 ~9:58 AM ET.
+const PMMS_QUOTED_FIXTURE =
+  'date,pmms30,pmms30p,pmms15,pmms15p,pmms51,pmms51p,pmms51m,pmms51spread\r\n4/2/1971,7.33, ,,,,,,\r\n"11/12/2026","7.11","","6.45","","","",""\r\n"11/19/2026","7.28","","6.66","","","",""\r\n"11/25/2026","7.21","","6.54","","","",""\r\n';
+atest("Auditor F2: truncated or incomplete newest PMMS row is rejected; the quoted live format is accepted", () =>
+  withPmmsSandbox(async () => {
+    const now = new Date("2026-12-04T15:00:00Z");
+    const seed = JSON.stringify(pmmsPin());
+    const q = parsePmmsCsv(PMMS_QUOTED_FIXTURE, now);
+    assert(q.ok && q.rate_date === "2026-11-25" && q.rate_pct === 7.21 && q.prev_rate_pct === 7.28 && q.review_flags.length === 0, JSON.stringify(q));
+    const cut = await refreshPmms(mockFetch(`${PMMS_HDR}\n11/25/2026,7.21,,6.54,,,,,\n12/3/2026,6.9`), now);
+    assert(cut.status === "failed" && cut.reason.startsWith("PMMS_TRUNCATED"), JSON.stringify(cut));
+    const two = await refreshPmms(mockFetch(`${PMMS_HDR}\n11/25/2026,7.21,,6.54,,,,,\n12/3/2026,6.9\n`), now);
+    assert(two.status === "failed" && two.reason.startsWith("PMMS_ROW_INCOMPLETE"), JSON.stringify(two));
+    const qcut = await refreshPmms(mockFetch(PMMS_QUOTED_FIXTURE + '"12/3/2026","6.9"'), now);
+    assert(qcut.status === "failed" && qcut.reason.startsWith("PMMS_TRUNCATED"), JSON.stringify(qcut));
+    assert(JSON.stringify(pmmsPin()) === seed, "last good value kept");
+    const ok = await refreshPmms(mockFetch(PMMS_QUOTED_FIXTURE + '"12/3/2026","6.98","","6.2","","","",""\r\n'), now);
+    assert(ok.status === "updated" && pmmsPin().rate === 0.0698, JSON.stringify(ok));
+  }));
+
+atest("Auditor F6: week-over-week change > 0.5 pp sets PMMS_RATE_JUMP_REVIEW (flag only; value used)", () =>
+  withPmmsSandbox(async () => {
+    const now = new Date("2026-12-04T15:00:00Z");
+    const small = parsePmmsCsv(`${PMMS_HDR}\n11/25/2026,7.21,,,,,,,\n12/3/2026,6.71,,,,,,,\n`, now);
+    assert(small.ok && small.review_flags.length === 0, "0.50 pp is not above the threshold");
+    const r = await refreshPmms(mockFetch(`${PMMS_HDR}\n11/25/2026,7.21,,,,,,,\n12/3/2026,6.70,,,,,,,\n`), now);
+    assert(r.status === "updated" && pmmsPin().rate === 0.067 && pmmsPin().review_flags?.[0] === "PMMS_RATE_JUMP_REVIEW", JSON.stringify(pmmsPin()));
+    const sc = scoreProject(angierPriced(), { now: "2026-12-04" });
+    assert(sc.status === "OK" && (sc.data_outdated ?? []).some((x) => x.includes("PMMS_RATE_JUMP_REVIEW")), JSON.stringify(sc.data_outdated));
   }));
 
 atest("PMMS auto-update: past expiry the scorer keeps scoring and flags PMMS_DATA_OUTDATED with the as-of date", () =>
@@ -2079,6 +2293,156 @@ atest("PMMS auto-update: default (PROJECT_SCORER_ENABLED unset) does nothing and
     if (keep === undefined) delete process.env.PROJECT_SCORER_ENABLED;
     else process.env.PROJECT_SCORER_ENABLED = keep;
   }
+});
+
+
+test("PMI citations (Daniel t924u) are in the output: label, pmi_citations, pending_method_details; property tax recorded as Daniel t923u", () => {
+  const r = scoreProject(angierPriced(), { now: "2026-12-01" }) as any;
+  assert(r.status === "OK", JSON.stringify(r.reasons));
+  const sc = r.notes.sale_classification;
+  assert(sc.pmi_label === "estimate (Daniel t921u/t924u); backed by the cited sources", sc.pmi_label);
+  assert(!/pending public source/.test(JSON.stringify(r)), "old label text must be gone");
+  const ids = (sc.pmi_citations as any[]).map((c) => c.id);
+  assert(ids.includes("ARCH_MI_MCUS-B0283B") && ids.includes("FREDDIE_MAC_BREAKING_DOWN_PMI"), JSON.stringify(ids));
+  const arch = (sc.pmi_citations as any[]).find((c) => c.id === "ARCH_MI_MCUS-B0283B");
+  assert(arch.effective === "2026-02-09" && arch.retrieved === "2026-12-01" && arch.sha256.startsWith("6798f938") && /0\.46%.*720-739.*0\.55%.*700-719/.test(arch.figure) && arch.url.startsWith("https://mortgage.archgroup.com/"), JSON.stringify(arch));
+  const fm = (sc.pmi_citations as any[]).find((c) => c.id === "FREDDIE_MAC_BREAKING_DOWN_PMI");
+  assert(fm.url === "https://myhome.freddiemac.com/buying/breaking-down-pmi" && /\$30-\$70.*\$100,000/.test(fm.figure), JSON.stringify(fm));
+  assert(r.pending_methods.includes("PMI_RATE_ESTIMATE"), "PMI stays pending");
+  const det = r.pending_method_details?.PMI_RATE_ESTIMATE ?? "";
+  assert(det.includes("MCUS-B0283B") && det.includes("breaking-down-pmi") && det.startsWith("estimate (Daniel t921u/t924u); backed by the cited sources"), det);
+  assert(/Daniel t923u, 2026-12-01/.test(sc.property_tax_method) && sc.property_tax_rate === "0.008790", `${sc.property_tax_method} ${sc.property_tax_rate}`);
+  assert(!r.pending_methods.some((x: string) => /TAX/.test(x)), JSON.stringify(r.pending_methods));
+  const man = loadScorerData().manifest.sources as any;
+  assert(man.PMI?.citations?.length === 2 && /t923u/.test(man.ACS_TAX.decision) && /t923u/.test(man.ACS_TAX_US.decision), "manifest citations/decision");
+  assert(sc.uh_ceiling_usd === "194877.01" && sc.h_ceiling_usd === "467704.82", "ceilings unchanged");
+});
+
+
+// ---- Daniel S17 (t934u, Auditor F3 option 1): sign-in required; run numbers only after validation passes
+/** Same contract as server/replit_integrations/auth isAuthenticated (session.userId or 401). */
+const mockIsAuthenticated = (req: any, res: any, next: () => void) => (req.session?.userId ? next() : res.status(401).json({ error: "Unauthorized" }));
+function callRoute(handler: any, req0: any): Promise<{ code: number; body: any }> {
+  const req = { ...req0, body: withTestMeta(req0.body) };
+  return new Promise((resolve, reject) => {
+    const res: any = { code: 0, status(c: number) { this.code = c; return this; }, json(b: any) { resolve({ code: this.code, body: b }); return this; } };
+    handler(req, res, (err: unknown) => reject(err ?? new Error("next() called")));
+  });
+}
+function fileRegistryTotal(dir: string): number {
+  const f = join(dir, "registry.json");
+  if (!existsSync(f)) return 0;
+  return Object.values(JSON.parse(readFileSync(f, "utf8")) as Record<string, number>).reduce((a, b) => a + b, 0);
+}
+function withRouteEnv(env: Record<string, string | undefined>, fn: () => Promise<void>): Promise<void> {
+  const prev: Record<string, string | undefined> = {};
+  for (const [k, v] of Object.entries(env)) { prev[k] = process.env[k]; if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+  return fn().finally(() => { for (const [k, v] of Object.entries(prev)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } });
+}
+
+atest("S17 (file store, mocked auth): unauthenticated -> 401, invalid intake -> 400, both with no registry change; a valid intake adds exactly 1", () =>
+  withRouteEnv({ PROJECT_SCORER_ENABLED: "1", PROJECT_SCORER_PMMS_AUTO_UPDATE: "0", NODE_ENV: "test", PROJECT_SCORER_RUN_REGISTRY: undefined }, async () => {
+    const dir = mkdtempSync(join(tmpdir(), "s17-reg-"));
+    _setRunRegistryDir(dir);
+    try {
+      const handlers: Record<string, any> = {};
+      const mode = registerProjectScorerRoutes({ post: (p: string, h: any) => (handlers[p] = h) } as any, { requireAuth: mockIsAuthenticated as any });
+      assert(mode === "mounted", mode);
+      const h = handlers["/api/project-score"];
+      const anon = await callRoute(h, { body: angierPriced({ project_id: "s17-anon" } as any) });
+      assert(anon.code === 401 && fileRegistryTotal(dir) === 0, `anon ${anon.code}, registry ${fileRegistryTotal(dir)}`);
+      const signedIn = { session: { userId: "test-user" } };
+      for (const bad of [{}, { ...angierPriced(), project_id: undefined }, angierPriced({ project_id: "s17-bad", as_of: "2027-01-01" } as any), { ...angierPriced({ project_id: "s17-bad-kind" } as any), run_kind: "LIVE" }]) {
+        const r = await callRoute(h, { ...signedIn, body: bad });
+        assert(r.code === 400 && r.body.run_id === null && /S17/.test(r.body.run_id_status), `${r.code} ${JSON.stringify(r.body.reasons)}`);
+        assert(fileRegistryTotal(dir) === 0, `registry touched by a rejected intake: ${fileRegistryTotal(dir)}`);
+      }
+      const ok = await callRoute(h, { ...signedIn, body: angierPriced({ project_id: "s17-ok" } as any) });
+      assert(ok.code === 200 && /^s17-ok-\d{8}-r01$/.test(ok.body.run_id), `${ok.code} ${ok.body.run_id}`);
+      assert(fileRegistryTotal(dir) === 1, `expected exactly 1, got ${fileRegistryTotal(dir)}`);
+    } finally {
+      _setRunRegistryDir(_testRegistryDir);
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }));
+
+atest("S17: without the sign-in middleware the route fails closed (503 SCORER_AUTH_NOT_CONFIGURED); server/routes.ts passes the existing isAuthenticated", () =>
+  withRouteEnv({ PROJECT_SCORER_ENABLED: "1", PROJECT_SCORER_PMMS_AUTO_UPDATE: "0", NODE_ENV: "test", PROJECT_SCORER_RUN_REGISTRY: undefined }, async () => {
+    const handlers: Record<string, any> = {};
+    registerProjectScorerRoutes({ post: (p: string, h: any) => (handlers[p] = h) } as any);
+    const r = await callRoute(handlers["/api/project-score"], { session: { userId: "u" }, body: angierPriced() });
+    assert(r.code === 503 && r.body.reasons[0].code === "SCORER_AUTH_NOT_CONFIGURED", `${r.code} ${JSON.stringify(r.body)}`);
+    const appRoutes = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../routes.ts"), "utf8");
+    assert(/registerProjectScorerRoutes\(app, \{ requireAuth: isAuthenticated \}\)/.test(appRoutes), "server/routes.ts must pass isAuthenticated");
+    assert(/import \{[^}]*isAuthenticated[^}]*\} from "\.\/replit_integrations\/auth"/.test(appRoutes), "existing auth import");
+  }));
+
+/** In-process fake of the run_registry SQL contract (no DB). Counts INSERTs. */
+function fakePg(opts: { reachable: boolean; table: boolean }) {
+  const rows: Array<{ p: string; d: string; s: number }> = [];
+  const db = {
+    inserts: 0,
+    async query(text: string, params?: unknown[]) {
+      if (!opts.reachable) throw Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" });
+      if (text.includes("to_regclass")) return { rows: [{ ok: opts.table }] };
+      if (text.startsWith("INSERT INTO run_registry")) {
+        if (!opts.table) throw Object.assign(new Error("relation does not exist"), { code: "42P01" });
+        db.inserts++;
+        const [p, d] = params as string[];
+        const s = rows.filter((r) => r.p === p && r.d === d).reduce((m, r) => Math.max(m, r.s), 0) + 1;
+        rows.push({ p, d, s });
+        return { rows: [{ seq: s }] };
+      }
+      throw new Error(`unexpected SQL ${text}`);
+    },
+  };
+  return db;
+}
+
+atest("S17 / F3 second half (postgres mode): unreachable DB or missing table -> 503, no throw; rejected intake never INSERTs; valid intake INSERTs exactly once", () =>
+  withRouteEnv({ PROJECT_SCORER_ENABLED: "1", PROJECT_SCORER_PMMS_AUTO_UPDATE: "0", NODE_ENV: "production", PROJECT_SCORER_RUN_REGISTRY: "postgres", DATABASE_URL: "postgresql://not-used.invalid/none" }, async () => {
+    const signedIn = { session: { userId: "test-user" } };
+    for (const cfg of [{ reachable: false, table: false }, { reachable: true, table: false }]) {
+      const db = fakePg(cfg);
+      const handlers: Record<string, any> = {};
+      const mode = registerProjectScorerRoutes({ post: (p: string, h: any) => (handlers[p] = h) } as any, { requireAuth: mockIsAuthenticated as any, _pgDbForTests: db });
+      assert(mode === "mounted", mode);
+      const r = await callRoute(handlers["/api/project-score"], { ...signedIn, body: angierPriced({ project_id: "s17-pg" } as any) });
+      assert(r.code === 503 && r.body.reasons[0].code === "RUN_REGISTRY_NOT_DURABLE" && db.inserts === 0, `${JSON.stringify(cfg)}: ${r.code} ${JSON.stringify(r.body.reasons)}`);
+    }
+    const db = fakePg({ reachable: true, table: true });
+    const handlers: Record<string, any> = {};
+    registerProjectScorerRoutes({ post: (p: string, h: any) => (handlers[p] = h) } as any, { requireAuth: mockIsAuthenticated as any, _pgDbForTests: db });
+    const h = handlers["/api/project-score"];
+    const anon = await callRoute(h, { body: angierPriced({ project_id: "s17-pg" } as any) });
+    assert(anon.code === 401 && db.inserts === 0, `anon ${anon.code} inserts ${db.inserts}`);
+    const bad = await callRoute(h, { ...signedIn, body: { ...angierPriced(), project_id: undefined } });
+    assert(bad.code === 400 && bad.body.run_id === null && db.inserts === 0, `bad ${bad.code} inserts ${db.inserts}`);
+    const ok = await callRoute(h, { ...signedIn, body: angierPriced({ project_id: "s17-pg" } as any) });
+    assert(ok.code === 200 && /^s17-pg-\d{8}-r01$/.test(ok.body.run_id) && (db.inserts as number) === 1, `ok ${ok.code} ${ok.body.run_id} inserts ${db.inserts}`);
+  }));
+
+// ---- Postgres registry wiring without a DB (t925u). DB tests: pgRegistryTest.ts against a local throwaway Postgres.
+test("Postgres mode: scoring without a preallocated seq fails closed (RUN_ID_COLLISION), never falls back to the file store", () => {
+  withEnv({ PROJECT_SCORER_RUN_REGISTRY: "postgres" }, () => {
+    const r = scoreProject(angierPriced(), { now: "2026-12-01" });
+    assert(r.status === "NOT_SCORABLE" && r.reasons.some((x) => x.code === "RUN_ID_COLLISION"), JSON.stringify((r as any).reasons));
+  });
+});
+test("Postgres mode: a preallocated seq is used as is; a mismatched one fails closed", () => {
+  withEnv({ PROJECT_SCORER_RUN_REGISTRY: "postgres" }, () => {
+    const ok = scoreProject(angierPriced(), { now: "2026-12-01", preallocatedRun: { project_id: "angier-ave", yyyymmdd: "20261201", seq: 7 } });
+    assert(ok.run_id === "angier-ave-20261201-r07", String(ok.run_id));
+    const bad = scoreProject(angierPriced(), { now: "2026-12-01", preallocatedRun: { project_id: "other", yyyymmdd: "20261201", seq: 7 } });
+    assert(bad.status === "NOT_SCORABLE" && bad.reasons.some((x) => x.code === "RUN_ID_COLLISION"), JSON.stringify((bad as any).reasons));
+  });
+});
+test("Postgres mode in production without DATABASE_URL is RUN_REGISTRY_NOT_DURABLE", () => {
+  withEnv({ PROJECT_SCORER_RUN_REGISTRY: "postgres", NODE_ENV: "production", DATABASE_URL: undefined }, () => {
+    let code = "";
+    try { assertRunRegistryDurable(); } catch (e) { code = (e as any).code; }
+    assert(code === "RUN_REGISTRY_NOT_DURABLE", code);
+  });
 });
 
 async function main() {

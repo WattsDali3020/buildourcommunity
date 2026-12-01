@@ -178,8 +178,8 @@ export function netTierDemolition(opts: {
     const st = S[t];
     if (st == null || !(st > 0)) {
       reasons.push({
-        code: "DEMOLITION_TIER_STOCK_ZERO",
-        detail: `Tract ${opts.tractGeoid} has no ACS ${t === "vacant" ? "vacant (B25002 x B25001)" : t + " (B25063/B25075)"} stock, so ${L[t]} lost ${t} home(s) cannot be scaled. No value was made up and no other tract was used.`,
+        code: "DEMOLITION_TIER_STOCK_MISSING",
+        detail: `Tract ${opts.tractGeoid} has ${st == null ? "no (null)" : "zero"} ACS ${t === "vacant" ? "vacant (B25002 x B25001)" : t + " (B25063/B25075)"} stock, so ${L[t]} lost ${t} home(s) cannot be scaled. No value was made up and no other tract was used.`,
       });
       continue;
     }
