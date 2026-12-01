@@ -42,11 +42,15 @@ export const TIER_H_MAX = 120;
 export const RENT_SHARE_OF_INCOME = new Frac("0.30");
 export const RENT_MAX = 100000;
 /**
- * JUDGMENT. A monthly rent or a sale price at or below $1 is treated as a typo,
- * not as UH. $0 / missing rent stays RENT_NEEDED (B1).
+ * JUDGMENT share for the implausible-value floor (Auditor follow-up to R2-7).
+ * A rent below 10% of the county's own HUD FMR for that bedroom count, or of
+ * the official ACS median gross rent (B25064) if FMR is missing, is treated as
+ * a typo, not UH. A sale price below 10% of the official own-county ACS median
+ * home value (B25077) is treated the same. If neither source exists, fail
+ * closed. Flagged in pending_methods as IMPLAUSIBLE_VALUE_FLOOR_JUDGMENT.
+ * $0 / missing rent stays RENT_NEEDED (B1).
  */
-export const RENT_IMPLAUSIBLE_MAX = 1;
-export const SALE_PRICE_IMPLAUSIBLE_MAX = 1;
+export const IMPLAUSIBLE_VALUE_FLOOR_SHARE = 0.10;
 export const TRAP_UH_SHARE = new Frac("0.30");
 export const TRAP_JOBS_PER_UH = new Frac("1.0");
 export const TRAP_CAP = 69;
@@ -188,6 +192,15 @@ export const DEMOLITION_METHOD = {
   policy: "BOC policy (not Forrester)",
   decision: "DANIEL_DECISIONS_2026-12-01.md row D, t888u option 2",
   vacant_vacancy_anchor: new Frac("0.10"), // JUDGMENT
+  /**
+   * Daniel, Dec 1 2026 8:37 AM ET (Forrester MR2 Q1, option 2): scale the penalty by homes lost
+   * divided by the tract's own ACS housing stock in that tier. Zero stock in a tier that loses
+   * homes fails closed (DEMOLITION_TIER_STOCK_ZERO); no value is made up.
+   */
+  scale_rule: "MR2 Q1 option 2 (Daniel, 2026-12-01 8:37 AM ET): L_frac = min(1, sum_t w_t * min(1, L_t / S_t)), S_t = tract ACS stock in tier t",
+  band_rule: "uniform interpolation inside each ACS interval; open-ended top interval never counted below a ceiling (Modeler MR2 2(d))",
+  vacant_netting: "vacant units lost are netted against new units left over after same-tier netting (Modeler MR2 2(c)); JUDGMENT that any new home offsets a vacant one",
+  cross_tier_netting: "PENDING: new UH units do not offset lost H units (Modeler MR2 2(b) is a separate item, not part of option 2)",
 } as const;
 
 /** Occupied units at or below this AMI cap are the "affordable" existing-homes class for labels. */
@@ -203,8 +216,9 @@ export const GA_STATE_FIPS = "13";
 /**
  * Decision A / t892u option 2 (Daniel, Dec 1, 2026, 7:39 AM ET).
  * Approved mortgage terms (no longer [NEW-METHOD] except the insurance line):
- *   - Rate: pinned Freddie Mac PMMS 30-year file, expires 2026-12-05, manual refresh script
- *     (scripts/refresh_pmms.ts). No live fetch on the request path. Not an auto-update.
+ *   - Rate: Freddie Mac PMMS 30-year. Seed data/pmms_rate.json (7.21% as of 2026-11-25, expires
+ *     2026-12-05); auto-updated server-side at startup and weekly from Freddie Mac's PMMS_history.csv
+ *     when PROJECT_SCORER_ENABLED=1 (pmmsLive.ts, Daniel t922u). Never fetched on the request path.
  *   - 10% down, 30-year term
  *   - 30% of income on housing (HUD convention; v0.4 RENT_SHARE_OF_INCOME)
  *   - County effective property tax from ACS B25103/B25077 (cited). No 1.5% default.
@@ -222,9 +236,16 @@ export const MORTGAGE_TERM_YEARS = 30;
 export const HOMEOWNERS_INSURANCE_RATE_JUDGMENT = new Frac("0.004");
 export const HOMEOWNERS_INSURANCE_NOTE =
   "JUDGMENT. Annual homeowners insurance of 0.40% of sale price. No public county-level source was cited. This is homeowners insurance, not PMI.";
-/** PMI is not applied. 10% down would often carry PMI; left out pending Daniel. */
-export const PMI_EXCLUDED_NOTE =
-  "PMI excluded at 10% down, pending Daniel";
+/**
+ * PMI at 10% down (Daniel t921u, 2026-12-01 9:18 AM ET): 0.5% of the LOAN amount per year,
+ * monthly PMI = 0.005 x loan / 12, loan = 90% of the sale price. Estimate, pending public source.
+ * Public reference found (does NOT remove the estimate label; see PMI_RATE_NOTE): Arch MI
+ * Borrower-Paid Monthly rate card MCUS-B0283B, effective 2026-02-09, 85.01%-90.00% LTV, 25% standard
+ * coverage, fixed >20-year: 0.46% (FICO 720-739) and 0.55% (FICO 700-719) per year.
+ */
+export const PMI_RATE_ESTIMATE = new Frac("0.005");
+export const PMI_RATE_NOTE =
+  "estimate (Daniel t921u), pending public source. PMI = 0.50% of the loan per year (loan = 90% of price), monthly = 0.005 x loan / 12. Public reference: Arch MI rate card MCUS-B0283B (eff. 2026-02-09, https://mortgage.archgroup.com/wp-content/uploads/sites/4/MCUS-B0283B-AMI-BP-Monthly-FICO-Rate-Card.pdf, read 2026-12-01) shows 0.46%-0.55% at 85.01-90% LTV for FICO 700-739; one insurer, before DTI/borrower adjustments, so the estimate label stays.";
 
 /**
  * [NEW-METHOD] Decision M (t889u option 2). Plausibility vs the project's own
@@ -344,7 +365,38 @@ export function sfPerWorkerForUse(useClass: string, cbecs: Record<string, number
 export const PENDING_METHOD_IDS = {
   DEMOLITION_NET_TIER_SCARCITY: "DEMOLITION_NET_TIER_SCARCITY",
   HOMEOWNERS_INSURANCE_RATE_JUDGMENT: "HOMEOWNERS_INSURANCE_RATE_JUDGMENT",
-  PMI_EXCLUDED_PENDING: "PMI_EXCLUDED_PENDING",
+  /** PMI 0.50% of loan per year at 10% down (Daniel t921u); estimate pending a public source. Replaces PMI_EXCLUDED_PENDING. */
+  PMI_RATE_ESTIMATE: "PMI_RATE_ESTIMATE",
+  /** @deprecated replaced by JOB_COUNT_SIZE_CLASS_REVIEW (SCB-20261201); never emitted now. */
   JOB_COUNT_PLAUSIBILITY: "JOB_COUNT_PLAUSIBILITY",
+  JOB_COUNT_SIZE_CLASS_REVIEW: "JOB_COUNT_SIZE_CLASS_REVIEW",
   NONRES_CAP_PER_SF_PLACEHOLDER: "NONRES_CAP_PER_SF_PLACEHOLDER",
+  IMPLAUSIBLE_VALUE_FLOOR_JUDGMENT: "IMPLAUSIBLE_VALUE_FLOOR_JUDGMENT",
+  /** Non-GA projects rank Needs within their own state's tracts (GA ranks within GA, unchanged). JUDGMENT pending Daniel. */
+  RANK_UNIVERSE_OWN_STATE: "RANK_UNIVERSE_OWN_STATE",
+  /** Demolition: new UH homes do not offset lost H homes (Modeler MR2 2(b)); kept pending. */
+  DEMOLITION_CROSS_TIER_NETTING_PENDING: "DEMOLITION_CROSS_TIER_NETTING_PENDING",
+} as const;
+
+/**
+ * SCB-20261201 (Forrester Systems Modeler spec, Daniel t914u): job size-class benchmark from
+ * Census CBP 2023. Flags only; never rejects and never changes status or score.
+ */
+/** Daniel t920u 2026-12-01: 25% of the county's CBP 2023 employment in that industry (decision, no longer pending). */
+export const JOB_SHARE_FLAG_THRESHOLD = 0.25;
+
+export const JOB_SIZE_CLASS = {
+  spec: "SCB-20261201",
+  cbp_vintage: "CBP 2023",
+  county_source_url: "https://www2.census.gov/programs-surveys/cbp/datasets/2023/cbp23co.zip",
+  county_sha256: "e9539e96ceb91608ad44ab1cfc651d7c1ff9b88bddfe7a8ff64134ccde6e9603",
+  state_source_url: "https://www2.census.gov/programs-surveys/cbp/datasets/2023/cbp23st.zip",
+  state_sha256: "9fc306ecc4f9633092e2432c2db2acdf53798da0480e6f6beeb953d583b41ede",
+  noise_margin: 0.05,
+  /** INDUSTRY_EMP_SHARE_SOFT fires when the claim is strictly above this share of the county's CBP 2023
+   *  employment in that industry. Daniel t920u 2026-12-01 (was Modeler [Judgment]). Flag only. */
+  share_soft: JOB_SHARE_FLAG_THRESHOLD,
+  share_soft_source: "Daniel t920u 2026-12-01 (Modeler SCB-20261201 rule 4: J > 25% of county CBP 2023 industry employment)",
+  label_flagged: "jobs as stated by the project — pending modeler review",
+  label_plain: "jobs as stated by the project",
 } as const;
