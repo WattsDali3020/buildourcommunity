@@ -100,7 +100,7 @@ export function SimplePurchaseModal({
         <DialogHeader>
           <DialogTitle>Purchase {tokenSymbol} Tokens</DialogTitle>
           <DialogDescription>
-            Invest in {propertyName}
+            Help fund {propertyName}
           </DialogDescription>
         </DialogHeader>
 

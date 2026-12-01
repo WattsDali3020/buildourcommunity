@@ -6,9 +6,9 @@ import { Link } from "wouter";
 const doors = [
   {
     id: "investor",
-    title: "Investor",
+    title: "Help fund",
     subtitle: "Build wealth through community ownership",
-    description: "Invest in tokenized properties starting at $12.50. Earn dividends, vote on development plans, and grow your portfolio as communities revitalize.",
+    description: "Residents can help fund or back a proposed project, vote on what gets built, and follow community progress. Educational. Proposed design, not live, not an offer.",
     icon: TrendingUp,
     cta: "Browse Properties",
     href: "/properties",
