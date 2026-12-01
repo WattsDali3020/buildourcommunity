@@ -1,7 +1,8 @@
 import { Frac } from "./fraction.ts";
 import { ACS_INDS, CV_MAX, MIN_POP, isAcsMissing, type AcsInd } from "./params.ts";
-import { loadScorerData, type CountyRow, type TractRow } from "./loadData.ts";
+import { loadScorerData, countyRow, isGeorgia, stateFipsOf, tractRow, tractsForState, usTract, pmmsPin, type CountyRow, type TractRow } from "./loadData.ts";
 import type { IndicatorFlag, NotScorableReason } from "./types.ts";
+import { americaNewYorkIsoDate } from "./calendar.ts";
 
 export type ChosenIndicators = {
   vals: Record<string, Frac>;
@@ -28,8 +29,7 @@ function valOf(row: TractRow | CountyRow, key: string): number | null | undefine
 export function chooseIndicators(geoid: string, countyFips: string): ChosenIndicators {
   const reasons: NotScorableReason[] = [];
   const flags: IndicatorFlag[] = [];
-  const data = loadScorerData();
-  const tract = data.tracts[geoid];
+  const tract = tractRow(geoid);
   if (!tract) {
     return {
       vals: {},
@@ -44,6 +44,22 @@ export function chooseIndicators(geoid: string, countyFips: string): ChosenIndic
       reasons: [{ code: "DISCREPANCY", detail: `tract ${geoid} county ${tract.county_fips} != intake county ${countyFips}` }],
     };
   }
+  if (!isGeorgia(geoid)) {
+    const ut = usTract(geoid);
+    if (ut && ut.status === "NOT_SCORABLE" && ut.not_scorable_reasons) {
+      const lodes = /LODES8_/.test(ut.not_scorable_reasons);
+      if (lodes) {
+        return {
+          vals: {},
+          flags,
+          reasons: [{
+            code: "LODES_NOT_PUBLISHED",
+            detail: `${ut.not_scorable_reasons}: LEHD has not published LODES8 2024 jobs for this state; no older year and no other state is substituted (tract ${geoid}).`,
+          }],
+        };
+      }
+    }
+  }
   if ((tract.pop ?? 0) < MIN_POP) {
     return {
       vals: {},
@@ -51,7 +67,7 @@ export function chooseIndicators(geoid: string, countyFips: string): ChosenIndic
       reasons: [{ code: "TRACT_TOO_SMALL", detail: `${geoid} pop=${tract.pop} (MIN_POP=${MIN_POP})` }],
     };
   }
-  const county = data.counties[countyFips];
+  const county = countyRow(countyFips);
   if (!county) {
     return {
       vals: {},
@@ -156,15 +172,21 @@ export function percentileRank(values: number[], x: number): Frac {
   return new Frac(lo).add(new Frac(hi - lo, 2)).div(n);
 }
 
-let rankCache: Record<string, number[]> | null = null;
-export function indicatorRanks(): Record<string, number[]> {
-  if (rankCache) return rankCache;
-  const { tracts } = loadScorerData();
+/**
+ * Percentile-rank universe = the project's OWN state's tracts (pop >= MIN_POP).
+ * GA keeps the GA table exactly as before, so GA Needs do not move. [JUDGMENT,
+ * pending Daniel: the GA design ranked within GA; other states rank within their
+ * own state, never against GA or another state.]
+ */
+const rankCache: Record<string, Record<string, number[]>> = {};
+export function indicatorRanks(stateFips: string = "13"): Record<string, number[]> {
+  if (rankCache[stateFips]) return rankCache[stateFips];
+  const tracts = tractsForState(stateFips);
   const keys = [...ACS_INDS, "jobs_per_worker"];
   const out: Record<string, number[]> = {};
   for (const k of keys) {
     const xs: number[] = [];
-    for (const t of Object.values(tracts)) {
+    for (const t of tracts) {
       if ((t.pop ?? 0) < MIN_POP) continue;
       const v = (t as unknown as Record<string, number | null>)[k];
       if (v != null && !isAcsMissing(v)) xs.push(v);
@@ -172,13 +194,14 @@ export function indicatorRanks(): Record<string, number[]> {
     xs.sort((a, b) => a - b);
     out[k] = xs;
   }
-  rankCache = out;
+  rankCache[stateFips] = out;
   return out;
 }
 
 export function _clearRankCache() {
-  rankCache = null;
+  for (const k of Object.keys(rankCache)) delete rankCache[k];
 }
+void stateFipsOf;
 
 /**
  * Decision 5 option 3: compare each used source's expires_on to an injectable `now` date.
@@ -193,6 +216,16 @@ export function freshnessFlags(
   const outdated: string[] = [];
   const unknownVintage: string[] = [];
   for (const code of used) {
+    if (code === "PMMS") {
+      // t922u: the PMMS value can be refreshed live, so expiry comes from the value in use, not the static manifest.
+      const pin = pmmsPin();
+      if (!pin.expires_on) {
+        unknownVintage.push(code);
+      } else if (nowIso > pin.expires_on) {
+        outdated.push(`Freddie Mac PMMS ${pin.rate_date} (PMMS_DATA_OUTDATED, as of ${pin.rate_date})`);
+      }
+      continue;
+    }
     const src = manifest.sources[code];
     if (!src || !src.expires_on) {
       unknownVintage.push(code);
@@ -216,8 +249,6 @@ export function freshnessFlags(
 }
 
 export function todayIso(d = new Date()): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
+  // America/New_York civil date, not the server's UTC date.
+  return americaNewYorkIsoDate(d);
 }

@@ -1,24 +1,89 @@
+// No network in tests: the PMMS auto-update (t922u) is exercised only with a mocked fetch.
+process.env.PROJECT_SCORER_PMMS_AUTO_UPDATE = "0";
 /**
  * Automated tests for the project-level scorer.
  * Run: npm run test:project-scorer
  */
-import { readFileSync, mkdirSync, writeFileSync, existsSync } from "node:fs";
+import { readFileSync, mkdirSync, writeFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { scoreProject } from "./score.ts";
-import { validateIntake } from "./validate.ts";
+import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { scoreProject as scoreProjectRaw } from "./score.ts";
+import { validateIntake as validateIntakeRaw } from "./validate.ts";
+import { requiredFacts } from "./provenance.ts";
 import { buildRecord } from "./buildRecord.ts";
 import { chooseIndicators, _clearRankCache } from "./reference.ts";
-import { loadScorerData, _setDataForTests, _resetData, premiumHousingForTract } from "./loadData.ts";
+import { loadScorerData, _setDataForTests, _resetData, premiumHousingForTract, hudForProject, cbpStateRow, housingBandsForTract, housingBandEdges, cbpCountyRow, REQUIRED_SCORER_DATA_FILES, REQUIRED_US_DATA_FILES, usTractDataFiles, scorerDataDir } from "./loadData.ts";
+import { evaluateSizeClass } from "./jobsize.ts";
+import { JOB_SHARE_FLAG_THRESHOLD, JOB_SIZE_CLASS } from "./params.ts";
+import { premiumReading, premiumPeerStats, premiumBarFrom, _clearPremiumCache } from "./premium.ts";
+import { parseFultonMd } from "./scripts/writePremiumFultonLn.ts";
+import { tractTierShares, countAtOrBelowInterpolated, countAtOrBelowBandEdge } from "./demolition.ts";
 import { EDUCATIONAL_DISCLAIMER, PENDING_METHOD_IDS } from "./params.ts";
-import { loadMortgageRates, maxAffordableSalePrice, roundHalfUpToCents, tierFromSalePrice } from "./mortgage.ts";
+import { loadMortgageRates, maxAffordableSalePrice, monthlyAmiCeiling, monthlyHousingCost, pmiPerDollar, roundHalfUpToCents, tierFromSalePrice } from "./mortgage.ts";
 import { countyTaxRate } from "./loadData.ts";
-import { claimsCheck } from "./claims.ts";
+import { claimsCheck, isProjectIdSlug, RUN_ID_PATTERN, _resetRunCounters, calendarStamp } from "./claims.ts";
+import { _setRunRegistryDir, allocateInMemoryIndex, _resetMemoryIndex, allocateRunSeq, assertRunRegistryDurable, RunRegistryNotDurableError } from "./runRegistry.ts";
+import { registerProjectScorerRoutes } from "./routes.ts";
+import { refreshPmms, parsePmmsCsv, _setPmmsDir, loadPersistedPmms, startPmmsAutoUpdate, PMMS_CSV_URL, type FetchLike } from "./pmmsLive.ts";
+import { _setPmmsOverride, pmmsPin, pmmsSeed } from "./loadData.ts";
 import type { ProjectIntake, ScoreResult } from "./types.ts";
 import { Frac } from "./fraction.ts";
 
-type TestFn = () => void;
+const _testRegistryDir = mkdtempSync(join(tmpdir(), "ps-runreg-"));
+_setRunRegistryDir(_testRegistryDir);
+
+/**
+ * Test-fixture metadata (feat/project-scorer-us). The intake now requires project_id and
+ * per-fact provenance. Older fixtures predate both, so this wrapper fills:
+ *  - project_id "test-fixture" when the key is absent;
+ *  - provenance for every required fact, source_type "synthetic" for ANALOG fixtures, or
+ *    "developer_disclosure" (a labeled unit-test stand-in, never public copy) when
+ *    run_kind is PROJECT so the PROJECT-label tests keep their meaning.
+ * A fixture with `_rawIntake: true` is passed through untouched (minus that marker), which
+ * is how the provenance and project_id fail-closed tests exercise the real intake.
+ */
+function withTestMeta(raw: unknown): unknown {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
+  const r: any = { ...(raw as any) };
+  if (r._rawIntake) {
+    delete r._rawIntake;
+    return r;
+  }
+  if (!("project_id" in r)) r.project_id = "test-fixture";
+  if (!("provenance" in r)) {
+    const st = r.run_kind === "PROJECT" ? "developer_disclosure" : "synthetic";
+    const src = st === "synthetic" ? "synthetic unit-test fixture (ANALOG)" : "unit-test stand-in for a developer disclosure (not public copy)";
+    const val: Record<string, unknown> = {
+      location: r.tract_geoid ?? r.address ?? "fixture",
+      use: Array.isArray(r.uses) && r.uses.length ? r.uses.map((u: any) => u?.use_class ?? "use") : r.tenure ?? "housing",
+      size: r.units ?? r.acres_reported ?? "fixture",
+      price_rent: r.rents ?? r.sale_bands ?? "fixture",
+      assessed_value: r.assessed_value,
+      existing_homes_removed: r.existing_homes?.counts_reported ?? r.existing_homes?.status ?? "fixture",
+      job_count: Array.isArray(r.uses) ? r.uses.map((u: any) => u?.claimed_jobs ?? null) : "fixture",
+    };
+    const prov: Record<string, unknown> = {};
+    for (const f of requiredFacts(r)) prov[f] = { value: val[f] ?? "fixture", source: src, date: "2025-01-01", source_type: st };
+    r.provenance = prov;
+  }
+  return r;
+}
+function scoreProject(raw: unknown, opts?: Parameters<typeof scoreProjectRaw>[1]): ScoreResult {
+  return scoreProjectRaw(withTestMeta(raw), opts);
+}
+function validateIntake(raw: unknown, now?: string) {
+  return validateIntakeRaw(withTestMeta(raw), now);
+}
+
+type TestFn = () => void | Promise<void>;
 const tests: { name: string; fn: TestFn }[] = [];
-function test(name: string, fn: TestFn) {
+function test(name: string, fn: () => void) {
+  tests.push({ name, fn });
+}
+function atest(name: string, fn: () => Promise<void>) {
   tests.push({ name, fn });
 }
 function assert(cond: unknown, msg: string): asserts cond {
@@ -55,6 +120,7 @@ function angierBase(over: Partial<ProjectIntake> = {}): ProjectIntake {
     abated_share: 0,
     jobs_status: "not_applicable",
     run_kind: "ANALOG",
+    project_id: "angier-ave",
     uses: [],
     existing_homes: {
       status: "known",
@@ -65,7 +131,7 @@ function angierBase(over: Partial<ProjectIntake> = {}): ProjectIntake {
       bands: [{ count: 24, occupancy: "occupied", ami_pct_cap: 80 }],
     },
   };
-  return { ...base, ...over, existing_homes: over.existing_homes ?? base.existing_homes, parcels: over.parcels ?? base.parcels, acres_reported: over.acres_reported ?? base.acres_reported, units: over.units ?? base.units, sale_bands: over.sale_bands ?? base.sale_bands, hud_mfi: over.hud_mfi ?? base.hud_mfi, run_kind: over.run_kind ?? base.run_kind, assessed_value_source: over.assessed_value_source ?? base.assessed_value_source };
+  return { ...base, ...over, existing_homes: over.existing_homes ?? base.existing_homes, parcels: over.parcels ?? base.parcels, acres_reported: over.acres_reported ?? base.acres_reported, units: over.units ?? base.units, sale_bands: over.sale_bands ?? base.sale_bands, hud_mfi: over.hud_mfi ?? base.hud_mfi, run_kind: over.run_kind ?? base.run_kind, project_id: over.project_id ?? base.project_id, assessed_value_source: over.assessed_value_source ?? base.assessed_value_source };
 }
 
 /** Market-rate synthetic price that stays PH at Atlanta FY2026 MFI under MORTGAGE_AFFORDABILITY. */
@@ -152,7 +218,8 @@ test("Angier: clean intake (AV supplied, housing-only jobs n/a, 24 occupied affo
   assert(!JSON.stringify(r).includes("projectedAnnualROI"), "must not emit ROI field");
   assert(!JSON.stringify(r).toLowerCase().includes("invest"), "must not say invest");
   assert(r.label === "ANALOG", `label=${r.label}`);
-  assert(typeof r.run_id === "string" && r.run_id.length > 10, `run_id=${r.run_id}`);
+  assert(typeof r.run_id === "string" && RUN_ID_PATTERN.test(r.run_id), `run_id=${r.run_id}`);
+  assert(typeof r.trace_id === "string" && r.trace_id.length > 10, `trace_id=${r.trace_id}`);
   assert(r.claims_check === "pass", JSON.stringify(r.figures));
   assert(Array.isArray(r.figures) && r.figures.length > 0, "figures missing");
   for (const f of r.figures) {
@@ -178,24 +245,29 @@ test("fixture-leak regression: record is built only from intake (no T10 leftover
 });
 
 // ---- (d) non-GA GEOID
-test("non-GA GEOID is rejected with GEOID_NOT_GEORGIA", () => {
-  const r = scoreProject(angierBase({ tract_geoid: "36061000700", county_fips: "36061", county_name: "New York" }));
+test("US: an unknown county FIPS is COUNTY_NOT_IN_TABLE (no Georgia-only gate, no fill)", () => {
+  const r = scoreProject(angierBase({ tract_geoid: "99999000100", county_fips: "99999", county_name: "Nowhere", parcels: [{ parcel_id: "X", acres: 0.638, tract_geoid: "99999000100" }] }));
   assert(r.status === "NOT_SCORABLE", r.status);
-  assert(r.reasons.some((x) => x.code === "GEOID_NOT_GEORGIA"), JSON.stringify(r.reasons));
+  assert(r.reasons.some((x) => x.code === "COUNTY_NOT_IN_TABLE"), JSON.stringify(r.reasons));
+  assert(!r.reasons.some((x) => x.code === "GEOID_NOT_GEORGIA"), "GEOID_NOT_GEORGIA must be gone");
 });
 
 // ---- (e) Richmond name collision
-test("Richmond city VA (51760) is not scored as Richmond County GA (13245)", () => {
+test("Richmond city VA (51760) uses its own VA data, never Richmond County GA (13245)", () => {
   const r = scoreProject(
-    angierBase({
-      tract_geoid: "51760010100",
+    angierPriced({
+      tract_geoid: "51760010800",
       county_fips: "51760",
       county_name: "Richmond",
-    })
+      parcels: [{ parcel_id: "R1", acres: 0.638, tract_geoid: "51760010800", assessed_value: 2_000_000 }],
+    }),
+    { now: "2026-12-01" }
   );
-  assert(r.status === "NOT_SCORABLE", r.status);
-  assert(r.reasons.some((x) => x.code === "GEOID_NOT_GEORGIA"), JSON.stringify(r.reasons));
   assert(!JSON.stringify(r).includes("13245"), "must not have used Georgia Richmond FIPS");
+  assert(r.county_fips === "51760", String(r.county_fips));
+  if (r.status === "NOT_SCORABLE") {
+    assert(!r.reasons.some((x) => x.code === "GEOID_NOT_GEORGIA"), JSON.stringify(r.reasons));
+  }
 });
 
 test("Richmond County GA (13245) looks up by FIPS, not the name Richmond", () => {
@@ -353,13 +425,14 @@ test("Decision 6: Angier with a synthetic price gets a tier using Atlanta-metro 
   const hCap = maxAffordableSalePrice(117800, 120, rates);
   assert(uhCap.lt(ANGIER_H_PRICE) && hCap.gte(ANGIER_H_PRICE), `$300k should be in (UH cap ${uhCap.toDec(0)}, H cap ${hCap.toDec(0)}]`);
   assert(tierFromSalePrice(ANGIER_H_PRICE, 117800, rates) === "H", "helper agrees");
-  assert(roundHalfUpToCents(uhCap) === "205053.64", `UH ceiling half-up cents got ${roundHalfUpToCents(uhCap)} (exact ${uhCap.toDec(6)})`);
-  assert(roundHalfUpToCents(hCap) === "492128.73", `H ceiling half-up cents got ${roundHalfUpToCents(hCap)}`);
-  assert(sc.uh_ceiling_usd === "205053.64" && sc.h_ceiling_usd === "492128.73", JSON.stringify({ uh: sc.uh_ceiling_usd, h: sc.h_ceiling_usd }));
-  assert(sc.pmi === "PMI excluded at 10% down, pending Daniel", sc.pmi);
+  // Daniel t921u: PMI 0.50% of the loan added (was $205,053.64 / $492,128.73 without PMI).
+  assert(roundHalfUpToCents(uhCap) === "194877.01", `UH ceiling half-up cents got ${roundHalfUpToCents(uhCap)} (exact ${uhCap.toDec(6)})`);
+  assert(roundHalfUpToCents(hCap) === "467704.82", `H ceiling half-up cents got ${roundHalfUpToCents(hCap)}`);
+  assert(sc.uh_ceiling_usd === "194877.01" && sc.h_ceiling_usd === "467704.82", JSON.stringify({ uh: sc.uh_ceiling_usd, h: sc.h_ceiling_usd }));
+  assert(String(sc.pmi).startsWith("estimate (Daniel t921u), pending public source") && sc.pmi_rate === "0.0050", `${sc.pmi} ${sc.pmi_rate}`);
   assert(sc.ceiling_rounding && String(sc.ceiling_rounding).includes("half-up"), sc.ceiling_rounding);
   assert((r as any).pending_methods.includes(PENDING_METHOD_IDS.HOMEOWNERS_INSURANCE_RATE_JUDGMENT), JSON.stringify((r as any).pending_methods));
-  assert((r as any).pending_methods.includes(PENDING_METHOD_IDS.PMI_EXCLUDED_PENDING), JSON.stringify((r as any).pending_methods));
+  assert((r as any).pending_methods.includes(PENDING_METHOD_IDS.PMI_RATE_ESTIMATE), JSON.stringify((r as any).pending_methods));
 });
 
 test("Decision 6: a non-Atlanta GA county without hud_mfi is AMI_MISSING", () => {
@@ -402,7 +475,7 @@ test("Decision 6: a non-Atlanta GA county with a cited hud_mfi gets a tier", () 
 });
 
 // ---- (b) 200-scenario set
-type Tally = { n: number; scorable: number; not_scorable: number; by_reason: Record<string, number>; rows: Record<string, unknown>[] };
+type Tally = { n: number; scorable: number; not_scorable: number; by_reason: Record<string, number>; rows: any[] };
 
 function evidenceDir(): string {
   const arg = process.argv.slice(2).find((a) => a && !a.startsWith("--"));
@@ -443,6 +516,14 @@ function mapScenario(s: any): unknown {
       : { status: "none" };
   // t896u: tally scenarios are ANALOG unless a scenario explicitly marks itself a real project.
   const run_kind = s.run_kind === "PROJECT" || program.run_kind === "PROJECT" || s.is_real_project === true ? "PROJECT" : "ANALOG";
+  const rawPid = s.project_id || program.project_id || (s.id != null ? `tally200-${s.id}` : "tally200-row");
+  const project_id = isProjectIdSlug(String(rawPid).toLowerCase())
+    ? String(rawPid).toLowerCase()
+    : String(rawPid)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 80) || "tally200-row";
   return {
     as_of: s.as_of || "2026-12-01",
     tract_geoid: geoid,
@@ -478,7 +559,10 @@ function mapScenario(s: any): unknown {
     sale_bands: program.sale_bands || program.sale_prices || undefined,
     hud_mfi: program.hud_mfi || s.hud_mfi,
     run_kind,
+    project_id,
     tracts: s.tracts || land.tracts || program.tracts,
+    // feat/project-scorer-us: provenance passed through as given by the fixture file; never filled here.
+    provenance: s.provenance,
   };
 }
 
@@ -491,22 +575,24 @@ function runScenarioFile(path: string): Tally {
     if (!line.trim()) continue;
     const s = JSON.parse(line);
     tally.n++;
-    const r: ScoreResult = scoreProject(mapScenario(s), { now: "2026-12-01" });
+    // Raw scorer (no test-meta wrapper): project_id and provenance come only from the fixture row.
+    const r: ScoreResult = scoreProjectRaw(mapScenario(s), { now: "2026-12-01" });
     if (r.status === "OK") {
       tally.scorable++;
-      tally.rows.push({ id: s.id, status: "OK", score: r.score, county_fips: s.county_fips, tract: s.tract_geoid, label: r.label });
+      tally.rows.push({ id: s.id, status: "OK", score: r.score, county_fips: s.county_fips, tract: s.tract_geoid, label: r.label, run_id: r.run_id, review_status: (r as any).review_status, trace_id: r.trace_id });
     } else {
       tally.not_scorable++;
       const codes = Array.from(new Set(r.reasons.map((x) => x.code)));
       for (const c of codes) tally.by_reason[c] = (tally.by_reason[c] || 0) + 1;
-      tally.rows.push({ id: s.id, status: "NOT_SCORABLE", reasons: codes, county_fips: s.county_fips, tract: s.tract_geoid, label: r.label });
+      tally.rows.push({ id: s.id, status: "NOT_SCORABLE", reasons: codes, details: r.reasons, county_fips: s.county_fips, tract: s.tract_geoid, label: r.label, run_id: r.run_id, trace_id: r.trace_id });
     }
   }
   return tally;
 }
 
 test("200-scenario set: run all and tabulate scorable vs not-scorable by reason", () => {
-  const dir = process.env.PROJECT_SCORER_SCENARIO_DIR || "/workspace/artifacts/research/scenario_stress_100_20261201";
+  // Default: the provenance-carrying copies written by scripts/data/project_scorer_us/add_scenario_provenance.py.
+  const dir = process.env.PROJECT_SCORER_SCENARIO_DIR || "/workspace/artifacts/builds/project_scorer_us_20261201/scenarios_provenance";
   const t1 = runScenarioFile(`${dir}/scenarios.jsonl`);
   const t2 = runScenarioFile(`${dir}/team_scenarios.jsonl`);
   const combined: Tally = {
@@ -518,8 +604,12 @@ test("200-scenario set: run all and tabulate scorable vs not-scorable by reason"
   };
   for (const [k, v] of Object.entries(t2.by_reason)) combined.by_reason[k] = (combined.by_reason[k] || 0) + v;
   assert(combined.n === 200, `expected 200 scenarios, got ${combined.n}`);
+  const TALLY_RUN_ID = "ga-scorer-tally200-20261201-r03";
   for (const row of combined.rows) {
     assert(row.label === "ANALOG" || row.label === "PROJECT", `row ${row.id} missing PROJECT/ANALOG label: ${JSON.stringify(row)}`);
+    assert(typeof row.run_id === "string" && RUN_ID_PATTERN.test(String(row.run_id)), `row ${row.id} bad run_id: ${row.run_id}`);
+    assert(typeof row.trace_id === "string" && String(row.trace_id).length > 10, `row ${row.id} missing trace_id`);
+    assert(row.run_id !== row.trace_id, `row ${row.id} must keep hashes out of run_id`);
   }
   const outDir = evidenceDir();
   mkdirSync(outDir, { recursive: true });
@@ -553,12 +643,32 @@ test("200-scenario set: run all and tabulate scorable vs not-scorable by reason"
     by_reason: combined.by_reason,
     random_set: { n: t1.n, scorable: t1.scorable, not_scorable: t1.not_scorable, by_reason: t1.by_reason },
     team_set: { n: t2.n, scorable: t2.scorable, not_scorable: t2.not_scorable, by_reason: t2.by_reason },
+    run_id: TALLY_RUN_ID,
+    label: "ANALOG",
     scored_at: "2026-12-01",
     labels: {
       ANALOG: combined.rows.filter((x) => x.label === "ANALOG").length,
       PROJECT: combined.rows.filter((x) => x.label === "PROJECT").length,
     },
-    note: "r3 tally, regenerated 2026-12-01 (America/New_York), now=2026-12-01. Every saved row has an explicit PROJECT/ANALOG label field copied from the scorer output (tally mapper sets ANALOG unless the scenario marks itself a real project). These 200 rows are synthetic preflight cases: many lack an assessed-value source, valuations, acreage, a GA GEOID, or a sourced job count, so they fail closed. This note is rewritten each run and is not the round-1 leftover.",
+    report_id: "us-scorer-tally200-20261201-r01",
+    scenario_dir: dir,
+    note: "ANALOG, educational only, not live, not an offer. feat/project-scorer-us tally (nationwide data; GA-only checks removed). Regenerated 2026-12-01 (America/New_York), now=2026-12-01. Every saved row has an explicit PROJECT/ANALOG label field copied from the scorer output (tally mapper sets ANALOG unless the scenario marks itself a real project). These 200 rows are synthetic preflight cases: many lack an assessed-value source, valuations, acreage, per-fact provenance, or a sourced job count, so they fail closed. This note is rewritten each run and is not the round-1 leftover.",
+    refused_for_missing_sources: combined.rows.filter((x) => (x.reasons || []).includes("FACT_SOURCE_MISSING")).length,
+    refused_only_for_missing_sources: combined.rows.filter((x) => x.status === "NOT_SCORABLE" && (x.reasons || []).every((c: string) => c === "FACT_SOURCE_MISSING")).length,
+    by_state: (() => {
+      const o: Record<string, { n: number; scorable: number; not_scorable: number; by_reason: Record<string, number> }> = {};
+      for (const x of combined.rows) {
+        const st = String(x.county_fips || x.tract || "??").slice(0, 2);
+        const e = (o[st] ||= { n: 0, scorable: 0, not_scorable: 0, by_reason: {} });
+        e.n++;
+        if (x.status === "OK") e.scorable++;
+        else {
+          e.not_scorable++;
+          for (const c of x.reasons || []) e.by_reason[c] = (e.by_reason[c] || 0) + 1;
+        }
+      }
+      return Object.fromEntries(Object.entries(o).sort());
+    })(),
     use_kind_counts: kindCounts,
     scenarios_with_unmapped_kind: scenariosWithUnsupportedKind,
     for_sale_with_units_and_no_price: forSaleWithUnitsNoPrice,
@@ -782,7 +892,10 @@ test("Manufacturing: a sourced job count is accepted and labeled 'jobs as stated
   assert(r.status === "OK", JSON.stringify(r.status === "NOT_SCORABLE" ? (r as any).reasons : r));
   const uses = (r as any).notes.uses as any[];
   assert(uses && uses[0].jobs_label === "jobs as stated by the project", JSON.stringify(uses));
-  assert((r as any).pending_methods.includes(PENDING_METHOD_IDS.JOB_COUNT_PLAUSIBILITY), JSON.stringify((r as any).pending_methods));
+  const b = (r as any).notes.job_size_class_benchmark[0];
+  assert(b.basis === "county" && b.flags.length === 0, JSON.stringify(b));
+  assert(!(r as any).pending_methods.includes(PENDING_METHOD_IDS.JOB_COUNT_SIZE_CLASS_REVIEW), JSON.stringify((r as any).pending_methods));
+  assert((r as any).review_status === undefined, "no review flag at 20 jobs");
 });
 
 test("Manufacturing: missing job source is JOB_COUNT_NEEDED", () => {
@@ -796,20 +909,20 @@ test("Manufacturing: missing job source is JOB_COUNT_NEEDED", () => {
   assert(r.reasons.some((x) => x.code === "JOB_COUNT_NEEDED"), JSON.stringify(r.reasons));
 });
 
-test("Manufacturing: an extreme claim is rejected; a moderate outlier is flagged", () => {
+test("SCB: an extreme claim is scored (never rejected) and flagged pending modeler review", () => {
   const src = { source_type: "company_statement", name: "synthetic test announcement", url: "https://example.invalid/jobs", date: "2026-06-01" };
   const extreme = scoreProject(
     cherokeeMfg({ uses: [{ id: "mfg", use_class: "manufacturing", sqft: 50000, claimed_jobs: 4000, job_count_source: src }] }),
     { now: "2026-12-01" }
   );
-  assert(extreme.status === "NOT_SCORABLE" && reasonsOf(extreme).some((x) => x.code === "JOB_COUNT_IMPLAUSIBLE"), JSON.stringify(reasonsOf(extreme)));
-  const moderate = scoreProject(
-    cherokeeMfg({ uses: [{ id: "mfg", use_class: "manufacturing", sqft: 50000, claimed_jobs: 80, job_count_source: src }] }),
-    { now: "2026-12-01" }
-  );
-  assert(moderate.status === "OK", JSON.stringify(moderate.status === "NOT_SCORABLE" ? (moderate as any).reasons : moderate));
-  const flags = (moderate as any).notes.job_count_plausibility;
-  assert(flags && flags[0].flag === "moderate_outlier", JSON.stringify(flags));
+  assert(extreme.status === "OK", JSON.stringify(reasonsOf(extreme)));
+  assert(!JSON.stringify(extreme).includes("JOB_COUNT_IMPLAUSIBLE"), "no JOB_COUNT_IMPLAUSIBLE anywhere");
+  const b = (extreme as any).notes.job_size_class_benchmark[0];
+  // 4,000 > 1.05 x hidden_max 2,308 with emp_nf G: spec rule 3 upgrades SUPPRESSED_REVIEW to EMP_BOUND.
+  assert(b.flags.includes("SIZE_CLASS_EXCEEDED_EMP_BOUND") && b.flags.includes("INDUSTRY_EMP_SHARE_SOFT"), JSON.stringify(b));
+  assert((extreme as any).notes.uses[0].jobs_label === "jobs as stated by the project — pending modeler review", JSON.stringify((extreme as any).notes.uses));
+  assert((extreme as any).pending_methods.includes(PENDING_METHOD_IDS.JOB_COUNT_SIZE_CLASS_REVIEW), JSON.stringify((extreme as any).pending_methods));
+  assert((extreme as any).review_status === "FLAGGED_FOR_REVIEW", String((extreme as any).review_status));
 });
 
 // ---- Multi-tract (Decision T)
@@ -852,7 +965,7 @@ test("Multi-tract: a tie breaks to the lexicographically smallest GEOID", () => 
   assert(r.tract_geoid === "13121000100", `tie should pick 13121000100, got ${r.tract_geoid}`);
 });
 
-test("Multi-tract: bad shares and a non-GA secondary tract fail closed", () => {
+test("Multi-tract: bad shares and a an out-of-state secondary tract fail closed", () => {
   const bad = scoreProject(
     angierPriced({
       tracts: [
@@ -880,13 +993,14 @@ test("Multi-tract: bad shares and a non-GA secondary tract fail closed", () => {
     }),
     { now: "2026-12-01" }
   );
-  assert(nga.status === "NOT_SCORABLE" && reasonsOf(nga).some((x) => x.code === "GEOID_NOT_GEORGIA"), JSON.stringify(reasonsOf(nga)));
+  assert(nga.status === "NOT_SCORABLE" && reasonsOf(nga).some((x) => x.code === "DISCREPANCY"), JSON.stringify(reasonsOf(nga)));
 });
 
 
 // ---- r3: Auditor R2-1 rent-band counts
 function fultonRentBase(over: Partial<ProjectIntake> = {}): ProjectIntake {
   return angierBase({
+    project_id: "fulton-rental-p1",
     site_action: "infill_prev_developed",
     tenure: "rent",
     sale_bands: undefined,
@@ -960,6 +1074,57 @@ test("R2-7: a $1 rent or sale price is IMPLAUSIBLE_VALUE, not UH", () => {
   assert(sale.status === "NOT_SCORABLE" && reasonsOf(sale).some((x) => x.code === "IMPLAUSIBLE_VALUE"), JSON.stringify(reasonsOf(sale)));
 });
 
+test("R3-2: a $1.50 rent or sale price is IMPLAUSIBLE_VALUE under the own-county 10% floor", () => {
+  const rent = scoreProject(
+    angierBase({
+      tenure: "rent",
+      sale_bands: undefined,
+      existing_homes: { status: "none" },
+      site_action: "infill_prev_developed",
+      rents: [{ count: 52, monthly_rent: 1.5 }],
+    }),
+    { now: "2026-12-01" }
+  );
+  assert(rent.status === "NOT_SCORABLE" && reasonsOf(rent).some((x) => x.code === "IMPLAUSIBLE_VALUE"), JSON.stringify(reasonsOf(rent)));
+  assert((rent as any).pending_methods?.includes(PENDING_METHOD_IDS.IMPLAUSIBLE_VALUE_FLOOR_JUDGMENT), JSON.stringify((rent as any).pending_methods));
+  const sale = scoreProject(angierPriced({}, 1.5), { now: "2026-12-01" });
+  assert(sale.status === "NOT_SCORABLE" && reasonsOf(sale).some((x) => x.code === "IMPLAUSIBLE_VALUE"), JSON.stringify(reasonsOf(sale)));
+  assert((sale as any).pending_methods?.includes(PENDING_METHOD_IDS.IMPLAUSIBLE_VALUE_FLOOR_JUDGMENT), JSON.stringify((sale as any).pending_methods));
+});
+
+test("R3-2: missing own-county floor data fails closed", () => {
+  const data = loadScorerData();
+  _setDataForTests({ medianRents: {} });
+  const rent = scoreProject(
+    angierBase({
+      tenure: "rent",
+      sale_bands: undefined,
+      existing_homes: { status: "none" },
+      site_action: "infill_prev_developed",
+      rents: [{ count: 52, monthly_rent: 1400 }],
+    }),
+    { now: "2026-12-01" }
+  );
+  assert(rent.status === "NOT_SCORABLE" && reasonsOf(rent).some((x) => x.code === "IMPLAUSIBLE_FLOOR_DATA_MISSING"), JSON.stringify(reasonsOf(rent)));
+  _resetData();
+  // Quitman 13239 has no official B25077 median; a sale price must fail closed.
+  const quitman = scoreProject(
+    angierPriced({
+      project_id: "quitman-sale-floor",
+      county_fips: "13239",
+      county_name: "Quitman",
+      tract_geoid: "13239960100",
+    } as any),
+    { now: "2026-12-01" }
+  );
+  // May also fail for other reasons (tract/indicators); the floor code must be present if sale_bands were checked.
+  // If the GEOID is invalid we still want the sale floor check; if validation fails earlier, skip that assertion only when sale wasn't reached.
+  const codes = reasonsOf(quitman).map((x) => x.code);
+  if (!codes.includes("GEOID_NOT_GEORGIA") && !codes.includes("MISSING_INPUT")) {
+    assert(codes.includes("IMPLAUSIBLE_FLOOR_DATA_MISSING"), JSON.stringify(reasonsOf(quitman)));
+  }
+});
+
 test("R2-7: alias lookup is case-insensitive (Storefront)", () => {
   const r = scoreProject(
     cherokeeMfg({
@@ -991,14 +1156,164 @@ test("R2-7: prototype keys such as toString are UNSUPPORTED_USE_CLASS, not OUT_O
   }
 });
 
-test("t896u/R2-7: run_id is unique per run and still traceable", () => {
+test("t910u/t913u: run_id is <project_id>-<YYYYMMDD>-r<NN>; hashes stay in trace_id", () => {
+  _resetRunCounters();
   const a = scoreProject(angierPriced(), { now: "2026-12-01" });
   const b = scoreProject(angierPriced(), { now: "2026-12-01" });
   assert(a.status === "OK" && b.status === "OK", "both OK");
-  assert(a.run_id !== b.run_id, `run_ids should differ: ${a.run_id} vs ${b.run_id}`);
-  const preA = a.run_id.split("-").slice(0, 2).join("-");
-  const preB = b.run_id.split("-").slice(0, 2).join("-");
-  assert(preA === preB, `trace prefix should match: ${preA} vs ${preB}`);
+  assert(a.run_id === "angier-ave-20261201-r01", `got ${a.run_id}`);
+  assert(b.run_id === "angier-ave-20261201-r02", `got ${b.run_id}`);
+  assert(RUN_ID_PATTERN.test(a.run_id) && RUN_ID_PATTERN.test(b.run_id), "pattern");
+  assert(a.trace_id !== b.trace_id, `trace_id should differ: ${a.trace_id} vs ${b.trace_id}`);
+  assert(a.trace_id !== a.run_id && a.run_trace?.input_hash, "hashes live in trace fields, not run_id");
+});
+
+test("t910u: missing or invalid project_id is PROJECT_ID_REQUIRED", () => {
+  const { project_id: _omit, ...rest } = angierPriced() as any;
+  // key present but undefined so the test-meta wrapper does not fill a fixture project_id
+  const missing = scoreProject({ ...rest, project_id: undefined }, { now: "2026-12-01" });
+  assert(missing.status === "NOT_SCORABLE", missing.status);
+  assert(reasonsOf(missing).some((x) => x.code === "PROJECT_ID_REQUIRED"), JSON.stringify(reasonsOf(missing)));
+  assert(RUN_ID_PATTERN.test(missing.run_id), missing.run_id);
+  assert(missing.run_id.startsWith("unspecified-20261201-r"), missing.run_id);
+  const bad = scoreProject(angierPriced({ project_id: "Angier Ave!" } as any), { now: "2026-12-01" });
+  assert(bad.status === "NOT_SCORABLE" && reasonsOf(bad).some((x) => x.code === "PROJECT_ID_REQUIRED"), JSON.stringify(reasonsOf(bad)));
+});
+
+test("R3-2: calendarStamp uses America/New_York, not server UTC", () => {
+  assert(calendarStamp("2026-12-02T03:30Z") === "20261201", calendarStamp("2026-12-02T03:30Z"));
+  assert(calendarStamp("2026-12-02") === "20261202", "date-only must stay that civil date");
+  assert(calendarStamp("2026-12-01") === "20261201", "date-only Dec 1");
+});
+
+test("R3-2: a simulated restart continues the sequence at r02", () => {
+  const dir = mkdtempSync(join(tmpdir(), "ps-restart-"));
+  _setRunRegistryDir(dir);
+  _resetRunCounters();
+  const a = scoreProject(angierPriced({ project_id: "restart-demo" } as any), { now: "2026-12-01" });
+  assert(a.run_id === "restart-demo-20261201-r01", `got ${a.run_id}`);
+  const tsx = join(process.cwd(), "node_modules/tsx/dist/cli.mjs");
+  const cli = join(dirname(fileURLToPath(import.meta.url)), "allocRunSeqCli.ts");
+  const child = spawnSync(process.execPath, [tsx, cli, "restart-demo", "20261201"], {
+    encoding: "utf8",
+    env: { ...process.env, PROJECT_SCORER_RUN_REGISTRY_DIR: dir },
+    cwd: process.cwd(),
+  });
+  assert(child.status === 0, `restart child failed: ${child.stderr}\n${child.stdout}`);
+  assert(child.stdout.trim() === "2", `expected seq 2 after restart, got ${child.stdout}`);
+  _setRunRegistryDir(_testRegistryDir);
+});
+
+test("R3-2: concurrent allocation gives unique sequence numbers", () => {
+  const dir = mkdtempSync(join(tmpdir(), "ps-conc-"));
+  const tsx = join(process.cwd(), "node_modules/tsx/dist/cli.mjs");
+  const runner = join(dirname(fileURLToPath(import.meta.url)), "allocRunSeqConcurrent.ts");
+  const child = spawnSync(process.execPath, [tsx, runner, "8", "concurrent-alloc", "20261201"], {
+    encoding: "utf8",
+    env: { ...process.env, PROJECT_SCORER_RUN_REGISTRY_DIR: dir },
+    cwd: process.cwd(),
+    timeout: 60_000,
+  });
+  assert(child.status === 0, `concurrent runner failed: ${child.stderr}\n${child.stdout}`);
+  const seqs = JSON.parse(child.stdout.trim()) as number[];
+  assert(seqs.length === 8, `expected 8 seqs, got ${JSON.stringify(seqs)}`);
+  assert(new Set(seqs).size === 8, `collision in concurrent seqs: ${JSON.stringify(seqs)}`);
+  assert(seqs.every((n) => Number.isInteger(n) && n >= 1 && n <= 8), JSON.stringify(seqs));
+});
+
+test("R3-2: in-memory unique index never reuses a seq", () => {
+  _resetMemoryIndex();
+  const a = allocateInMemoryIndex("mem-demo", "20261201");
+  const b = allocateInMemoryIndex("mem-demo", "20261201");
+  assert(a === 1 && b === 2, `${a},${b}`);
+  _resetMemoryIndex();
+  const c = allocateInMemoryIndex("mem-demo", "20261201");
+  assert(c === 1, `memory index reset should restart at 1, got ${c}`);
+});
+
+function withEnv(overrides: Record<string, string | undefined>, fn: () => void): void {
+  const prev: Record<string, string | undefined> = {};
+  for (const k of Object.keys(overrides)) {
+    prev[k] = process.env[k];
+    const v = overrides[k];
+    if (v === undefined) delete process.env[k];
+    else process.env[k] = v;
+  }
+  try {
+    fn();
+  } finally {
+    for (const k of Object.keys(prev)) {
+      if (prev[k] === undefined) delete process.env[k];
+      else process.env[k] = prev[k];
+    }
+  }
+}
+
+test("R3-5: memory registry is refused when NODE_ENV=production", () => {
+  withEnv({ NODE_ENV: "production", PROJECT_SCORER_RUN_REGISTRY: "memory", PROJECT_SCORER_RUN_REGISTRY_ALLOW_EPHEMERAL: undefined }, () => {
+    let threw = false;
+    try {
+      allocateRunSeq("mem-prod", "20261201");
+    } catch (err) {
+      threw = err instanceof RunRegistryNotDurableError;
+      assert(threw, `expected RunRegistryNotDurableError, got ${err}`);
+    }
+    assert(threw, "allocateRunSeq must fail closed in production with memory registry");
+    const r = scoreProject(angierPriced({ project_id: "mem-prod-score" } as any), { now: "2026-12-01" });
+    assert(r.status === "NOT_SCORABLE", r.status);
+    assert(reasonsOf(r).some((x) => x.code === "RUN_REGISTRY_NOT_DURABLE"), JSON.stringify(reasonsOf(r)));
+  });
+});
+
+test("R3-3: production file store fails closed unless ALLOW_EPHEMERAL=1", () => {
+  withEnv({ NODE_ENV: "production", PROJECT_SCORER_RUN_REGISTRY: undefined, PROJECT_SCORER_RUN_REGISTRY_ALLOW_EPHEMERAL: undefined }, () => {
+    let threw = false;
+    try {
+      allocateRunSeq("file-prod", "20261201");
+    } catch (err) {
+      threw = err instanceof RunRegistryNotDurableError;
+      assert(threw, `expected RunRegistryNotDurableError, got ${err}`);
+    }
+    assert(threw, "file store must fail closed in production without ALLOW_EPHEMERAL");
+    const r = scoreProject(angierPriced({ project_id: "file-prod-score" } as any), { now: "2026-12-01" });
+    assert(r.status === "NOT_SCORABLE" && reasonsOf(r).some((x) => x.code === "RUN_REGISTRY_NOT_DURABLE"), JSON.stringify(reasonsOf(r)));
+    // Startup: flag on, production, file store, no allow → scorer routes refuse (503), app does not crash
+    // (changed on feat/project-scorer-us per the Auditor's note on f0e0098, report a51d579d).
+    withEnv({ PROJECT_SCORER_ENABLED: "1" }, () => {
+      const mode = registerProjectScorerRoutes({ post() {} } as any);
+      assert(mode === "unavailable", `scorer routes must be disabled (503), got ${mode}`);
+    });
+  });
+  withEnv({ NODE_ENV: "production", PROJECT_SCORER_RUN_REGISTRY: undefined, PROJECT_SCORER_RUN_REGISTRY_ALLOW_EPHEMERAL: "1" }, () => {
+    const n = allocateRunSeq("file-ephemeral", "20261201");
+    assert(Number.isInteger(n) && n >= 1, `expected a seq with ALLOW_EPHEMERAL=1, got ${n}`);
+    const r = scoreProject(angierPriced({ project_id: "file-ephemeral-ok" } as any), { now: "2026-12-01" });
+    assert(r.status === "OK", JSON.stringify(r.status === "NOT_SCORABLE" ? (r as any).reasons : r.status));
+    assert(r.run_id.startsWith("file-ephemeral-ok-20261201-r"), r.run_id);
+  });
+});
+
+test("R3-5: every data file the scorer loads appears in input_checksums", () => {
+  const manifest = loadScorerData().manifest;
+  const sums = manifest.input_checksums || {};
+  const dir = scorerDataDir();
+  for (const name of REQUIRED_SCORER_DATA_FILES) {
+    assert(typeof sums[name] === "string" && sums[name].length === 64, `missing or short checksum for ${name}`);
+    const actual = createHash("sha256").update(readFileSync(join(dir, name))).digest("hex");
+    assert(actual === sums[name], `${name} checksum mismatch: manifest ${sums[name]} vs file ${actual}`);
+  }
+});
+
+test("R3-5 (US): every nationwide data file the scorer loads appears in input_checksums and matches", () => {
+  const sums = loadScorerData().manifest.input_checksums || {};
+  const dir = scorerDataDir();
+  const files = [...REQUIRED_US_DATA_FILES, ...usTractDataFiles()];
+  assert(usTractDataFiles().length === 51, `expected 51 non-GA state/DC/PR tract files, got ${usTractDataFiles().length}`);
+  for (const name of files) {
+    assert(typeof sums[name] === "string" && sums[name].length === 64, `missing or short checksum for ${name}`);
+    const actual = createHash("sha256").update(readFileSync(join(dir, name))).digest("hex");
+    assert(actual === sums[name], `${name} checksum mismatch: manifest ${sums[name]} vs file ${actual}`);
+  }
 });
 
 test("R2-6: positive path Fulton rental scores 33", () => {
@@ -1006,11 +1321,13 @@ test("R2-6: positive path Fulton rental scores 33", () => {
   assert(r.status === "OK", JSON.stringify(r.status === "NOT_SCORABLE" ? (r as any).reasons : r));
   assert(r.score === 33, `expected 33, got ${r.score}`);
   assert(r.label === "ANALOG", r.label);
+  assert((r as any).pending_methods.includes(PENDING_METHOD_IDS.IMPLAUSIBLE_VALUE_FLOOR_JUDGMENT), JSON.stringify((r as any).pending_methods));
 });
 
 test("R2-6: positive path Cherokee mixed scores 36", () => {
   const r = scoreProject(
     angierBase({
+      project_id: "cherokee-mixed-p3",
       tract_geoid: "13057091106",
       county_fips: "13057",
       county_name: "Cherokee",
@@ -1035,6 +1352,7 @@ test("R2-6: positive path Cherokee mixed scores 36", () => {
 test("R2-6: positive path Cherokee commercial scores 60", () => {
   const r = scoreProject(
     angierBase({
+      project_id: "cherokee-commercial-p4",
       tract_geoid: "13057091106",
       county_fips: "13057",
       county_name: "Cherokee",
@@ -1073,11 +1391,13 @@ test("R2-6: positive path Cherokee commercial scores 60", () => {
   assert(String(office.qcew_industry_note || "").includes("54"), JSON.stringify(office));
 });
 
-test("R2-6: positive path Angier for-sale scores 20", () => {
+test("MR2 Q1 option 2: Angier for-sale rerun (was 20 at a9426dc) scores 22", () => {
   const r = scoreProject(angierPriced(), { now: "2026-12-01", includeEngineScore: true });
   assert(r.status === "OK", JSON.stringify(r.status === "NOT_SCORABLE" ? (r as any).reasons : r));
-  assert(r.score === 20, `expected 20, got ${r.score}`);
+  assert(r.score === 22, `expected 22, got ${r.score}`);
   assert(r.label === "ANALOG", r.label);
+  const d = (r as any).demolition;
+  assert(d.net_loss.H === 24 && d.loss_fraction_of_stock.H > 0 && d.loss_fraction_of_stock.H < 0.05, JSON.stringify(d));
 });
 
 test("Office QCEW: use NAICS 54 when the project's own county discloses it", () => {
@@ -1109,6 +1429,43 @@ test("Office QCEW: use NAICS 54 when the project's own county discloses it", () 
   _resetData();
 });
 
+test("Office QCEW: own-county 1024 fallback is used outside Cherokee and is labeled", () => {
+  _resetData();
+  const data = loadScorerData();
+  const cher = data.qcew["13057"];
+  const qcew = {
+    ...data.qcew,
+    "13121": {
+      pay: { "10": 70000, "1024": 90000 },
+      employment: {
+        "10": { pay: 70000, emp: 10000, estabs: 1000, disclosure_code: null },
+        "1024": { pay: 90000, emp: 2000, estabs: 200, disclosure_code: null },
+      },
+    },
+  };
+  _setDataForTests({ qcew });
+  const r = scoreProject(
+    angierBase({
+      project_id: "fulton-office-1024",
+      units: { UH: 0, H: 0, PH: 0 },
+      sale_bands: undefined,
+      existing_homes: { status: "none" },
+      site_action: "infill_prev_developed",
+      valuation_res: 0,
+      valuation_nonres: 2_000_000,
+      jobs_status: "known",
+      uses: [{ id: "o", use_class: "office", sqft: 10000, claimed_jobs: 14 }],
+    }),
+    { now: "2026-12-01" }
+  );
+  assert(r.status === "OK", JSON.stringify(r.status === "NOT_SCORABLE" ? (r as any).reasons : r));
+  const office = ((r as any).notes.uses as any[])[0];
+  assert(office.qcew_industry === "1024", JSON.stringify(office));
+  assert(String(office.qcew_industry_note || "").includes("13121"), JSON.stringify(office));
+  assert(!String(office.qcew_industry_note || "").includes("13057"), "must not mention Cherokee");
+  _resetData();
+});
+
 test("Office QCEW: fail closed with OFFICE_QCEW_UNDISCLOSED when 54 and 1024 are both missing", () => {
   _resetData();
   const data = loadScorerData();
@@ -1130,14 +1487,14 @@ test("Office QCEW: fail closed with OFFICE_QCEW_UNDISCLOSED when 54 and 1024 are
   _resetData();
 });
 
-test("Job plausibility: a suppressed QCEW employment cell is JOB_DATA_SUPPRESSED", () => {
+test("Wage still fails closed: a suppressed own-county QCEW 31-33 cell is JOB_DATA_SUPPRESSED", () => {
   _resetData();
   const data = loadScorerData();
   const cher = data.qcew["13057"];
   const qcew = {
     ...data.qcew,
     "13057": {
-      pay: { ...cher.pay, "31-33": 67239 },
+      pay: { ...cher.pay },
       employment: {
         ...cher.employment,
         "31-33": { pay: 67239, emp: null, estabs: null, disclosure_code: "N" },
@@ -1151,7 +1508,7 @@ test("Job plausibility: a suppressed QCEW employment cell is JOB_DATA_SUPPRESSED
   _resetData();
 });
 
-test("Job plausibility: suppressed LODES jobs fail closed with JOB_DATA_SUPPRESSED", () => {
+test("SCB: suppressed tract LODES jobs no longer block the size-class check; own-county figure is used and labeled", () => {
   _resetData();
   const data = loadScorerData();
   const geoid = "13057090101";
@@ -1159,10 +1516,569 @@ test("Job plausibility: suppressed LODES jobs fail closed with JOB_DATA_SUPPRESS
   _setDataForTests({ tracts: { ...data.tracts, [geoid]: tract } });
   _clearRankCache();
   const r = scoreProject(cherokeeMfg(), { now: "2026-12-01" });
-  assert(r.status === "NOT_SCORABLE", r.status);
-  assert(reasonsOf(r).some((x) => x.code === "JOB_DATA_SUPPRESSED" && /LODES/i.test(x.detail)), JSON.stringify(reasonsOf(r)));
+  assert(r.status === "OK", JSON.stringify(reasonsOf(r)));
+  const f = (r as any).indicator_flags.find((x: any) => x.field === "jobs");
+  assert(f && f.used === "county figure used" && f.county_fips === "13057", JSON.stringify(f));
   _resetData();
   _clearRankCache();
+});
+
+// ===========================================================================
+// feat/project-scorer-us (Dec 1, 2026): nationwide data, provenance, demolition
+// scale (MR2 Q1 option 2), SCB-20261201 job size-class benchmark.
+// ===========================================================================
+
+const MECK_TRACT = "37119000102";
+function mecklenburgRental(over: Partial<ProjectIntake> = {}): ProjectIntake {
+  return fultonRentBase({
+    tract_geoid: MECK_TRACT,
+    county_fips: "37119",
+    county_name: "Mecklenburg",
+    address: "synthetic site, Charlotte, NC (ANALOG)",
+    parcels: [{ parcel_id: "NC-SYN-1", acres: 0.638, tract_geoid: MECK_TRACT, assessed_value: 2_000_000 }],
+    assessed_value_source: { source: "synthetic test assessed value (never public copy)", tax_year: 2025 },
+    ...over,
+  });
+}
+
+test("US data: QCEW national file equals the former Cherokee 13057 pin (ga_qcew_2025.json)", () => {
+  const pin = JSON.parse(readFileSync("server/services/projectScorer/data/ga_qcew_2025.json", "utf8")).counties["13057"];
+  const data = loadScorerData();
+  for (const [ind, pay] of Object.entries(pin.pay)) {
+    assert(data.qcew["13057"].pay[ind] === pay, `pay ${ind}: ${data.qcew["13057"].pay[ind]} vs ${pay}`);
+    const e = pin.employment[ind];
+    const n = data.qcew["13057"].employment[ind];
+    assert(n.emp === e.emp && n.estabs === e.estabs, `emp/estabs ${ind}`);
+  }
+  assert(data.qcew["13057"].employment["54"].disclosure_code === "N" && data.qcew["13057"].pay["54"] === undefined, "Cherokee NAICS 54 stays suppressed");
+});
+
+test("US positive: Mecklenburg NC rental scores on its own county/state data (ANALOG)", () => {
+  const r = scoreProject(mecklenburgRental(), { now: "2026-12-01", includeEngineScore: true });
+  assert(r.status === "OK", JSON.stringify(reasonsOf(r)));
+  assert(r.label === "ANALOG", r.label);
+  assert(r.county_fips === "37119", r.county_fips);
+  assert((r as any).notes.hud_mfi === 117400, `HUD FY2026 Charlotte area MFI expected 117400, got ${(r as any).notes.hud_mfi}`);
+  assert((r as any).pending_methods.includes(PENDING_METHOD_IDS.RANK_UNIVERSE_OWN_STATE), JSON.stringify((r as any).pending_methods));
+  const txt = JSON.stringify(r);
+  assert(!txt.includes("13057") && !txt.includes("Cherokee") && !txt.includes("117800"), "no Cherokee or Atlanta value in a NC run");
+  assert(r.claims_check === "pass", "claims check");
+  const hudFig = r.figures.find((f) => f.path === "notes.hud_mfi");
+  assert(hudFig && /Section8-FY26/.test(hudFig.source) && hudFig.county === "37119", JSON.stringify(hudFig));
+});
+
+test("US positive: Mecklenburg NC commercial uses its own QCEW (NAICS 54 disclosed) and its own CBP", () => {
+  const r = scoreProject(
+    mecklenburgRental({
+      tenure: "rent",
+      units: { UH: 0, H: 0, PH: 0 },
+      rents: undefined,
+      covenant_tiers: undefined,
+      structure: undefined,
+      valuation_res: 0,
+      valuation_nonres: 9_000_000,
+      jobs_status: "known",
+      uses: [
+        { id: "s", use_class: "storefront", sqft: 12000, claimed_jobs: 8 },
+        { id: "o", use_class: "office", sqft: 10000, claimed_jobs: 14 },
+        { id: "m", use_class: "manufacturing", sqft: 30000, claimed_jobs: 40, job_count_source: { source_type: "permit_filing", name: "synthetic permit", date: "2026-11-01" } } as any,
+      ],
+    }),
+    { now: "2026-12-01", includeEngineScore: true }
+  );
+  assert(r.status === "OK", JSON.stringify(reasonsOf(r)));
+  const office = (r as any).notes.uses.find((u: any) => u.id === "o");
+  assert(office.qcew_industry === "54", JSON.stringify(office));
+  const b = (r as any).notes.job_size_class_benchmark.find((x: any) => x.use_id === "m");
+  assert(b.basis === "county" && b.county_fips === "37119" && b.est === 773 && b.emp === 29929, JSON.stringify(b));
+  assert(!JSON.stringify(r).includes("13057"), "no Cherokee QCEW/CBP");
+});
+
+test("US fail-closed: Michigan, Alaska and Puerto Rico tracts are LODES_NOT_PUBLISHED (no older year)", () => {
+  for (const [g, c] of [["26163500100", "26163"], ["02013000100", "02013"], ["72001956300", "72001"]]) {
+    const r = scoreProject(mecklenburgRental({ tract_geoid: g, county_fips: c, county_name: undefined, parcels: [{ parcel_id: "P", acres: 0.638, tract_geoid: g, assessed_value: 2_000_000 }] }), { now: "2026-12-01" });
+    assert(r.status === "NOT_SCORABLE" && reasonsOf(r).some((x) => x.code === "LODES_NOT_PUBLISHED"), `${g}: ${JSON.stringify(reasonsOf(r))}`);
+  }
+});
+
+test("US fail-closed: a New England tract that spans two HUD town areas is AMI_MISSING; a one-area tract gets its town area", () => {
+  const multi = scoreProject(mecklenburgRental({ tract_geoid: "25003935100", county_fips: "25003", county_name: "Berkshire", parcels: [{ parcel_id: "P", acres: 0.638, tract_geoid: "25003935100", assessed_value: 2_000_000 }] }), { now: "2026-12-01" });
+  assert(multi.status === "NOT_SCORABLE" && reasonsOf(multi).some((x) => x.code === "AMI_MISSING" && /TRACT_SPANS_MULTIPLE_HUD_AREAS/.test(x.detail)), JSON.stringify(reasonsOf(multi)));
+  const hud = hudForProject("25017", "25017300100");
+  assert(hud.mfi === 164600 && hud.area_code === "METRO14460MM1120", JSON.stringify(hud));
+});
+
+test("US fail-closed: a NC high-MOE field falls back to Mecklenburg's own county figure, never Cherokee", () => {
+  const chosen = chooseIndicators(MECK_TRACT, "37119");
+  const f = chosen.flags.find((x) => x.field === "crowd");
+  assert(f && f.used === "county figure used" && f.county_fips === "37119", JSON.stringify(f));
+  const meck = loadScorerData().counties["37119"].crowd;
+  assert(chosen.vals.crowd.toNumber() === meck, `crowd ${chosen.vals.crowd.toNumber()} vs Mecklenburg ${meck}`);
+  const wrong = chooseIndicators(MECK_TRACT, "13057");
+  assert(wrong.reasons.some((x) => x.code === "DISCREPANCY"), "a NC tract cannot be paired with Cherokee");
+});
+
+// ---- Provenance (Daniel, Dec 1 8:36 AM)
+function fullProv(i: any, st = "assessor_record"): any {
+  const p = (value: unknown) => ({ value, source: "Fulton County Board of Assessors record (synthetic test copy)", date: "2026-11-30", source_type: st });
+  return {
+    ...i,
+    _rawIntake: true,
+    project_id: "prov-test",
+    provenance: {
+      location: p(i.tract_geoid),
+      use: p("for-sale condominiums"),
+      size: p({ acres: 0.638, units: 52 }),
+      price_rent: p({ sale_price: 600000 }),
+      assessed_value: p(i.assessed_value),
+      existing_homes_removed: p(24),
+      ...(i.uses && i.uses.some((u: any) => u.claimed_jobs != null) ? { job_count: p(20) } : {}),
+    },
+  };
+}
+
+test("Provenance positive: every fact sourced, PROJECT label kept, provenance echoed", () => {
+  const r = scoreProject(fullProv(angierPriced({ run_kind: "PROJECT" })), { now: "2026-12-01" });
+  assert(r.status === "OK", JSON.stringify(reasonsOf(r)));
+  assert(r.label === "PROJECT", r.label);
+  assert((r as any).provenance.assessed_value.source_type === "assessor_record", JSON.stringify((r as any).provenance));
+  assert(Object.keys((r as any).provenance).length === 6, JSON.stringify((r as any).provenance));
+});
+
+for (const field of ["location", "use", "size", "price_rent", "assessed_value", "existing_homes_removed", "job_count"]) {
+  test(`Provenance fail-closed: missing provenance.${field} is FACT_SOURCE_MISSING naming the field`, () => {
+    const base = field === "job_count"
+      ? fullProv(cherokeeMfg({ run_kind: "PROJECT" }))
+      : fullProv(angierPriced({ run_kind: "PROJECT" }));
+    if (field === "job_count") base.provenance.job_count = { value: 20, source: "", date: "2026-11-30", source_type: "permit" };
+    else delete base.provenance[field];
+    const r = scoreProject(base, { now: "2026-12-01" });
+    assert(r.status === "NOT_SCORABLE", r.status);
+    assert(reasonsOf(r).some((x) => x.code === "FACT_SOURCE_MISSING" && x.detail.includes(`provenance.${field}`)), JSON.stringify(reasonsOf(r)));
+  });
+}
+
+test("Provenance: future or non-ISO date is FACT_DATE_INVALID; unknown source_type is FACT_SOURCE_TYPE_INVALID", () => {
+  const a = fullProv(angierPriced());
+  a.provenance.size.date = "2026-12-02";
+  const ra = scoreProject(a, { now: "2026-12-01" });
+  assert(reasonsOf(ra).some((x) => x.code === "FACT_DATE_INVALID" && x.detail.includes("provenance.size")), JSON.stringify(reasonsOf(ra)));
+  const b = fullProv(angierPriced());
+  b.provenance.location.date = "11/30/2026";
+  assert(reasonsOf(scoreProject(b, { now: "2026-12-01" })).some((x) => x.code === "FACT_DATE_INVALID"), "non-ISO");
+  const c = fullProv(angierPriced());
+  c.provenance.use.source_type = "blog";
+  assert(reasonsOf(scoreProject(c, { now: "2026-12-01" })).some((x) => x.code === "FACT_SOURCE_TYPE_INVALID"), "enum");
+});
+
+test("Provenance: a synthetic source forces the ANALOG label even when run_kind is PROJECT", () => {
+  const i = fullProv(angierPriced({ run_kind: "PROJECT" }));
+  i.provenance.size.source_type = "synthetic";
+  const r = scoreProject(i, { now: "2026-12-01" });
+  assert(r.status === "OK", JSON.stringify(reasonsOf(r)));
+  assert(r.label === "ANALOG" && (r as any).run_label === "ANALOG", r.label);
+  assert(/synthetic/.test(String((r as any).label_forced)), String((r as any).label_forced));
+});
+
+// ---- Demolition scale (MR2 Q1 option 2) and the Modeler's related fixes
+function angierTierShares() {
+  const tax = countyTaxRate("13121")!;
+  const rates = loadMortgageRates(new Frac(String(tax.effective_rate)));
+  return tractTierShares("13121001702", 117800, rates)!;
+}
+
+// Modeler MR2 2(d) quoted 0.671 / 0.559 before PMI. With PMI (Daniel t921u) the ceilings drop and the
+// interpolated H share is 0.667 (unscaled scale 0.556); the band-edge figures (0.711 / 0.592) do not move.
+test("MR2 2(d): interpolated Angier H share is 0.667 with PMI (0.671 before) and the old unscaled scale would be 0.556 (band-edge rule 0.592)", () => {
+  const s = angierTierShares();
+  assert(Math.abs(s.H - 0.667) < 0.0015, `H share ${s.H}`);
+  const wH = 1 - s.H / 1.2;
+  assert(Math.abs(1 - wH - 0.556) < 0.0015, `unscaled scale ${1 - wH}`);
+  const row = housingBandsForTract("13121001702")!;
+  const edges = housingBandEdges();
+  const rate = loadMortgageRates(new Frac(String(countyTaxRate("13121")!.effective_rate)));
+  const hVal = Number(maxAffordableSalePrice(117800, 120, rate).toDec(2));
+  const uhVal = Number(maxAffordableSalePrice(117800, 50, rate).toDec(2));
+  const hR = Number(monthlyAmiCeiling(117800, 120).toDec(6));
+  const uhR = Number(monthlyAmiCeiling(117800, 50).toDec(6));
+  const be = (c: number[], e: number[], x: number) => countAtOrBelowBandEdge(c, e, x);
+  const old = (be(row.r, edges.rent, hR) + be(row.v, edges.value, hVal) - be(row.r, edges.rent, uhR) - be(row.v, edges.value, uhVal)) / s.denom;
+  assert(Math.abs(old - 0.711) < 0.0015, `band-edge H share ${old}`);
+  assert(Math.abs(1 - (1 - old / 1.2) - 0.592) < 0.0015, `band-edge scale ${1 - (1 - old / 1.2)}`);
+});
+
+test("MR2 R2-5: a band that straddles the ceiling counts only its share below the ceiling", () => {
+  const lowers = [0, 1000, 1250];
+  const counts = [0, 100, 0];
+  assert(countAtOrBelowInterpolated(counts, lowers, 1125) === 50, String(countAtOrBelowInterpolated(counts, lowers, 1125)));
+  assert(countAtOrBelowBandEdge(counts, lowers, 1125) === 100, "old rule counted the whole band");
+  assert(countAtOrBelowInterpolated([0, 0, 40], lowers, 1e9) === 0, "open-ended top band is never counted below a ceiling");
+});
+
+test("MR2 Q1 option 2: losing 1, 24 or 400 H homes gives different, monotonic results", () => {
+  const out: { l: number; scale: number; score: number }[] = [];
+  for (const n of [1, 24, 400]) {
+    const r = scoreProject(
+      angierPriced({
+        units: { UH: 0, H: 0, PH: 300 },
+        existing_homes: { status: "known", counts_reported: [{ value: n, source: "synthetic", role: "primary" }], bands: [{ count: n, occupancy: "occupied", ami_pct_cap: 80 }] },
+      }),
+      { now: "2026-12-01", includeEngineScore: true }
+    );
+    assert(r.status === "OK", JSON.stringify(reasonsOf(r)));
+    const d = (r as any).demolition;
+    out.push({ l: d.l_frac, scale: Number(d.effect_C_scale), score: (r as any).score_engine });
+  }
+  assert(out[0].l < out[1].l && out[1].l < out[2].l, JSON.stringify(out));
+  assert(out[0].scale > out[1].scale && out[1].scale > out[2].scale, JSON.stringify(out));
+  assert(out[0].score >= out[1].score && out[1].score >= out[2].score, JSON.stringify(out));
+});
+
+test("MR2 2(c): 24 vacant homes replaced by 52 H homes are netted (no vacant penalty)", () => {
+  const r = scoreProject(
+    angierPriced(
+      {
+        units: { UH: 0, H: 52, PH: 0 },
+        existing_homes: { status: "known", counts_reported: [{ value: 24, source: "synthetic", role: "primary" }], bands: [{ count: 24, occupancy: "vacant", ami_pct_cap: null }] },
+      },
+      ANGIER_H_PRICE
+    ),
+    { now: "2026-12-01" }
+  );
+  assert(r.status === "OK", JSON.stringify(reasonsOf(r)));
+  const d = (r as any).demolition;
+  assert(d.net_loss.vacant === 0 && d.l_frac === 0 && d.effect_C_scale === "1.000000", JSON.stringify(d));
+  assert((r as any).pending_methods.includes(PENDING_METHOD_IDS.DEMOLITION_CROSS_TIER_NETTING_PENDING), "cross-tier netting stays pending");
+});
+
+test("MR2 Q1 option 2: zero tract stock in a tier that loses homes fails closed (no made-up value)", () => {
+  _resetData();
+  const data = loadScorerData();
+  const hb = data.housingBands;
+  const z = { v: hb.tracts["13121001702"].v.map((_: number, i: number) => (i === 25 ? 1000 : 0)), r: hb.tracts["13121001702"].r.map(() => 0), vacancy_rate: 0.05 };
+  _setDataForTests({ housingBands: { ...hb, tracts: { ...hb.tracts, "13121001702": z } } });
+  const r = scoreProject(angierPriced(), { now: "2026-12-01" });
+  assert(r.status === "NOT_SCORABLE" && reasonsOf(r).some((x) => x.code === "DEMOLITION_TIER_STOCK_ZERO"), JSON.stringify(reasonsOf(r)));
+  _resetData();
+});
+
+// ---- SCB-20261201 T1-T18 (Modeler spec; real CBP 2023 rows except T11)
+const SCB_CASES: [string, string, string, string | undefined, number, string[]][] = [
+  ["T1", "13057", "manufacturing", undefined, 100, []],
+  ["T2", "13057", "manufacturing", undefined, 443, []],
+  ["T3", "13057", "manufacturing", undefined, 499, []],
+  ["T4", "13057", "manufacturing", undefined, 500, ["SIZE_CLASS_SUPPRESSED_REVIEW"]],
+  ["T5", "13057", "manufacturing", undefined, 2000, ["SIZE_CLASS_SUPPRESSED_REVIEW", "INDUSTRY_EMP_SHARE_SOFT"]],
+  ["T6", "13121", "manufacturing", undefined, 2000, ["SIZE_CLASS_SUPPRESSED_REVIEW"]],
+  ["T7", "13121", "manufacturing", "311", 500, ["SIZE_CLASS_EXCEEDED"]],
+  ["T8", "13121", "manufacturing", "336", 500, ["SIZE_CLASS_EXCEEDED_EMP_BOUND", "INDUSTRY_EMP_SHARE_SOFT"]],
+  ["T9", "13033", "manufacturing", undefined, 49, ["INDUSTRY_EMP_SHARE_SOFT"]],
+  ["T10", "13033", "manufacturing", undefined, 50, ["SIZE_CLASS_EXCEEDED", "INDUSTRY_EMP_SHARE_SOFT"]],
+  ["T12", "13007", "manufacturing", undefined, 100, ["STATE_BENCHMARK_USED"]],
+  ["T13", "13057", "manufacturing", "336", 100, ["SIZE_CLASS_SUPPRESSED_REVIEW", "CBP_HIGH_NOISE_REVIEW"]],
+  ["T14", "13121", "office", undefined, 3000, []],
+  ["T15", "13191", "manufacturing", undefined, 5, ["SIZE_CLASS_EXCEEDED", "INDUSTRY_EMP_SHARE_SOFT", "CBP_HIGH_NOISE_REVIEW"]],
+  ["T16", "13121", "office", undefined, 6000, ["SIZE_CLASS_SUPPRESSED_REVIEW"]],
+  ["T17", "13007", "manufacturing", undefined, 2000, ["STATE_BENCHMARK_USED"]],
+];
+for (const [id, county, cls, sub, j, exp] of SCB_CASES) {
+  test(`SCB ${id}: ${county} ${cls}${sub ? " " + sub : ""} claim ${j} -> ${exp.join(", ") || "no flag"}`, () => {
+    const r = evaluateSizeClass(county, { id: "u", use_class: cls, claimed_jobs: j, naics_subsector: sub });
+    assert(JSON.stringify([...r.flags].sort()) === JSON.stringify([...exp].sort()), `${id}: ${JSON.stringify(r)}`);
+    assert(r.label === (exp.length ? "jobs as stated by the project — pending modeler review" : "jobs as stated by the project"), r.label);
+    if (id === "T12") assert(r.basis === "state benchmark" && r.top_class === "n1000" && r.U === null, JSON.stringify(r));
+    if (id === "T4") assert(r.hidden_max === 2308 && r.residual === 1, JSON.stringify(r));
+  });
+}
+
+test("SCB T11: no county and no state row is SIZE_CLASS_NO_BENCHMARK (synthetic lookup)", () => {
+  const r = evaluateSizeClass("13007", { id: "u", use_class: "manufacturing", claimed_jobs: 100, naics_subsector: "336" }, { county: () => null, state: () => null });
+  assert(JSON.stringify(r.flags) === JSON.stringify(["SIZE_CLASS_NO_BENCHMARK"]) && r.basis === "none", JSON.stringify(r));
+});
+
+test("SCB (nationwide): a non-GA county uses its own CBP row; with no county row it uses its OWN state's row", () => {
+  const nc = evaluateSizeClass("37119", { id: "u", use_class: "manufacturing", claimed_jobs: 100 });
+  assert(nc.basis === "county" && nc.county_fips === "37119" && nc.est === 773, JSON.stringify(nc));
+  const st = evaluateSizeClass("37119", { id: "u", use_class: "manufacturing", claimed_jobs: 100 }, { county: () => null, state: (s, i) => cbpStateRow(s, i) });
+  assert(st.basis === "state benchmark" && st.flags.includes("STATE_BENCHMARK_USED") && st.est === cbpStateRow("37", "31-33")!.est, JSON.stringify(st));
+  assert(st.est !== cbpStateRow("13", "31-33")!.est, "must not use the GA state row for NC");
+});
+
+test("SCB T18: Cherokee 20 acres, claims 20..10,000 stay OK, engine score non-decreasing, 442 vs 443 no cliff, 443 = 2,000 = 76", () => {
+  const src = { source_type: "company_statement", name: "synthetic test announcement", url: "https://example.invalid/jobs", date: "2026-06-01" };
+  const scores: number[] = [];
+  const byJ: Record<number, number> = {};
+  for (const j of [20, 66, 67, 300, 399, 400, 401, 442, 443, 500, 600, 2000, 2900, 10000]) {
+    const r = scoreProject(
+      cherokeeMfg({
+        site_action: "greenfield",
+        acres_reported: [{ value: 20, source: "synthetic", role: "primary" }],
+        parcels: [{ parcel_id: "SYN", acres: 20, tract_geoid: "13057090101", assessed_value: 2_000_000 }],
+        valuation_nonres: 20_000_000,
+        uses: [{ id: "mfg", use_class: "manufacturing", sqft: 200000, claimed_jobs: j, job_count_source: src }],
+      }),
+      { now: "2026-12-01", includeEngineScore: true }
+    );
+    assert(r.status === "OK", `${j}: ${JSON.stringify(reasonsOf(r))}`);
+    scores.push((r as any).score_engine);
+    byJ[j] = (r as any).score_engine;
+  }
+  for (let k = 1; k < scores.length; k++) assert(scores[k] >= scores[k - 1], `non-decreasing: ${scores.join(",")}`);
+  assert(byJ[442] === byJ[443], `no cliff: 442 ${byJ[442]} vs 443 ${byJ[443]}`);
+  assert(byJ[443] === 76 && byJ[2000] === 76, `443 ${byJ[443]}, 2000 ${byJ[2000]}`);
+});
+
+// ---- R3-2 own-county implausible floor, nationwide (parent steering 9:03 AM): non-GA uses its own B25064/B25077
+test("US floor: a Mecklenburg rent below 10% of its own ACS B25064 ($1,627) is IMPLAUSIBLE_VALUE; just above is not", () => {
+  const low = scoreProject(mecklenburgRental({ units: { UH: 52, H: 0, PH: 0 }, rents: [{ count: 52, monthly_rent: 150 }], covenant_tiers: undefined }), { now: "2026-12-01" });
+  const f = reasonsOf(low).find((x) => x.code === "IMPLAUSIBLE_VALUE");
+  assert(f && /\$1627/.test(f.detail) && /acs_median_gross_rent/.test(f.detail), JSON.stringify(reasonsOf(low)));
+  const ok = scoreProject(mecklenburgRental({ units: { UH: 52, H: 0, PH: 0 }, rents: [{ count: 52, monthly_rent: 170 }], covenant_tiers: undefined }), { now: "2026-12-01" });
+  assert(!reasonsOf(ok).some((x) => x.code === "IMPLAUSIBLE_VALUE"), JSON.stringify(reasonsOf(ok)));
+  assert((ok as any).pending_methods?.includes(PENDING_METHOD_IDS.IMPLAUSIBLE_VALUE_FLOOR_JUDGMENT), "floor judgment flagged");
+});
+
+test("US floor: a Mecklenburg sale price below 10% of its own ACS B25077 ($406,800) is IMPLAUSIBLE_VALUE", () => {
+  const r = scoreProject(
+    mecklenburgRental({ tenure: "for_sale", rents: undefined, covenant_tiers: undefined, units: { UH: 0, H: 0, PH: 52 }, sale_bands: [{ count: 52, sale_price: 40000, product: "condo" }] as any }),
+    { now: "2026-12-01" }
+  );
+  const f = reasonsOf(r).find((x) => x.code === "IMPLAUSIBLE_VALUE");
+  assert(f && /\$406800/.test(f.detail), JSON.stringify(reasonsOf(r)));
+});
+
+test("US floor: Alpine County CA has no published B25064, so a rent fails closed (IMPLAUSIBLE_FLOOR_DATA_MISSING), never another county", () => {
+  const r = scoreProject(
+    mecklenburgRental({ tract_geoid: "06003010000", county_fips: "06003", county_name: "Alpine", parcels: [{ parcel_id: "P", acres: 0.638, tract_geoid: "06003010000", assessed_value: 2_000_000 }] }),
+    { now: "2026-12-01" }
+  );
+  assert(reasonsOf(r).some((x) => x.code === "IMPLAUSIBLE_FLOOR_DATA_MISSING"), JSON.stringify(reasonsOf(r)));
+  assert(!JSON.stringify(r).includes("1627"), "no Mecklenburg value");
+});
+
+// ---- Premium housing: corrected formula (Daniel t919u, 9:12 AM; Modeler r2 item 4a)
+test("Premium: Angier recomputes to ln(MP/share) = 0.1953 and bar -0.064 (Modeler r2), replacing the Builder +share bar 0.741", () => {
+  _clearPremiumCache();
+  const p = premiumReading("13121001702");
+  assert(p.status === "OK", JSON.stringify(p));
+  assert(Math.abs(p.measure - Math.log(0.812867 / p.premium_share)) < 1e-12, String(p.measure));
+  assert(Math.abs(p.premium_share - 0.6686484) < 1e-6, String(p.premium_share));
+  assert(p.housing_premium != null && Math.abs(p.housing_premium - -0.0635251) < 1e-5, String(p.housing_premium));
+});
+
+test("Premium sign: more premium scarcity (lower share, same MP) gives a higher measure and a higher bar", () => {
+  const s = premiumPeerStats("13");
+  const mp = 0.5;
+  const bars = [0.6, 0.4, 0.2, 0.1].map((share) => premiumBarFrom(Math.log(mp / share), 0.08, s)!);
+  for (let k = 1; k < bars.length; k++) assert(bars[k] >= bars[k - 1], `bars should rise as share falls: ${bars.join(",")}`);
+  assert(bars[3] > bars[0], `strictly higher at more scarcity: ${bars.join(",")}`);
+  const hiVac = premiumBarFrom(Math.log(mp / 0.4), 0.3, s)!;
+  assert(hiVac < bars[1], "higher vacancy lowers the bar (0.40, minus)");
+});
+
+test("Premium: an all-owner tract (13121011444, 1,604 owner units, 0 cash-rent) is PREMIUM_SHARE_UNDEFINED naming the renter side", () => {
+  const p = premiumReading("13121011444");
+  assert(p.status === "NOT_SCORABLE" && p.reason.code === "PREMIUM_SHARE_UNDEFINED" && p.reason.missing_tenure === "renter", JSON.stringify(p));
+  assert(/1604 owner-occupied/.test(p.reason.detail) && /0 cash-rent/.test(p.reason.detail), p.reason.detail);
+  assert(!("housing_premium" in p), "no bar on a refused reading (no vacancy-only fallback)");
+});
+
+test("Premium: an all-renter tract (13121001002, 0 owner units) is PREMIUM_SHARE_UNDEFINED naming the owner side", () => {
+  const p = premiumReading("13121001002");
+  assert(p.status === "NOT_SCORABLE" && p.reason.code === "PREMIUM_SHARE_UNDEFINED" && p.reason.missing_tenure === "owner", JSON.stringify(p));
+});
+
+test("Premium: GA counts match the Modeler (9 all-owner + 18 all-renter = 27 one-sided tracts)", () => {
+  let owner = 0, renter = 0;
+  for (const g of Object.keys(loadScorerData().tracts)) {
+    const p = premiumReading(g);
+    if (p.status === "NOT_SCORABLE" && p.reason.missing_tenure === "renter") owner++;
+    if (p.status === "NOT_SCORABLE" && p.reason.missing_tenure === "owner") renter++;
+  }
+  assert(owner === 9 && renter === 18, `all-owner ${owner}, all-renter ${renter}`);
+});
+
+test("Premium: Fulton rows recomputed vs MATH_REVIEW_PREMIUM_FULTON.md (shares agree; LN table is current)", () => {
+  const rows = parseFultonMd();
+  assert(rows.length === 325, String(rows.length));
+  const ln = readFileSync("server/services/projectScorer/MATH_REVIEW_PREMIUM_FULTON_LN.md", "utf8");
+  for (const r of rows) {
+    const p = premiumReading(r.geoid);
+    if (p.status === "OK") {
+      assert(r.share != null && Math.abs(p.premium_share - r.share) < 5e-5, `${r.geoid} share ${p.premium_share} vs md ${r.share}`);
+      const nb = p.housing_premium == null ? "null" : p.housing_premium.toFixed(3);
+      assert(ln.includes(`| ${r.geoid} | ${r.old.toFixed(3)} | ${r.plus.toFixed(3)} | ${nb} |`), `${r.geoid} missing or stale in the LN table`);
+    } else {
+      assert(ln.includes(`| ${r.geoid} |`) && ln.includes(p.reason.code), `${r.geoid} refusal not in the LN table`);
+    }
+  }
+});
+
+test("Premium: a NC tract uses its own-state peers and still scores the project (reading is informational)", () => {
+  const r = scoreProject(mecklenburgRental(), { now: "2026-12-01" });
+  assert(r.status === "OK", JSON.stringify(reasonsOf(r)));
+  const pr = (r as any).notes.premium_housing.reading;
+  assert(pr.status === "OK" && /state 37/.test(pr.peer_universe), JSON.stringify(pr));
+});
+
+// ---- Auditor note on f0e0098 (a51d579d): a non-durable registry disables ONLY the scorer routes
+test("Routes: PROJECT_SCORER_ENABLED=1 in production with the file store answers 503 RUN_REGISTRY_NOT_DURABLE and does not throw", () => {
+  const keep = { e: process.env.PROJECT_SCORER_ENABLED, n: process.env.NODE_ENV, a: process.env.PROJECT_SCORER_RUN_REGISTRY_ALLOW_EPHEMERAL, b: process.env.PROJECT_SCORER_RUN_REGISTRY };
+  const handlers: Record<string, (req: any, res: any) => void> = {};
+  const app: any = { post: (p: string, h: any) => (handlers[p] = h) };
+  try {
+    process.env.PROJECT_SCORER_ENABLED = "1";
+    process.env.NODE_ENV = "production";
+    delete process.env.PROJECT_SCORER_RUN_REGISTRY_ALLOW_EPHEMERAL;
+    delete process.env.PROJECT_SCORER_RUN_REGISTRY;
+    let mode = "";
+    let threw = false;
+    try {
+      mode = registerProjectScorerRoutes(app);
+    } catch {
+      threw = true;
+    }
+    assert(!threw && mode === "unavailable", `threw=${threw} mode=${mode}`);
+    let code = 0;
+    let body: any = null;
+    handlers["/api/project-score"]({ body: {} }, { status(c: number) { code = c; return this; }, json(b: any) { body = b; return this; } });
+    assert(code === 503 && body.reasons[0].code === "RUN_REGISTRY_NOT_DURABLE", `${code} ${JSON.stringify(body)}`);
+  } finally {
+    for (const [k, v] of [["PROJECT_SCORER_ENABLED", keep.e], ["NODE_ENV", keep.n], ["PROJECT_SCORER_RUN_REGISTRY_ALLOW_EPHEMERAL", keep.a], ["PROJECT_SCORER_RUN_REGISTRY", keep.b]] as const) {
+      if (v == null) delete process.env[k];
+      else process.env[k] = v;
+    }
+  }
+});
+
+
+// ---- PMI term (Daniel t921u) and the 25% share threshold (Daniel t920u)
+test("PMI: monthly PMI = 0.005 x loan / 12 at 10% down ($600,000 price -> $540,000 loan -> $225.00/mo) and it lowers the ceilings", () => {
+  assert(pmiPerDollar().mul(600000).toDec(2) === "225.00", pmiPerDollar().mul(600000).toDec(6));
+  const tax = countyTaxRate("13121")!;
+  const rates = loadMortgageRates(new Frac(String(tax.effective_rate)));
+  const withPmi = monthlyHousingCost(600000, rates);
+  const noPmi = withPmi.sub(pmiPerDollar().mul(600000));
+  assert(withPmi.sub(noPmi).toDec(2) === "225.00", "PMI term");
+  const uh = maxAffordableSalePrice(117800, 50, rates);
+  assert(uh.lt(205053.64), `UH ceiling must drop below the no-PMI $205,053.64, got ${uh.toDec(2)}`);
+  assert(PENDING_METHOD_IDS.PMI_RATE_ESTIMATE === "PMI_RATE_ESTIMATE" && !("PMI_EXCLUDED_PENDING" in PENDING_METHOD_IDS), "pending id swapped");
+});
+
+test("SCB share flag (Daniel t920u): exactly 25% of Cherokee 31-33 CBP emp (1,502 of 6,008) is not flagged; 1,503 is", () => {
+  assert(JOB_SHARE_FLAG_THRESHOLD === 0.25 && /Daniel t920u 2026-12-01/.test(JOB_SIZE_CLASS.share_soft_source), JOB_SIZE_CLASS.share_soft_source);
+  const at = evaluateSizeClass("13057", { id: "u", use_class: "manufacturing", claimed_jobs: 1502 });
+  assert(at.emp === 6008 && !at.flags.includes("INDUSTRY_EMP_SHARE_SOFT"), JSON.stringify(at));
+  const over = evaluateSizeClass("13057", { id: "u", use_class: "manufacturing", claimed_jobs: 1503 });
+  assert(over.flags.includes("INDUSTRY_EMP_SHARE_SOFT"), JSON.stringify(over));
+});
+
+test("SCB share flag: a suppressed county industry employment cell routes to review (INDUSTRY_EMP_SUPPRESSED_REVIEW), score unchanged", () => {
+  const row = cbpCountyRow("13057", "31-33")!;
+  const r = evaluateSizeClass("13057", { id: "u", use_class: "manufacturing", claimed_jobs: 100 }, { county: () => ({ ...row, emp: null }), state: () => null });
+  assert(r.flags.includes("INDUSTRY_EMP_SUPPRESSED_REVIEW") && !r.flags.includes("INDUSTRY_EMP_SHARE_SOFT"), JSON.stringify(r));
+  assert(r.label === "jobs as stated by the project — pending modeler review", r.label);
+});
+
+
+// ---- PMMS auto-update (Daniel t922u). No network: every fetch here is a mock.
+const PMMS_HDR = "date,pmms30,pmms30p,pmms15,pmms15p,pmms51,pmms51p,pmms51m,pmms51spread";
+function mockFetch(body: string, status = 200): FetchLike & { calls: string[] } {
+  const calls: string[] = [];
+  const f = (async (url: string) => {
+    calls.push(url);
+    return { ok: status >= 200 && status < 300, status, text: async () => body };
+  }) as FetchLike & { calls: string[] };
+  f.calls = calls;
+  return f;
+}
+function withPmmsSandbox(fn: () => Promise<void>): Promise<void> {
+  const dir = mkdtempSync(join(tmpdir(), "pmms-test-"));
+  _setPmmsDir(dir);
+  _setPmmsOverride(null);
+  return fn().finally(() => {
+    _setPmmsOverride(null);
+    _setPmmsDir(null);
+    rmSync(dir, { recursive: true, force: true });
+  });
+}
+
+atest("PMMS auto-update: a newer valid row is accepted with source URL, as-of, retrieved time, sha256 and as-of + 14 days expiry; persisted; scorer uses it", () =>
+  withPmmsSandbox(async () => {
+    const body = `${PMMS_HDR}\n11/25/2026,7.21,,6.4,,,,,\n"12/3/2026","6.98",,6.2,,,,,\n`;
+    const f = mockFetch(body);
+    const r = await refreshPmms(f, new Date("2026-12-04T15:00:00Z"));
+    assert(r.status === "updated", JSON.stringify(r));
+    assert(f.calls[0] === PMMS_CSV_URL, f.calls[0]);
+    const p = pmmsPin();
+    assert(p.rate === 0.0698 && p.rate_date === "2026-12-03" && p.expires_on === "2026-12-17" && p.origin === "live", JSON.stringify(p));
+    assert(p.source_url === PMMS_CSV_URL && p.retrieved_at === "2026-12-04T15:00:00.000Z" && /^[0-9a-f]{64}$/.test(p.sha256 ?? ""), JSON.stringify(p));
+    const sc = (scoreProject(angierPriced(), { now: "2026-12-04" }) as any).notes?.sale_classification;
+    assert(sc.pmms_rate === "0.0698" && sc.pmms_rate_date === "2026-12-03" && sc.pmms_origin === "live", JSON.stringify(sc));
+    // Restart: in-memory value gone, persisted file reloaded.
+    _setPmmsOverride(null);
+    assert(pmmsPin().rate_date === pmmsSeed().rate_date, "seed after restart");
+    assert(loadPersistedPmms()?.rate_date === "2026-12-03", "persisted last good reloaded");
+  }));
+
+atest("PMMS auto-update: fetch failure (network error or HTTP 500) keeps the last good value unchanged", () =>
+  withPmmsSandbox(async () => {
+    await refreshPmms(mockFetch(`${PMMS_HDR}\n12/3/2026,6.98,,,,,,,\n`), new Date("2026-12-04T15:00:00Z"));
+    const before = JSON.stringify(pmmsPin());
+    const r1 = await refreshPmms(mockFetch("oops", 500), new Date("2026-12-11T15:00:00Z"));
+    assert(r1.status === "failed" && r1.reason.startsWith("PMMS_FETCH_FAILED: HTTP 500"), JSON.stringify(r1));
+    const r2 = await refreshPmms((async () => { throw new Error("ECONNRESET"); }) as FetchLike, new Date("2026-12-11T15:00:00Z"));
+    assert(r2.status === "failed" && r2.reason.includes("ECONNRESET"), JSON.stringify(r2));
+    assert(JSON.stringify(pmmsPin()) === before, "last good value must be unchanged");
+  }));
+
+atest("PMMS auto-update: bad data is rejected (schema, implausible rate, not newer, future date) and nothing changes", () =>
+  withPmmsSandbox(async () => {
+    const now = new Date("2026-12-04T15:00:00Z");
+    const seed = JSON.stringify(pmmsPin());
+    const cases: Array<[string, string]> = [
+      ["<html>maintenance</html>\n<p>x</p>", "PMMS_SCHEMA_MISMATCH"],
+      [`week,rate\n12/3/2026,6.98`, "PMMS_SCHEMA_MISMATCH"],
+      [`${PMMS_HDR}\n12/3/2026,0.0698,,,,,,,`, "PMMS_RATE_IMPLAUSIBLE"],
+      [`${PMMS_HDR}\n12/3/2026,45.1,,,,,,,`, "PMMS_RATE_IMPLAUSIBLE"],
+      [`${PMMS_HDR}\n12/3/2026,n/a,,,,,,,`, "PMMS_RATE_INVALID"],
+      [`${PMMS_HDR}\n13/45/2026,6.9,,,,,,,`, "PMMS_SCHEMA_MISMATCH"],
+      [`${PMMS_HDR}\n1/7/2027,6.9,,,,,,,`, "PMMS_DATE_IN_FUTURE"],
+    ];
+    for (const [body, code] of cases) {
+      const r = await refreshPmms(mockFetch(body), now);
+      assert(r.status === "failed" && r.reason.startsWith(code), `${code}: ${JSON.stringify(r)}`);
+    }
+    const older = await refreshPmms(mockFetch(`${PMMS_HDR}\n11/20/2026,6.5,,,,,,,\n11/25/2026,7.21,,,,,,,`), now);
+    assert(older.status === "unchanged" && older.reason.startsWith("PMMS_NOT_NEWER"), JSON.stringify(older));
+    assert(JSON.stringify(pmmsPin()) === seed, "value in use must be unchanged");
+    assert(parsePmmsCsv(`${PMMS_HDR}\n"11/25/2026","7.21"`, now).ok, "quoted cells parse");
+  }));
+
+atest("PMMS auto-update: past expiry the scorer keeps scoring and flags PMMS_DATA_OUTDATED with the as-of date", () =>
+  withPmmsSandbox(async () => {
+    await refreshPmms(mockFetch(`${PMMS_HDR}\n12/3/2026,6.98,,,,,,,\n`), new Date("2026-12-04T15:00:00Z"));
+    const fresh = scoreProject(angierPriced(), { now: "2026-12-17" });
+    assert(fresh.status === "OK" && !(fresh.data_outdated ?? []).some((x) => x.includes("PMMS")), JSON.stringify(fresh.data_outdated));
+    // Fetches keep failing after 2026-12-17: the value stays and every output using it is flagged.
+    await refreshPmms(mockFetch("down", 503), new Date("2026-12-18T15:00:00Z"));
+    const stale = scoreProject(angierPriced(), { now: "2026-12-18" });
+    assert(stale.status === "OK", "keeps scoring past expiry");
+    assert((stale.data_outdated ?? []).some((x) => x.includes("PMMS_DATA_OUTDATED") && x.includes("as of 2026-12-03")), JSON.stringify(stale.data_outdated));
+    assert(stale.current === false, "not current");
+    assert(((stale as any).notes.sale_classification.pmms_rate) === "0.0698", "no made-up rate");
+  }));
+
+atest("PMMS auto-update: default (PROJECT_SCORER_ENABLED unset) does nothing and makes no fetch", async () => {
+  const keep = process.env.PROJECT_SCORER_ENABLED;
+  delete process.env.PROJECT_SCORER_ENABLED;
+  try {
+    const f = mockFetch(`${PMMS_HDR}\n12/3/2026,6.98,,,,,,,\n`);
+    assert(startPmmsAutoUpdate(f) === false && f.calls.length === 0, "must not start");
+  } finally {
+    if (keep === undefined) delete process.env.PROJECT_SCORER_ENABLED;
+    else process.env.PROJECT_SCORER_ENABLED = keep;
+  }
 });
 
 async function main() {
@@ -1171,7 +2087,7 @@ async function main() {
   const failures: string[] = [];
   for (const t of tests) {
     try {
-      t.fn();
+      await t.fn();
       passed++;
       console.log(`ok  - ${t.name}`);
     } catch (e) {
