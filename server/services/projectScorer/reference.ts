@@ -2,6 +2,7 @@ import { Frac } from "./fraction.ts";
 import { ACS_INDS, CV_MAX, MIN_POP, isAcsMissing, type AcsInd } from "./params.ts";
 import { loadScorerData, type CountyRow, type TractRow } from "./loadData.ts";
 import type { IndicatorFlag, NotScorableReason } from "./types.ts";
+import { americaNewYorkIsoDate } from "./calendar.ts";
 
 export type ChosenIndicators = {
   vals: Record<string, Frac>;
@@ -216,8 +217,6 @@ export function freshnessFlags(
 }
 
 export function todayIso(d = new Date()): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
+  // America/New_York civil date, not the server's UTC date.
+  return americaNewYorkIsoDate(d);
 }

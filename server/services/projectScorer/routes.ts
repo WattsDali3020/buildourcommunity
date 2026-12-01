@@ -18,6 +18,10 @@ const VALIDATION_CODES = new Set([
   "AV_MISSING",
   "DISCREPANCY",
   "ACREAGE_CONFLICT",
+  "IMPLAUSIBLE_VALUE",
+  "IMPLAUSIBLE_FLOOR_DATA_MISSING",
+  "PROJECT_ID_REQUIRED",
+  "RUN_ID_COLLISION",
 ]);
 
 export function registerProjectScorerRoutes(app: Express): void {

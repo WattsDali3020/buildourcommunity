@@ -76,7 +76,7 @@ export type ProjectIntake = {
   tenure: "rent" | "for_sale" | "mixed";
   structure?: "1unit" | "5plus";
   units: UnitMix;
-  rents?: { count: number; monthly_rent: number }[];
+  rents?: { count: number; monthly_rent: number; /** Optional; used only when a pinned county HUD FMR is on file. */ bedrooms?: number }[];
   /** For-sale (and the for-sale portion of mixed) unit bands. Required when tenure is for_sale or mixed and units > 0. */
   sale_bands?: ForSaleBand[];
   covenant_tiers?: { count: number; ami_pct_cap: number | null }[];
