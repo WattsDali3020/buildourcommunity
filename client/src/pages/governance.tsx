@@ -185,7 +185,7 @@ export default function Governance() {
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
-                      <span>Dividend distribution percentages</span>
+                      <span>Community benefit choices</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
@@ -238,8 +238,7 @@ export default function Governance() {
             </CardHeader>
             <CardContent>
               <p className="text-sm text-muted-foreground mb-4">
-                Early investors from local communities have greater governance power. Voting power is weighted 
-                based on the phase in which tokens were purchased, ensuring local voices are prioritized.
+                In the proposed design, people who take part earlier from local communities can have a greater say. Voting power is weighted based on phase, so local voices are prioritized.
               </p>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div className="p-3 rounded-md bg-chart-3/10 border border-chart-3/20">
@@ -278,9 +277,7 @@ export default function Governance() {
               <div className="mt-4 p-3 rounded-md bg-primary/5 border border-primary/20 flex gap-2">
                 <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                 <p className="text-xs text-muted-foreground">
-                  <span className="font-medium text-foreground">Example:</span> A County Phase investor with 50 tokens has 75 voting power (50 x 1.5x), 
-                  while an International Phase investor with 100 tokens has 75 voting power (100 x 0.75x). 
-                  This ensures local community members maintain governance influence even against larger external investors.
+                  <span className="font-medium text-foreground">Example:</span> In the proposed design, a county resident can have a greater say than someone farther away who takes part later. This keeps local voices influential.
                 </p>
               </div>
             </CardContent>
