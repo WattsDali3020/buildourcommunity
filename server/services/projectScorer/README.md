@@ -4,18 +4,30 @@ Educational. Proposed design, not live, not an offer.
 
 This module is a TypeScript port of Daniel’s workspace v0.4 scorer (`revitascore_ref.py` + `v03_worked_example.py` alignment). It scores one **proposed project** from a filled intake, using that project’s own county FIPS, not a name lookup and never another county’s figures.
 
+Official decision log: `/workspace/artifacts/coordination/DANIEL_DECISIONS_2026-12-01.md`. See `NOTES.md` and `MATH_REVIEW.md` for the Dec 1, 2026 backlog.
+
 Entry points:
 - `scoreProject(intake, { now })` — fail-closed; returns `OK` or `NOT_SCORABLE` with a list of reasons
-- `POST /api/project-score` — mounted only when `PROJECT_SCORER_ENABLED=1`. Existing `/api/revitascore/:county/:projectType` is unchanged.
+- `POST /api/project-score` — mounted only when `PROJECT_SCORER_ENABLED=1`. Existing `/api/revitascore/:county/:projectType` is unchanged. The public body cannot supply `now`. Validation failures return HTTP 400.
 
 Intake is rebuilt into a record field-by-field. There is no fixture copy.
 
+Every output (scorable or not) carries:
+- `run_id` — hash of the input, data manifest, and code ref, plus the calendar timestamp
+- `label` — `PROJECT` or `ANALOG`, taken from the explicit intake field `run_kind` (never inferred)
+- `figures[]` — each figure has `source`, `county` (FIPS, or `national`), and `estimate` (with `judgment` or `county figure used` where that applies)
+- `claims_check` — `pass`, or the output becomes `CLAIMS_CHECK_FAILED`
+
 Approved branch rules (Dec 1, 2026):
-- Decision 4 option 1: same-county fallback, labeled per field (`county figure used` / missing or high MOE). If the county figure is also missing → `NOT_SCORABLE`.
-- Decision 5 option 3: freshness vs an injectable date. Expired sources set `data outdated: <source label>` and `current: false`. LODES 2023 expires 2027-01-30; QCEW expires 2027-06-30; others follow `data/sources_manifest.json`.
-- Decision 6: for-sale units need no rent roll. Each sale-price band is classified into UH / H / PH by mortgage affordability versus the project's own HUD MFI. `MORTGAGE_AFFORDABILITY` is `[NEW-METHOD]`, pending Daniel's approval (Freddie Mac PMMS 7.21% as of 2026-11-25; HUD 30% housing-cost convention reused from v0.4). No sale price → `sale price needed`.
-- Decision 7 option 1: demolished existing homes subtract from the housing effect using `DEMOLITION_LOSS_WEIGHTS` (`[NEW-METHOD]`, pending Forrester review). v0.4 has no equivalent unit-loss term. Unknown existing homes → `existing homes unknown`.
+- Decision 4: same-county fallback, labeled (`county figure used`). ACS sentinels such as -666666666 are missing. If the county figure is also missing → `NOT_SCORABLE`. Never Cherokee for another county.
+- Decision 5: freshness vs an injectable date. Expired sources set `data outdated: <source label>` and `current: false`. A missing manifest entry or expiry fails closed (`data outdated: vintage unknown`). LODES 2024 expires 2027-12-31; PMMS expires 10 days after the pinned rate date.
+- Decision 8: missing assessed value is `AV_MISSING` with the exact text `assessed value needed`. The output includes that county’s assessor URL from `data/ga_assessor_urls.json` (null + note when unverified; never guessed).
+- Decision 6 + A: for-sale units need no rent roll. Each sale-price band is classified into UH / H / PH by mortgage affordability versus the project’s own HUD MFI (pinned county MFI is not overridden by intake). Freddie Mac PMMS (pinned, weekly refresh script), 10% down, 30-year, HUD 30%, county ACS tax rate. Insurance is a judgment line. No sale price → `sale price needed`.
+- Decision D: demolished homes subtract as net loss per affordability tier, weighted by local scarcity (BOC policy `[NEW-METHOD]`). Adaptive reuse is flagged and not numerically applied until Daniel decides.
+- Decision 9 / M: storefront, office, grocery, and manufacturing are mapped. Grocery uses QCEW 445 and CBECS grocery 1,113 sf/worker. Manufacturing has no CBECS row; a sourced job count is required or the result is `JOB_COUNT_NEEDED`. Data centers and solar are `OUT_OF_SCOPE`.
+- Decision T: a site may list `{geoid, share}` tracts. The largest share is scored (lexicographically smallest GEOID on a tie) and disclosed. Area-weighted split comes later, once parcel boundaries load.
+- Decision P: premium housing is the county top value/rent band (ACS B25075 / B25063), any building type. The 80th-percentile cutoff is judgment.
 
 Display output never includes returns, ROI, “invest”, or token language.
 
-Tests: `npm run test:project-scorer`
+Tests: `npx tsx server/services/projectScorer/runTests.ts <evidence-outdir>` (or `PROJECT_SCORER_EVIDENCE_DIR`). The test runner will not write to a hardcoded path. PMMS refresh: `npx tsx server/services/projectScorer/scripts/refresh_pmms.ts` (not used on the request path).

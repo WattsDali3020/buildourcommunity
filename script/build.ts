@@ -1,6 +1,6 @@
 import { build as esbuild } from "esbuild";
 import { build as viteBuild } from "vite";
-import { rm, readFile } from "fs/promises";
+import { rm, readFile, mkdir, cp } from "fs/promises";
 
 // server deps to bundle to reduce openat(2) syscalls
 // which helps cold start times
@@ -59,6 +59,19 @@ async function buildAll() {
     external: externals,
     logLevel: "info",
   });
+
+  // Auditor N12: copy scorer data JSONs into dist so a production CJS bundle
+  // can load them without the source tree.
+  const dataSrc = "server/services/projectScorer/data";
+  const dataDests = [
+    "dist/server/services/projectScorer/data",
+    "dist/projectScorer/data",
+  ];
+  for (const dest of dataDests) {
+    await mkdir(dest, { recursive: true });
+    await cp(dataSrc, dest, { recursive: true });
+    console.log("copied project scorer data to", dest);
+  }
 }
 
 buildAll().catch((err) => {
