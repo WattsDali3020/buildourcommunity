@@ -8,7 +8,8 @@ This file flags measure changes that need a modeler recheck. It is not public co
 ## 2026-12-01 us-branch changes for Modeler recheck (supersedes conflicting text below)
 
 - **Premium (t919u, Modeler 4a applied exactly):** measure = ln(MP share / premium share); bar = clip((0.60·z(measure) − 0.40·z(vacancy)) / Σw / 2, −1, 1); peers own-state tracts pop ≥ 300, population SD; lower premium share → higher bar. One-sided tracts / share 0 → `PREMIUM_SHARE_UNDEFINED` (missing tenure named); 4(b) overridden by Daniel. GA peers n = 2,735 (mean 0.507232, SD 0.712866); vacancy n = 2,780 (mean 0.106233, SD 0.086783). Angier old +share bar 0.741 → −0.064. Fulton table: `MATH_REVIEW_PREMIUM_FULTON_LN.md`. Not done: 4c, 4e (MOE), 4f.
-- **PMI (t921u):** perDollarCost = 0.9·PI factor + (tax + insurance)/12 + 0.9·0.005/12. Fulton UH $205,053.64 → **$194,877.01**, H $492,128.73 → **$467,704.82** (half-up cents; exact rational for classification). Interpolated Angier H share 0.671 → 0.667 (MR2 2(d) unscaled scale 0.559 → 0.556); band-edge 0.711 / 0.592 unchanged. `PMI_RATE_ESTIMATE` pending.
+- **PMI (t921u):** perDollarCost = 0.9·PI factor + (tax + insurance)/12 + 0.9·0.005/12. Fulton UH $205,053.64 → **$194,877.01**, H $492,128.73 → **$467,704.82** (half-up cents; exact rational for classification). Interpolated Angier H share 0.671 → 0.667 (MR2 2(d) unscaled scale 0.559 → 0.556); band-edge 0.711 / 0.592 unchanged. `PMI_RATE_ESTIMATE` stays pending with label "estimate (Daniel t921u/t924u); backed by the cited sources". Sources (retrieved 2026-12-01): (1) Arch MI rate card MCUS-B0283B, effective 2026-02-09, https://mortgage.archgroup.com/wp-content/uploads/sites/4/MCUS-B0283B-AMI-BP-Monthly-FICO-Rate-Card.pdf (saved raw/arch_mi_MCUS-B0283B.pdf, sha256 6798f9389354c6a3d348409e92eaefb25b1be9efd090e85a2402776872e5815d): 85.01–90% LTV, 25% coverage, 0.46% (FICO 720–739), 0.55% (FICO 700–719); (2) Freddie Mac, "Breaking down PMI", https://myhome.freddiemac.com/buying/breaking-down-pmi: $30–$70/month per $100,000 borrowed.
+- **Property tax (Daniel t923u, 2026-12-01):** keep the ACS effective rate B25103 / B25077 (Fulton 0.879032%). Decision, not pending.
 - **PMMS:** auto-updated (t922u), see NOTES.md item 4. Seed 7.21% as of 2026-11-25.
 - **Job share (t920u):** 25% of county CBP 2023 industry employment, flag only, `J × 4 > emp`.
 
@@ -138,7 +139,7 @@ Atlanta FY2026 MFI $117,800, Fulton tax 0.879032% ($4,033 / $458,800):
 
 Quitman County 13239 has no usable ACS medians and fails closed with `county tax rate needed`.
 
-Displayed dollar ceilings are rounded **half-up to the nearest cent**. Classification uses the exact rational and is not rounded. The exact UH ceiling is $205,053.639215…; half-up is **$205,053.64**. A previous doc figure of $205,053.63 was `Frac.toDec(2)`, which truncates toward −∞. Homeowners insurance is 0.40% of sale price (judgment). PMI was excluded in r3; t921u adds PMI 0.50% of the loan per year (`PMI_RATE_ESTIMATE`, estimate pending public source).
+Displayed dollar ceilings are rounded **half-up to the nearest cent**. Classification uses the exact rational and is not rounded. The exact UH ceiling is $205,053.639215…; half-up is **$205,053.64**. A previous doc figure of $205,053.63 was `Frac.toDec(2)`, which truncates toward −∞. Homeowners insurance is 0.40% of sale price (judgment). PMI was excluded in r3; t921u adds PMI 0.50% of the loan per year (`PMI_RATE_ESTIMATE`, estimate (Daniel t921u/t924u); backed by the cited sources).
 
 
 ## Manufacturing job-count plausibility (Decision M / t889u option 2)
@@ -184,7 +185,7 @@ These are bug fixes and labeling. No demolition, premium-housing, or manufacturi
 
 **R3-5 / R3-3 (no scoring-math change):** `PROJECT_SCORER_RUN_REGISTRY=memory` is refused in `NODE_ENV=production` (`RUN_REGISTRY_NOT_DURABLE`). The default file store at `server/services/projectScorer/var/run_registry` is not durable on Replit or redeploys; in production it fails closed unless `PROJECT_SCORER_RUN_REGISTRY_ALLOW_EPHEMERAL=1`. Every required scorer data file, including `ga_county_median_rents.json`, is listed in `input_checksums`. No DB migration was applied.
 
-- `NONRES_CAP_PER_SF = 200` is a v0.2.2 placeholder. It is now listed in `pending_methods[]` as `NONRES_CAP_PER_SF_PLACEHOLDER` whenever nonresidential square footage is used, and is disclosed in the docs.
+- *(Superseded by Daniel t928u, 2026-12-01: the constant is deleted and replaced by sourced RLB Q3 2026 commercial costs by county; unsourced areas get COMMERCIAL_COST_NEEDED. See NOTES.md item 8.)* `NONRES_CAP_PER_SF = 200` was a v0.2.2 placeholder. It is now listed in `pending_methods[]` as `NONRES_CAP_PER_SF_PLACEHOLDER` whenever nonresidential square footage is used, and is disclosed in the docs.
 - Office QCEW uses the project's **own county**. Preferred code is NAICS **54**. If that county does not disclose 54 but does disclose supersector **1024**, 1024 is used and labeled (this is Cherokee's situation today). If neither can be derived from own-county data, the result is `OFFICE_QCEW_UNDISCLOSED`. Another county's code is never copied.
 - Suppressed QCEW employment cells, and suppressed LODES jobs/resident-worker cells when they are needed for the jobs plausibility check, fail closed with `JOB_DATA_SUPPRESSED` (the disclosure code is in the detail). They are not skipped silently.
 - `ga_tract_indicators.json` → `source.acs` no longer says "LODES 2023". ACS is 2020–2024; LODES fields are documented under `source.lodes` (2024).
