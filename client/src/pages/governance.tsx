@@ -284,8 +284,8 @@ export default function Governance() {
             </CardHeader>
             <CardContent>
               <p className="text-sm text-muted-foreground mb-6">
-                When community engagement reaches 75%, the phase auto-advances via PhaseManager smart contract. 
-                No gatekeepers — the community drives momentum.
+                In the proposed design, if community engagement reached 75%, a phase would be able to advance via PhaseManager.
+                Educational. Proposed design, not live, not an offer.
               </p>
               <div className="text-center py-8 text-muted-foreground" data-testid="text-no-engagement">
                 <p className="text-sm">No active property phases yet. Engagement meters will appear once properties are live.</p>
@@ -294,8 +294,9 @@ export default function Governance() {
                 <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                 <p className="text-xs text-muted-foreground">
                   <span className="font-medium text-foreground">75% threshold:</span>{" "}
-                  The vertical line on each bar marks the 75% engagement threshold. Once reached, 
-                  PhaseManager.sol automatically advances the property to the next phase via Chainlink Automation.
+                  The vertical line on each bar would mark a 75% engagement threshold in the proposed design.
+                  If that threshold were reached, PhaseManager.sol would be able to advance the property to the next phase.
+                  Educational. Proposed design, not live, not an offer.
                 </p>
               </div>
             </CardContent>

@@ -690,7 +690,7 @@ export default function Litepaper() {
                     <div className="p-4 rounded-xl bg-chart-2/10 border border-chart-2/20 text-center">
                       <RefreshCw className="h-8 w-8 mx-auto mb-2 text-chart-2" />
                       <h5 className="font-semibold text-sm">PhaseManager.sol</h5>
-                      <p className="text-xs text-muted-foreground">Chainlink Automation for phase advancement, vote-to-earn bonuses, post-execution health tracking</p>
+                      <p className="text-xs text-muted-foreground">Chainlink Automation for proposed phase advancement and post-execution health tracking. Educational. Proposed design, not live, not an offer.</p>
                     </div>
                     <div className="p-4 rounded-xl bg-chart-4/10 border border-chart-4/20 text-center">
                       <Landmark className="h-8 w-8 mx-auto mb-2 text-chart-4" />
@@ -830,16 +830,16 @@ function getProposedVotingPower(uint256 propertyId, address voter)
 
               <Section id="engagement" title="Engagement & Phase Advancement" icon={Activity} alternate>
                 <p className="text-lg leading-relaxed mb-8 text-muted-foreground">
-                  RevitaHub uses a SimCity-inspired engagement model where community participation directly 
-                  drives property advancement. When 75% of token holders actively participate in governance, 
-                  the property automatically advances to the next pricing phase via Chainlink Automation.
+                  In the proposed design, community participation would help decide when a phase may advance.
+                  If engagement were high, a phase would be able to advance. Educational. Proposed design, not live, not an offer.
                 </p>
 
                 <Subsection title="75% Engagement Threshold">
                   <p className="leading-relaxed mb-6 text-muted-foreground">
-                    The PhaseManager contract tracks voter participation for each property. When the ratio 
-                    of active voters to eligible voters reaches 75% (7500 basis points), and a minimum 
-                    7-day engagement period has passed, phase advancement is triggered automatically.
+                    In the proposed design, PhaseManager would track participation for each property.
+                    If the ratio of active voters to eligible voters reached 75%, and a minimum
+                    7-day engagement period had passed, a phase would be able to advance.
+                    Educational. Proposed design, not live, not an offer. This is not a claim that current code already does this.
                   </p>
 
                   <CodeBlock 
@@ -867,11 +867,11 @@ function _checkPhaseAdvancement(uint256 propertyId, uint256 engagementPercent) i
 
                 <Subsection title="Chainlink Automation">
                   <p className="leading-relaxed mb-6 text-muted-foreground">
-                    Phase advancement is fully decentralized through Chainlink Automation. The PhaseManager 
-                    implements <code className="text-xs bg-muted px-1 py-0.5 rounded">AutomationCompatibleInterface</code>, 
-                    with <code className="text-xs bg-muted px-1 py-0.5 rounded">checkUpkeep()</code> scanning all tracked 
-                    properties and <code className="text-xs bg-muted px-1 py-0.5 rounded">performUpkeep()</code> executing 
-                    advancement when thresholds are met. No centralized trigger required.
+                    In the proposed design, phase advancement would be able to run through Chainlink Automation.
+                    PhaseManager would implement <code className="text-xs bg-muted px-1 py-0.5 rounded">AutomationCompatibleInterface</code>,
+                    with <code className="text-xs bg-muted px-1 py-0.5 rounded">checkUpkeep()</code> scanning tracked
+                    properties and <code className="text-xs bg-muted px-1 py-0.5 rounded">performUpkeep()</code> executing
+                    advancement if thresholds were met. Educational. Proposed design, not live, not an offer.
                   </p>
 
                   <CodeBlock 
@@ -1594,7 +1594,7 @@ function updateLeagueScore(uint256 propertyId, uint256 newScore)
                   <FeatureCard 
                     icon={RefreshCw}
                     title="Automation (Keepers)"
-                    description="PhaseManager.sol implements AutomationCompatibleInterface for trustless, decentralized phase advancement when 75% engagement is reached."
+                    description="In the proposed design, PhaseManager.sol would use AutomationCompatibleInterface so a phase could advance if engagement were high. Educational. Proposed design, not live, not an offer."
                   />
                   <FeatureCard 
                     icon={Globe}

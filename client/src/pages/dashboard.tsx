@@ -545,7 +545,7 @@ export default function Dashboard() {
                 <Wallet className="h-5 w-5 text-primary" />
                 My Holdings
               </CardTitle>
-              <CardDescription>Per-property token breakdown with phase multipliers</CardDescription>
+              <CardDescription>Per-property token breakdown by funding phase</CardDescription>
             </CardHeader>
             <CardContent>
               {holdings.length > 0 ? (
@@ -553,10 +553,10 @@ export default function Dashboard() {
                   {holdings.map((h, index) => {
                     const phase = (h as any).purchasePhase || "county";
                     const multiplierMap: Record<string, { label: string; color: string }> = {
-                      county: { label: "County", color: "text-green-500" },
-                      state: { label: "State", color: "text-blue-500" },
-                      national: { label: "National", color: "text-purple-500" },
-                      international: { label: "International", color: "text-amber-500" },
+                      county: { label: "County funding phase", color: "text-green-500" },
+                      state: { label: "State funding phase", color: "text-blue-500" },
+                      national: { label: "National funding phase", color: "text-purple-500" },
+                      international: { label: "International funding phase", color: "text-amber-500" },
                     };
                     const phaseInfo = multiplierMap[phase] || multiplierMap.county;
                     const tokenValue = h.tokenCount * parseFloat(h.averagePurchasePrice || "0");
@@ -577,9 +577,6 @@ export default function Dashboard() {
                               <Badge variant="outline" className="text-xs">
                                 {phaseInfo.label}
                               </Badge>
-                              <span className={`text-xs ${phaseInfo.color}`}>
-                                Proposed design, not a live vote weight
-                              </span>
                             </div>
                           </div>
                         </div>
