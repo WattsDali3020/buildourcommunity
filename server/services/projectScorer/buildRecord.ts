@@ -5,7 +5,6 @@
 import { Frac } from "./fraction.ts";
 import {
   DEMOLITION_AFFORDABLE_AMI_MAX,
-  DEMOLITION_LOSS_WEIGHTS,
   OBS_AGE_YEARS,
   OBS_IMP_LAND_MAX,
   TIER_H_MAX,
@@ -31,7 +30,7 @@ export type BuiltRecord = {
   rents: { count: number; monthly_rent: number }[];
   sale_bands: ForSaleBand[];
   covenant_tiers: { count: number; ami_pct_cap: number | null }[];
-  uses: { id: string; use_class: string; sqft: number; claimed_jobs: number }[];
+  uses: { id: string; use_class: string; sqft: number; claimed_jobs?: number; job_count_source?: import("./types.ts").JobCountSource }[];
   valuation_res: Frac;
   valuation_nonres: Frac;
   abated_share: Frac;
@@ -95,10 +94,8 @@ function demolitionLoss(bands: ExistingHomesBand[]): BuiltRecord["existing"] {
       category_counts.occupied_market += b.count;
     }
   }
-  const weighted_loss = new Frac(0)
-    .add(DEMOLITION_LOSS_WEIGHTS.occupied_affordable.mul(category_counts.occupied_affordable))
-    .add(DEMOLITION_LOSS_WEIGHTS.occupied_market.mul(category_counts.occupied_market))
-    .add(DEMOLITION_LOSS_WEIGHTS.vacant.mul(category_counts.vacant));
+  // Weighted loss is computed in score.ts (Decision D net-by-tier × scarcity).
+  const weighted_loss = new Frac(0);
   const count = bands.reduce((s, b) => s + b.count, 0);
   return { status: "known", count, bands, weighted_loss, category_counts };
 }
@@ -164,9 +161,9 @@ export function buildRecord(intake: ProjectIntake): BuiltRecord {
       { count: units.PH, ami_pct_cap: null },
     ].filter((t) => t.count > 0),
     uses: (intake.uses ?? []).map((u) => ({ ...u })),
-    valuation_res: new Frac(String(intake.valuation_res ?? 0)),
-    valuation_nonres: new Frac(String(intake.valuation_nonres ?? 0)),
-    abated_share: new Frac(String(intake.abated_share ?? 0)),
+    valuation_res: new Frac(String(intake.valuation_res as number)),
+    valuation_nonres: new Frac(String(intake.valuation_nonres as number)),
+    abated_share: new Frac(String(intake.abated_share as number)),
     year_built: intake.year_built ?? intake.parcels.find((p) => p.year_built != null)?.year_built ?? null,
     existing,
   };

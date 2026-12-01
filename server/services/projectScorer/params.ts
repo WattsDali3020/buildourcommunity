@@ -1,6 +1,7 @@
 /**
  * Parameters ported from workspace revitascore_ref.py PARAMS and v03_worked_example.py.
- * Values and roles are unchanged unless a block is marked [NEW-METHOD].
+ * Values and roles are unchanged unless a block is marked [NEW-METHOD] or a Dec 1, 2026 decision.
+ * Official decision log: /workspace/artifacts/coordination/DANIEL_DECISIONS_2026-12-01.md
  */
 import { Frac } from "./fraction.ts";
 
@@ -48,12 +49,38 @@ export const OBS_IMP_LAND_MAX = new Frac("1.0");
 export const OBS_AGE_YEARS = 50;
 export const RANGE_LIMITS = { acres: 1000, units: 5000, sqft: 5_000_000, jobs: 100_000, value: 10 ** 10 };
 
-export const USE_CLASSES: Record<string, { cbecs: string; qcew: string }> = {
-  clinic: { cbecs: "Clinic or other outpatient", qcew: "621" },
-  office_admin_prof: { cbecs: "Administrative or professional", qcew: "1024" },
-  restaurant: { cbecs: "Restaurant or cafeteria", qcew: "722" },
-  retail_store: { cbecs: "Retail store", qcew: "44-45" },
-  warehouse: { cbecs: "Warehouse", qcew: "493" },
+/** JUDGMENT. Reject $1-type assessed values; not a statutory floor. */
+export const ASSESSED_VALUE_MIN = 1000;
+/** JUDGMENT. Typo ceiling, same order as RANGE_LIMITS.value (1e10). */
+export const ASSESSED_VALUE_MAX = RANGE_LIMITS.value;
+
+/** JUDGMENT. Acceptable cited HUD MFI range (annual dollars) for an unlisted county. */
+export const HUD_MFI_MIN = 20_000;
+export const HUD_MFI_MAX = 500_000;
+
+/** Earliest as_of accepted (start of the pinned ACS 5-year period). */
+export const AS_OF_MIN = "2020-01-01";
+
+/**
+ * Census ACS special/missing sentinels. Any estimate at or below -222222222 is
+ * treated as missing so Decision 4 same-county fallback applies, and the value
+ * is skipped in percentile ranks. Documented specials include -666666666,
+ * -222222222, -333333333, -555555555, -888888888, -999999999.
+ */
+export const ACS_SENTINEL_THRESHOLD = -222222222;
+export function isAcsMissing(v: number | null | undefined): boolean {
+  return v == null || Number.isNaN(v) || v <= ACS_SENTINEL_THRESHOLD;
+}
+
+export const USE_CLASSES: Record<string, { cbecs: string; qcew: string; needs_cbecs_density: boolean }> = {
+  clinic: { cbecs: "Clinic or other outpatient", qcew: "621", needs_cbecs_density: true },
+  office_admin_prof: { cbecs: "Administrative or professional", qcew: "1024", needs_cbecs_density: true },
+  restaurant: { cbecs: "Restaurant or cafeteria", qcew: "722", needs_cbecs_density: true },
+  retail_store: { cbecs: "Retail store", qcew: "44-45", needs_cbecs_density: true },
+  warehouse: { cbecs: "Warehouse", qcew: "493", needs_cbecs_density: true },
+  grocery: { cbecs: "Grocery store or food market", qcew: "445", needs_cbecs_density: true },
+  // Manufacturing has no CBECS row. Jobs come from a sourced project count (Decision M).
+  manufacturing: { cbecs: "Manufacturing (no CBECS row)", qcew: "31-33", needs_cbecs_density: false },
 };
 
 export const ACS_INDS = [
@@ -77,7 +104,6 @@ export const COMP: Record<NeedKey, readonly string[]> = {
   E: ["medval", "medhh"],
 };
 
-// v0.3.1 / v0.4 weight and alignment parameters (all JUDGMENT in the worked example)
 export const W_MIN = new Frac(10);
 export const W_MAX = new Frac(40);
 export const C_GAIN = new Frac(1, 3);
@@ -96,67 +122,167 @@ export const NEED_FLOOR = new Frac(1, 2);
 export const ALIGN_CAP = new Frac(69);
 
 /**
- * [NEW-METHOD] Decision 7 option 1 (Daniel, Dec 1, 2026, 7:02 AM ET).
- * Demolished existing homes subtract from the housing effect (C).
+ * [NEW-METHOD] Decision D (Daniel, Dec 1, 2026, 7:36 AM ET, t888u option 2).
+ * Replaces the uncalibrated 1.0 / 0.4 / 0.2 occupancy weights.
  *
- * v0.4 / v0.2.2 has no equivalent unit-loss term. S_REUSE["demolish_replace"] = 1
- * is a *land-reuse* credit on Effect A (obsolete acres / site action), not a
- * subtraction for homes taken down. These weights are pending review by the
- * BOC Forrester Systems Modeler. They are not calibrated.
+ * Net loss per affordability tier, weighted by local scarcity:
+ *   L_tier = max(0, existing_tier − new_tier)
+ *   scarcity_w_tier = clamp(1 − tract_share_tier / (2 × TARGET_MIX_tier), 0, 1)
+ *   L_frac = sum(L_tier × scarcity_w_tier) / max(existing_count, 1)
+ *   EC' = EC × (1 − L_frac)   // subtracted as a share of C; not diluted by new project size P
  *
- * Occupied affordable (area HUD tiers, AMI cap <= 80) carries the heaviest loss.
+ * Tract shares use ACS 2020–2024 B25063 (cash rent) and B25075 (owner value)
+ * mapped to UH/H/PH with the project's own HUD MFI (rent: 30% of AMI / 12;
+ * value: the mortgage-affordability ceiling at that AMI). Vacant existing
+ * units use overall vacancy (B25002) with
+ *   scarcity_w_vacant = clamp(1 − vacancy_rate / 0.10, 0, 1).  [JUDGMENT 10% anchor]
+ *
+ * This is a BOC policy layer, not a Forrester term (Urban Dynamics has no
+ * displacement/tenant-harm term). Forrester's §5.5 finding that demolition
+ * can help when underemployed housing is in surplus is the reason surplus
+ * tiers get a near-zero weight.
+ *
+ * Adaptive reuse: the numeric loss is not applied; the output flags
+ * "demolition treatment under adaptive reuse pending Daniel."
  */
-export const DEMOLITION_LOSS_WEIGHTS = {
-  occupied_affordable: new Frac(1),
-  occupied_market: new Frac("0.4"),
-  vacant: new Frac("0.2"),
+export const DEMOLITION_METHOD = {
+  id: "DEMOLITION_NET_TIER_SCARCITY",
+  method: "NEW-METHOD",
+  policy: "BOC policy (not Forrester)",
+  decision: "DANIEL_DECISIONS_2026-12-01.md row D, t888u option 2",
+  vacant_vacancy_anchor: new Frac("0.10"), // JUDGMENT
 } as const;
 
+/** Occupied units at or below this AMI cap are the "affordable" existing-homes class for labels. */
 export const DEMOLITION_AFFORDABLE_AMI_MAX = 80;
+
+/** @deprecated Replaced by Decision D net-by-tier scarcity. Kept only so a leftover import fails loudly if reused. */
+export const DEMOLITION_LOSS_WEIGHTS = null;
 
 export const SITE_ACTIONS = Object.keys(S_REUSE);
 
 export const GA_STATE_FIPS = "13";
 
 /**
- * [NEW-METHOD] Decision 6 (Daniel, Dec 1, 2026, 7:02 AM ET, approved as scope).
- * For-sale units (condo, townhome, SFH) need no rent roll. Each sale-price band
- * is classified into the same UH / H / PH tiers as rentals by the monthly
- * housing cost implied by the price versus the project's own HUD MFI.
- *
- * v0.4 (revitascore_ref.py, v03_worked_example.py) and
- * RevitaScore_Methodology_v1.docx have no mortgage-affordability assumptions
- * for for-sale units. housing_cost_share reuses v0.4 RENT_SHARE_OF_INCOME
- * (HUD's 30% of income housing-cost convention). The interest rate, down
- * payment, and term follow the Freddie Mac PMMS 30-year survey convention.
- * annual_tax_and_insurance_share is a labeled judgment, not a cited millage
- * or premium survey. This object is pending Daniel's approval.
- *
- * Sources:
- * - Freddie Mac Primary Mortgage Market Survey (PMMS), 30-year Fixed-Rate
- *   Mortgage average 7.21% as of 2026-11-25.
- *   https://www.freddiemac.com/pmms (retrieved 2026-12-01).
- *   PMMS covers conventional, conforming, fully amortizing purchase loans
- *   for borrowers who put 20% down and have excellent credit
- *   (Freddie Mac PMMS FAQ / Nov 25, 2026 release).
- * - HUD 30% housing-cost convention, already PARAMS.RENT_SHARE_OF_INCOME
- *   in v0.4 (used for rental AMI ceilings: 0.30 × AMI × MFI / 12).
+ * Decision A / t892u option 2 (Daniel, Dec 1, 2026, 7:39 AM ET).
+ * Approved mortgage terms (no longer [NEW-METHOD] except the insurance line):
+ *   - Rate: pinned Freddie Mac PMMS 30-year (weekly refresh script; no live request-path fetch)
+ *   - 10% down, 30-year term
+ *   - 30% of income on housing (HUD convention; v0.4 RENT_SHARE_OF_INCOME)
+ *   - County effective property tax from ACS B25103/B25077 (cited). No 1.5% default.
+ *     Missing county rate → "county tax rate needed".
+ * Insurance remains a separate JUDGMENT line (no public county-level source on file).
  */
-export const MORTGAGE_AFFORDABILITY = {
-  annual_interest_rate: new Frac("0.0721"),
-  pmms_series: "30-year Fixed-Rate Mortgage",
-  pmms_rate_date: "2026-11-25",
-  pmms_source:
-    "Freddie Mac Primary Mortgage Market Survey (PMMS), https://www.freddiemac.com/pmms",
-  pmms_retrieved_at: "2026-12-01",
-  down_payment_share: new Frac("0.20"), // PMMS 20% down convention
-  term_years: 30, // PMMS 30-year FRM
-  housing_cost_share: RENT_SHARE_OF_INCOME, // HUD 30% convention (v0.4)
-  /**
-   * JUDGMENT. Combined annual property tax + homeowners insurance as a share
-   * of sale price (1.5%). Not in v0.4 or the methodology docx; not a cited
-   * county millage or insurance survey. PMI is omitted because the PMMS 20%
-   * down payment meets the conventional no-PMI threshold. Pending Daniel's approval.
-   */
-  annual_tax_and_insurance_share: new Frac("0.015"),
+export const MORTGAGE_DOWN_PAYMENT_SHARE = new Frac("0.10");
+export const MORTGAGE_TERM_YEARS = 30;
+/**
+ * JUDGMENT. Annual homeowners insurance as a share of sale price (0.40%).
+ * No public county-level premium survey was on disk or cited for this pass.
+ * [NEW-METHOD] remains only on this insurance line.
+ */
+export const MORTGAGE_INSURANCE_RATE_JUDGMENT = new Frac("0.004");
+export const MORTGAGE_INSURANCE_NOTE =
+  "JUDGMENT. Annual homeowners insurance of 0.40% of sale price. No public county-level source was cited. This line is the only remaining [NEW-METHOD] mortgage item.";
+
+/**
+ * [NEW-METHOD] Decision M (t889u option 2). Plausibility vs the project's own
+ * county QCEW (never another county). Thresholds are judgment, not a BLS rule.
+ */
+export const JOB_COUNT_PLAUSIBILITY = {
+  method: "NEW-METHOD",
+  moderate_vs_avg_establishment: 3,
+  extreme_vs_avg_establishment: 20,
+  moderate_vs_county_industry_emp: new Frac("0.10"),
+  extreme_vs_county_industry_emp: new Frac("0.50"),
+  source_types: ["permit_filing", "economic_development_announcement", "company_statement"] as const,
+};
+
+export const USE_CLASS_ALIASES: Record<string, string> = {
+  storefront: "retail_store",
+  retail: "retail_store",
+  office: "office_admin_prof",
+};
+
+/** Decision 9: not scored, and not UNSUPPORTED_USE_CLASS. Reason text contains "out of scope". */
+export const OUT_OF_SCOPE_USE_CLASSES: Record<string, string> = {
+  data_center: "data centers are out of scope",
+  solar: "solar is out of scope",
+};
+
+export function resolveUseClass(useClass: string): string {
+  return USE_CLASS_ALIASES[useClass] ?? useClass;
+}
+
+export function isOutOfScopeUseClass(useClass: string): boolean {
+  const r = resolveUseClass(useClass);
+  return useClass in OUT_OF_SCOPE_USE_CLASSES || r in OUT_OF_SCOPE_USE_CLASSES;
+}
+
+export function useClassSpec(useClass: string): { cbecs: string; qcew: string; needs_cbecs_density: boolean } | undefined {
+  return USE_CLASSES[resolveUseClass(useClass)];
+}
+
+/**
+ * Decision 9 (t885u option 1) as corrected by the Forrester Modeler.
+ * Forrester classifies enterprise by AGE, not industry: any new business
+ * building is New Enterprise. Do not map manufacturing (or any class) to
+ * Declining by industry. Grocery uses QCEW 445. Storefront/office/grocery
+ * density may use only cited CBECS 2018 Table B16 factors. Manufacturing
+ * has no CBECS row — no invented sf/worker.
+ */
+export const USE_CLASS_FACTORS = {
+  retail_store: {
+    aliases: ["storefront", "retail"],
+    cbecs: "Retail store",
+    sf_per_worker: 1700,
+    sf_source: "EIA CBECS 2018 Table B16, median square feet per worker (Retail store = 1700), already in cbecs_sf_per_worker.json",
+    qcew: "44-45",
+    qcew_source: "BLS QCEW CY2025 average annual pay, pinned Cherokee slice only",
+    forrester_age: "New Enterprise when the project is new construction; reuse keeps the existing stock (S_REUSE). Not mapped to Mature or Declining by industry.",
+  },
+  office_admin_prof: {
+    aliases: ["office"],
+    cbecs: "Administrative or professional",
+    sf_per_worker: 625,
+    sf_source: "EIA CBECS 2018 Table B16 (Administrative or professional = 625), already in cbecs_sf_per_worker.json",
+    qcew: "1024",
+    qcew_source: "BLS QCEW CY2025, pinned Cherokee slice (NAICS 54 suppressed in Cherokee → supersector 1024)",
+    forrester_age: "New Enterprise when the project is new construction; reuse keeps the existing stock (S_REUSE).",
+  },
+  grocery: {
+    aliases: ["grocery"],
+    cbecs: "Grocery store or food market",
+    sf_per_worker: 1113,
+    sf_source: "EIA CBECS 2018 Table B16, median square feet per worker (Grocery store or food market = 1113), already in cbecs_sf_per_worker.json",
+    qcew: "445",
+    qcew_source: "BLS QCEW CY2025 NAICS 445 (food and beverage retailers), pinned Cherokee 13057 only. Not 44-45.",
+    forrester_age: "New Enterprise when the project is new construction; reuse keeps the existing stock (S_REUSE).",
+  },
+  manufacturing: {
+    aliases: ["manufacturing"],
+    cbecs: null,
+    sf_per_worker: null,
+    sf_source: "CBECS has no manufacturing row. No invented sf/worker is used. Jobs come from a sourced project count (Decision M).",
+    qcew: "31-33",
+    qcew_source: "BLS QCEW CY2025, Cherokee 13057 only, pay $67,239, emp 5,795, estabs 262. Other counties are not filled from Cherokee.",
+    forrester_age: "New Enterprise when the project is new construction. Not mapped to Declining Industry by being manufacturing.",
+  },
+} as const;
+
+export function sfPerWorkerForUse(useClass: string, cbecs: Record<string, number>): number | null {
+  const resolved = resolveUseClass(useClass);
+  const spec = USE_CLASSES[resolved];
+  if (!spec) return null;
+  if (!spec.needs_cbecs_density) return null;
+  const factor = (USE_CLASS_FACTORS as Record<string, { sf_per_worker?: number | null }>)[resolved];
+  if (factor?.sf_per_worker != null) return factor.sf_per_worker;
+  const v = cbecs[spec.cbecs];
+  return v == null ? null : v;
+}
+
+/** Methods that must appear in the top-level pending_methods[] when they are in use. */
+export const PENDING_METHOD_IDS = {
+  DEMOLITION_NET_TIER_SCARCITY: "DEMOLITION_NET_TIER_SCARCITY",
+  MORTGAGE_INSURANCE_RATE_JUDGMENT: "MORTGAGE_INSURANCE_RATE_JUDGMENT",
+  JOB_COUNT_PLAUSIBILITY: "JOB_COUNT_PLAUSIBILITY",
 } as const;
