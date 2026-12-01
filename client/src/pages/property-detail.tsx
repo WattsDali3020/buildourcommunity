@@ -384,7 +384,7 @@ export default function PropertyDetail() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <DollarSign className="h-5 w-5 text-chart-3" />
-                    Investment Preview
+                    Project Score Preview
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
