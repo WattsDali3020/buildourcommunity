@@ -8,7 +8,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { FORMULA_VERSION } from "./params.ts";
 import { loadScorerData } from "./loadData.ts";
 import { calendarStamp } from "./calendar.ts";
-import { allocateRunSeq, _resetPersistentRegistry } from "./runRegistry.ts";
+import { allocateRunSeq, _resetPersistentRegistry, RunIdCollisionError } from "./runRegistry.ts";
 
 export { calendarStamp } from "./calendar.ts";
 export { RunIdCollisionError, RunRegistryNotDurableError } from "./runRegistry.ts";
@@ -24,7 +24,7 @@ export type ClaimedFigure = {
   county: string;
   /** true if the figure is an estimate (survey, model, or judgment). */
   estimate: boolean;
-  estimate_reason?: "judgment" | "county figure used" | "ACS estimate" | "computed" | "project-stated" | "national series";
+  estimate_reason?: "judgment" | "county figure used" | "ACS estimate" | "computed" | "project-stated" | "national series" | "CBP 2023 county" | "CBP 2023 state (state-level fallback, not county data)";
 };
 
 export type ClaimsCheck = "pass" | "fail";
@@ -61,20 +61,36 @@ export function isProjectIdSlug(value: unknown): value is string {
   return typeof value === "string" && PROJECT_ID_PATTERN.test(value) && value.length >= 2 && value.length <= PROJECT_ID_MAX;
 }
 
-export function buildOfficialRunId(projectId: string, now: string): string {
+/** A seq allocated before scoring (Postgres mode, async route path). Must match project_id and date. */
+export type PreallocatedRun = { project_id: string; yyyymmdd: string; seq: number };
+
+/** project_id the run_id will use for this raw intake (slug or "unspecified"). */
+export function runProjectIdFor(rawIntake: unknown): string {
+  const rawId = rawIntake && typeof rawIntake === "object" ? (rawIntake as { project_id?: unknown }).project_id : undefined;
+  return isProjectIdSlug(rawId) ? rawId : UNSPECIFIED_PROJECT_ID;
+}
+
+export function buildOfficialRunId(projectId: string, now: string, pre?: PreallocatedRun): string {
   const yyyymmdd = calendarStamp(now);
-  const n = allocateRunSeq(projectId, yyyymmdd);
+  let n: number;
+  if (pre) {
+    if (pre.project_id !== projectId || pre.yyyymmdd !== yyyymmdd || !Number.isInteger(pre.seq) || pre.seq < 1) {
+      throw new RunIdCollisionError(`preallocated run seq does not match ${projectId} on ${yyyymmdd}; failing closed`);
+    }
+    n = pre.seq;
+  } else {
+    n = allocateRunSeq(projectId, yyyymmdd);
+  }
   return `${projectId}-${yyyymmdd}-r${String(n).padStart(2, "0")}`;
 }
 
-export function buildRunId(rawIntake: unknown, now: string): {
-  run_id: string;
-  trace_id: string;
-  input_hash: string;
-  manifest_hash: string;
-  code_ref: string;
-  project_id: string;
-} {
+/** Trace fields only; never touches run_registry (Daniel S17: rejected intakes get no run number). */
+export function buildRunTrace(rawIntake: unknown, now: string): { trace_id: string; input_hash: string; manifest_hash: string; code_ref: string; project_id: string } {
+  const t = traceParts(rawIntake, now);
+  return t;
+}
+
+function traceParts(rawIntake: unknown, now: string) {
   const input_hash = sha256(stable(rawIntake)).slice(0, 16);
   let manifest_hash = "manifest-unavailable";
   try {
@@ -86,10 +102,21 @@ export function buildRunId(rawIntake: unknown, now: string): {
   const stamp = calendarStamp(now);
   const nonce = randomBytes(4).toString("hex");
   const trace_id = `${input_hash}-${manifest_hash.slice(0, 8)}-${code_ref}-${stamp}-${nonce}`;
-  const rawId = rawIntake && typeof rawIntake === "object" ? (rawIntake as { project_id?: unknown }).project_id : undefined;
-  const project_id = isProjectIdSlug(rawId) ? rawId : UNSPECIFIED_PROJECT_ID;
-  const run_id = buildOfficialRunId(project_id, now);
-  return { run_id, trace_id, input_hash, manifest_hash, code_ref, project_id };
+  const project_id = runProjectIdFor(rawIntake);
+  return { trace_id, input_hash, manifest_hash, code_ref, project_id };
+}
+
+export function buildRunId(rawIntake: unknown, now: string, pre?: PreallocatedRun): {
+  run_id: string;
+  trace_id: string;
+  input_hash: string;
+  manifest_hash: string;
+  code_ref: string;
+  project_id: string;
+} {
+  const t = traceParts(rawIntake, now);
+  const run_id = buildOfficialRunId(t.project_id, now, pre);
+  return { run_id, ...t };
 }
 
 export function requireRunKind(raw: unknown): { kind?: RunKind; reason?: { code: string; detail: string } } {

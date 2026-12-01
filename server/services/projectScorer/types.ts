@@ -163,6 +163,11 @@ export type ScoreOk = {
   notes: Record<string, unknown>;
   /** Every [NEW-METHOD] actually used on this run. */
   pending_methods: string[];
+  /** Detail text (with citations where they exist) for each pending method emitted. */
+  pending_method_details?: Record<string, string>;
+  /** Run-level flags (e.g. COMMERCIAL_COST_NEEDED, Daniel t928u). Flags never invent a value. */
+  flags?: string[];
+  commercial_cost_message?: string;
   assessor?: AssessorLink;
   /** Set when parcels span tracts and a share list was provided. */
   tract_disclosure?: string;
@@ -196,7 +201,9 @@ export type ScoreNot = {
   assessor?: AssessorLink;
   pending_methods?: string[];
   tract_disclosure?: string;
-  run_id: string;
+  /** null when the intake was rejected before validation passed (Daniel S17): no run number allocated. */
+  run_id: string | null;
+  run_id_status?: string;
   /** Hash/nonce trace; not the official run_id. */
   trace_id: string;
   label: OutputLabel;
@@ -218,4 +225,6 @@ export type ScoreOptions = {
   includeEngineScore?: boolean;
   /** Test-only: append a figure with a blank source to force CLAIMS_CHECK_FAILED. */
   _testIncompleteClaim?: boolean;
+  /** Postgres mode (t925u): seq allocated by the async route before scoring. */
+  preallocatedRun?: { project_id: string; yyyymmdd: string; seq: number };
 };

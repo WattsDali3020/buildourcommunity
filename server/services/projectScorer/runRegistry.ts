@@ -8,10 +8,10 @@
  *   is configured). Path: PROJECT_SCORER_RUN_REGISTRY_DIR, else
  *   server/services/projectScorer/var/run_registry.
  * - Postgres run_registry table when PROJECT_SCORER_RUN_REGISTRY=postgres and
- *   DATABASE_URL is set. The generated migration is in
- *   ./migrations/0001_run_registry.sql and must not be applied to a production
- *   database from this pass. This module does not import server/db.ts and does
- *   not open DATABASE_URL on the default request path.
+ *   DATABASE_URL is set (runRegistryPg.ts; Daniel t925u). The table comes from
+ *   ./migrations/0001_run_registry.sql, applied once by Daniel after Auditor review.
+ *   This module does not import server/db.ts and does not open DATABASE_URL in
+ *   the default (file) mode.
  *
  * A unique-key collision fails closed (RUN_ID_COLLISION). The allocator never
  * returns a (project_id, date, seq) that is already committed. Retrying a
@@ -68,6 +68,9 @@ export function runRegistryBackend(): RunRegistryBackend {
 export function assertRunRegistryDurable(): void {
   if (process.env.NODE_ENV !== "production") return;
   const backend = runRegistryBackend();
+  if (backend === "postgres" && !process.env.DATABASE_URL) {
+    throw new RunRegistryNotDurableError("PROJECT_SCORER_RUN_REGISTRY=postgres needs DATABASE_URL (RUN_REGISTRY_NOT_DURABLE)");
+  }
   if (backend === "memory") {
     throw new RunRegistryNotDurableError(
       "PROJECT_SCORER_RUN_REGISTRY=memory is not durable and is refused when NODE_ENV=production (RUN_REGISTRY_NOT_DURABLE)"
@@ -76,12 +79,12 @@ export function assertRunRegistryDurable(): void {
   if (backend === "file") {
     if (process.env.PROJECT_SCORER_RUN_REGISTRY_ALLOW_EPHEMERAL === "1") {
       console.warn(
-        "[project-scorer] The default file store at server/services/projectScorer/var/run_registry is not durable on Replit or redeploys. Allowed only because PROJECT_SCORER_RUN_REGISTRY_ALLOW_EPHEMERAL=1. The scorer should stay behind PROJECT_SCORER_ENABLED until the registry is backed by Postgres (needs Daniel's DB go-ahead) or other durable storage."
+        `[project-scorer] The file store at ${runRegistryDir()} is not durable on Replit or redeploys. Allowed only because PROJECT_SCORER_RUN_REGISTRY_ALLOW_EPHEMERAL=1. The scorer should stay behind PROJECT_SCORER_ENABLED until the registry is backed by Postgres (needs Daniel's DB go-ahead) or other durable storage.`
       );
       return;
     }
     throw new RunRegistryNotDurableError(
-      "The default file store at server/services/projectScorer/var/run_registry is not durable on Replit or redeploys. The project scorer must stay behind PROJECT_SCORER_ENABLED until the registry is backed by Postgres (needs Daniel's DB go-ahead) or other durable storage. Refusing NODE_ENV=production with the file store unless PROJECT_SCORER_RUN_REGISTRY_ALLOW_EPHEMERAL=1 (RUN_REGISTRY_NOT_DURABLE)."
+      `The file store at ${runRegistryDir()} (Auditor F8: the configured path) is not durable on Replit or redeploys. The project scorer must stay behind PROJECT_SCORER_ENABLED until the registry is backed by Postgres (needs Daniel's DB go-ahead) or other durable storage. Refusing NODE_ENV=production with the file store unless PROJECT_SCORER_RUN_REGISTRY_ALLOW_EPHEMERAL=1 (RUN_REGISTRY_NOT_DURABLE).`
     );
   }
 }
@@ -200,8 +203,10 @@ export function allocateRunSeq(projectId: string, yyyymmdd: string): number {
     return allocateInMemoryIndex(projectId, yyyymmdd);
   }
   if (process.env.PROJECT_SCORER_RUN_REGISTRY === "postgres") {
+    // Postgres allocation is async and happens in the route (runRegistryPg.ts) before scoring; the
+    // seq is passed in via ScoreOptions.preallocatedRun. Reaching here means none was given: fail closed.
     throw new RunIdCollisionError(
-      "Postgres run_registry is configured, but this pass does not open or migrate a production DATABASE_URL. Apply server/services/projectScorer/migrations/0001_run_registry.sql only to a non-production test database, or use the file store."
+      "PROJECT_SCORER_RUN_REGISTRY=postgres allocates run_ids in the async route path (runRegistryPg.ts); no preallocated seq was supplied, failing closed"
     );
   }
   return allocateInFile(projectId, yyyymmdd);
