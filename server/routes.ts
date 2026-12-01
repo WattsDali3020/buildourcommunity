@@ -2923,7 +2923,8 @@ export async function registerRoutes(
 
   // Project-level scorer (new path). No-op unless PROJECT_SCORER_ENABLED=1.
   // Does not alter GET /api/revitascore/:county/:projectType.
-  registerProjectScorerRoutes(app);
+  // Daniel S17: POST requires sign-in via the existing isAuthenticated middleware (no new auth or data).
+  registerProjectScorerRoutes(app, { requireAuth: isAuthenticated });
 
   return httpServer;
 }

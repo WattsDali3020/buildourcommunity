@@ -22,7 +22,9 @@ import {
   LOCK_AMI,
   NEED_FLOOR,
   NG2_ON,
-  NONRES_CAP_PER_SF,
+  COMMERCIAL_COST_CATEGORY,
+  COMMERCIAL_COST_POINT,
+  COMMERCIAL_COST_NEEDED_MESSAGE,
   NO_HOUSING_C,
   PREVIEW_CAP,
   RES_CAP_MULT,
@@ -37,9 +39,11 @@ import {
   UNLOCK_BAND,
   HOMEOWNERS_INSURANCE_RATE_JUDGMENT,
   PENDING_METHOD_IDS,
+  PENDING_METHOD_DETAILS,
   AS_OF_MIN,
   sfPerWorkerForUse,
   useClassSpec,
+  resolveUseClass,
   UPLIFT_FULL,
   WAGE_HI,
   WAGE_LO,
@@ -52,6 +56,7 @@ import { applyMixedRetier, loadMortgageRates, saleClassificationNotes, type Mort
 import { netTierDemolition } from "./demolition.ts";
 import {
   assessorLinkForFips,
+  commercialCostFor,
   countyTaxRate,
   hudForProject,
   isGeorgia,
@@ -71,7 +76,7 @@ import type {
   ScoreOptions,
   ScoreResult,
 } from "./types.ts";
-import { buildRunId, claimsCheck, fig, RunIdCollisionError, RunRegistryNotDurableError, UNSPECIFIED_PROJECT_ID, calendarStamp, type ClaimedFigure } from "./claims.ts";
+import { buildRunId, buildRunTrace, claimsCheck, fig, RunIdCollisionError, RunRegistryNotDurableError, UNSPECIFIED_PROJECT_ID, calendarStamp, type ClaimedFigure } from "./claims.ts";
 import { validateIntake } from "./validate.ts";
 import { premiumReading } from "./premium.ts";
 
@@ -311,10 +316,15 @@ function effects(rec: BuiltRecord, vals: Record<string, Frac>, countyFips: strin
       capRes = RES_CAP_MULT.mul(tu).mul(new Frac(String(Math.round(per))));
     }
   }
+  // Daniel t928u: nonresidential cap = RES_CAP_MULT x sum(sqft_u x own-county sourced cost for the use's
+  // category). Any use without a sourced cost -> COMMERCIAL_COST_NEEDED and NO commercial capital
+  // component (fmvNon = 0). No default, national or neighboring-area number exists.
   const nonresSf = rec.uses.reduce((s, u) => s + u.sqft, 0);
-  const capNon = RES_CAP_MULT.mul(nonresSf).mul(NONRES_CAP_PER_SF);
+  const commercialCost = commercialCostBlock(rec.uses, countyFips);
+  const capNon = commercialCost.cap_usd;
   const fmvRes = rec.valuation_res.lt(capRes) || capRes.isZero() && tu === 0 ? rec.valuation_res : minFrac(rec.valuation_res, capRes);
-  const fmvNon = rec.valuation_nonres.lt(capNon) || nonresSf === 0 ? rec.valuation_nonres : minFrac(rec.valuation_nonres, capNon);
+  const fmvNon =
+    nonresSf === 0 ? rec.valuation_nonres : commercialCost.status !== "sourced" || !capNon ? ZERO : minFrac(rec.valuation_nonres, capNon);
   const fmv = fmvRes.add(fmvNon);
   const avPost = AV_RATIO.mul(fmv);
   const ratio = avPost.div(rec.av_pre);
@@ -338,8 +348,9 @@ function effects(rec: BuiltRecord, vals: Record<string, Frac>, countyFips: strin
     tract_jobs_per_worker: jr.toDec(6),
     uses: usesOut,
     demolition,
+    ...(nonresSf > 0 ? { commercial_cost: { ...commercialCost, cap_usd: capNon ? capNon.toDec(2) : null } } : {}),
   };
-  return { eff, notes, demolition, usedQcew, usedCbecs, vj };
+  return { eff, notes, demolition, usedQcew, usedCbecs, vj, commercialCost: nonresSf > 0 ? commercialCost : null };
 }
 
 function absFrac(x: Frac): Frac {
@@ -442,15 +453,15 @@ function collectFigures(out: Record<string, any>, raw: unknown, countyFips?: str
     figs.push(fig("notes.sale_classification.property_tax_rate", sc.property_tax_rate, sc.property_tax_source, cty, true, "ACS estimate"));
     figs.push(fig("notes.sale_classification.insurance_rate", sc.insurance_rate, sc.insurance_note, cty, true, "judgment"));
     for (let i = 0; i < (sc.bands || []).length; i++) {
-      figs.push(fig(`notes.sale_classification.bands.${i}.monthly_housing_cost`, sc.bands[i].monthly_housing_cost, "computed P&I plus county tax plus judgment insurance from the project-stated sale price and cited rate sources", cty, true, "computed"));
+      figs.push(fig(`notes.sale_classification.bands.${i}.monthly_housing_cost`, sc.bands[i].monthly_housing_cost, "computed P&I plus county tax plus judgment insurance plus PMI estimate (cited) from the project-stated sale price and cited rate sources", cty, true, "computed"));
     }
   }
   if (out.notes?.county_tax_rate?.rate != null) {
     figs.push(fig("notes.county_tax_rate.rate", out.notes.county_tax_rate.rate, out.notes.county_tax_rate.source, cty, true, "ACS estimate"));
   }
   for (const b of (out.notes?.job_size_class_benchmark ?? []) as SizeClassResult[]) {
-    if (b.U != null) figs.push(fig(`notes.job_size_class_benchmark.${b.use_id}.U`, b.U, `Census CBP 2023 (${b.basis === "county" ? "cbp23co" : "cbp23st"}), NAICS ${b.naics_key}, largest published size class upper bound`, b.basis === "county" ? cty : stateFipsOf(cty), true, "computed"));
-    if (b.emp != null) figs.push(fig(`notes.job_size_class_benchmark.${b.use_id}.emp`, b.emp, `Census CBP 2023, NAICS ${b.naics_key}, March 2023 employment (noise flag ${b.emp_nf})`, b.basis === "county" ? cty : stateFipsOf(cty), true, "ACS estimate"));
+    if (b.U != null) figs.push(fig(`notes.job_size_class_benchmark.${b.use_id}.U`, b.U, `Census CBP 2023 (${b.basis === "county" ? "cbp23co" : "cbp23st"}), NAICS ${b.naics_key}, largest published size class upper bound${b.basis === "county" ? "" : "; state-level fallback, not county data"}`, b.basis === "county" ? cty : stateFipsOf(cty), true, "computed"));
+    if (b.emp != null) figs.push(fig(`notes.job_size_class_benchmark.${b.use_id}.emp`, b.emp, `Census CBP 2023, NAICS ${b.naics_key}, March 2023 employment (noise flag ${b.emp_nf})`, b.basis === "county" ? cty : stateFipsOf(cty), true, b.basis === "county" ? "CBP 2023 county" : "CBP 2023 state (state-level fallback, not county data)"));
   }
   if (out.notes?.verified_jobs != null) {
     figs.push(fig("notes.verified_jobs", out.notes.verified_jobs, "computed from project-stated job counts and/or CBECS 2018 Table B16 density caps, with BLS QCEW CY2025 annual average pay (own_code 5) for the project's own county", cty, true, "computed"));
@@ -477,11 +488,59 @@ function collectFigures(out: Record<string, any>, raw: unknown, countyFips?: str
   return figs;
 }
 
-function emit(raw: unknown, now: string, opts: ScoreOptions, out: Record<string, any>): ScoreResult {
+/** Daniel t928u: sourced commercial cost per use, own county only. */
+export function commercialCostBlock(uses: { id: string; use_class: string; sqft: number }[], countyFips: string) {
+  const rows: Record<string, unknown>[] = [];
+  const missing: string[] = [];
+  let cap = ZERO;
+  for (const u of uses) {
+    if (!(u.sqft > 0)) continue;
+    const cls = resolveUseClass(u.use_class);
+    const category = Object.hasOwn(COMMERCIAL_COST_CATEGORY, cls) ? COMMERCIAL_COST_CATEGORY[cls] : null;
+    const row = category ? commercialCostFor(countyFips, category) : null;
+    if (!row) {
+      missing.push(`${u.id} (${cls}${category ? ` -> ${category}` : ": no RLB category"})`);
+      rows.push({ use_id: u.id, use_class: cls, category, sourced: false });
+      continue;
+    }
+    const perSf = row[COMMERCIAL_COST_POINT];
+    cap = cap.add(RES_CAP_MULT.mul(u.sqft).mul(new Frac(String(perSf))));
+    rows.push({
+      use_id: u.id, use_class: cls, category, sqft: u.sqft, usd_per_sf: perSf, point: COMMERCIAL_COST_POINT,
+      range_usd_per_sf: [row.low_usd_per_sf, row.high_usd_per_sf], area: row.area, area_rule: row.area_rule,
+      citation: { publisher: row.publisher, table: row.table, url: row.url, vintage: row.vintage, accessed: row.accessed, sha256: row.source_sha256 },
+      sourced: true,
+    });
+  }
+  if (missing.length) {
+    return {
+      status: "COMMERCIAL_COST_NEEDED" as const,
+      flag: "COMMERCIAL_COST_NEEDED",
+      message: COMMERCIAL_COST_NEEDED_MESSAGE,
+      detail: `No sourced commercial construction cost for county ${countyFips}: ${missing.join("; ")}. No commercial capital component is scored; no default, national or neighboring-area value is used.`,
+      uses: rows,
+      cap_usd: null as Frac | null,
+    };
+  }
+  return { status: "sourced" as const, flag: null, message: null, detail: null, uses: rows, cap_usd: cap as Frac | null };
+}
+
+/** Daniel S17 (t934u): the run number is allocated only after the intake passes validation. */
+export const RUN_ID_NOT_ALLOCATED =
+  "NOT_ALLOCATED: the intake was rejected before it passed validation, so no run number was allocated and run_registry was not touched (Daniel S17)";
+
+/** True when validateIntake rejects the intake. Such requests must never allocate a run number (S17). */
+export function intakeRejected(raw: unknown, now: string = todayIso()): boolean {
+  const v = validateIntake(raw, now);
+  if (v.reasons.length) return true;
+  return v.intake!.as_of > now; // the as_of upper bound is applied in scoreProject (BAD_DATE)
+}
+
+function emit(raw: unknown, now: string, opts: ScoreOptions, out: Record<string, any>, allocate = true): ScoreResult {
   const withAssessor = attachAssessor(out);
-  let trace: ReturnType<typeof buildRunId>;
+  let trace: { run_id: string | null } & ReturnType<typeof buildRunTrace>;
   try {
-    trace = buildRunId(raw, now);
+    trace = allocate ? buildRunId(raw, now, opts.preallocatedRun) : { run_id: null, ...buildRunTrace(raw, now) };
   } catch (err) {
     if (err instanceof RunRegistryNotDurableError) {
       const stamp = calendarStamp(now);
@@ -543,6 +602,7 @@ function emit(raw: unknown, now: string, opts: ScoreOptions, out: Record<string,
   if (label === "UNSET") check = { ok: false, missing: [...check.missing, "label"] };
   const meta = {
     run_id: trace.run_id,
+    ...(trace.run_id === null ? { run_id_status: RUN_ID_NOT_ALLOCATED } : {}),
     trace_id: trace.trace_id,
     label,
     run_label: label,
@@ -595,7 +655,7 @@ export function scoreProject(rawIntake: unknown, opts: ScoreOptions = {}): Score
       county_fips: (rawIntake as any)?.county_fips,
       tract_disclosure: (rawIntake as any)?._tract_disclosure,
       pending_methods: checked.usedImplausibleFloor ? [PENDING_METHOD_IDS.IMPLAUSIBLE_VALUE_FLOOR_JUDGMENT] : undefined,
-    });
+    }, false);
   }
   const intake = checked.intake!;
   const reasons: NotScorableReason[] = [];
@@ -666,6 +726,8 @@ export function scoreProject(rawIntake: unknown, opts: ScoreOptions = {}): Score
   }
 
   if (reasons.length) {
+    // S17: an as_of after the calendar date is an intake validation failure -> no run number.
+    const allocate = !reasons.some((r) => r.code === "BAD_DATE");
     return emit(rawIntake, now, opts, {
       status: "NOT_SCORABLE",
       ...common,
@@ -676,7 +738,7 @@ export function scoreProject(rawIntake: unknown, opts: ScoreOptions = {}): Score
       tract_geoid: rec.geoid,
       county_fips: rec.county_fips,
       indicator_flags: chosen.flags,
-    });
+    }, allocate);
   }
 
   if (valsMissing(chosen.vals)) {
@@ -694,7 +756,7 @@ export function scoreProject(rawIntake: unknown, opts: ScoreOptions = {}): Score
   }
 
   const needs = needFromVals(chosen.vals, stateFipsOf(rec.county_fips));
-  const { eff, notes, vj } = effects(rec, chosen.vals, rec.county_fips, reasons);
+  const { eff, notes, vj, commercialCost } = effects(rec, chosen.vals, rec.county_fips, reasons);
   if (reasons.length) {
     return emit(rawIntake, now, opts, {
       status: "NOT_SCORABLE",
@@ -760,7 +822,7 @@ export function scoreProject(rawIntake: unknown, opts: ScoreOptions = {}): Score
     else if (b && !row.jobs_label) row.jobs_label = b.label;
   }
   const nonresSfUsed = rec.uses.reduce((s, u) => s + (u.sqft || 0), 0);
-  if (nonresSfUsed > 0) pending_methods.push(PENDING_METHOD_IDS.NONRES_CAP_PER_SF_PLACEHOLDER);
+  if (nonresSfUsed > 0) pending_methods.push(PENDING_METHOD_IDS.COMMERCIAL_COST_MAPPING_JUDGMENT);
   if (checked.usedImplausibleFloor) pending_methods.push(PENDING_METHOD_IDS.IMPLAUSIBLE_VALUE_FLOOR_JUDGMENT);
 
   const reliable = reliableFromFlags(chosen.flags);
@@ -806,6 +868,8 @@ export function scoreProject(rawIntake: unknown, opts: ScoreOptions = {}): Score
     indicator_flags: chosen.flags,
     demolition,
     pending_methods,
+    ...(commercialCost && commercialCost.flag ? { flags: [commercialCost.flag], commercial_cost_message: commercialCost.message } : {}),
+    pending_method_details: Object.fromEntries(pending_methods.filter((id) => PENDING_METHOD_DETAILS[id]).map((id) => [id, PENDING_METHOD_DETAILS[id]!])),
     tract_disclosure: (intake as any)._tract_disclosure,
     notes: {
       ...notes,

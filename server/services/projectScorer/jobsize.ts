@@ -4,6 +4,12 @@
  * rejected: flags only, which never change status, score or verified jobs.
  * Port of r2/size_class/scb_reference.py. Deviation (nationwide branch): the fallback
  * row is the project's OWN state's CBP row (the spec says the GA state row).
+ *
+ * Daniel S18 (t935u, resolves Auditor F4 option 1): keep the state-level fallback when the county
+ * CBP size-class cell is suppressed or missing. Every benchmark field carries its own source label
+ * (source: "CBP 2023 county" | "CBP 2023 state", source_level: "county" | "state_fallback") and fallback
+ * output carries the exact text "state-level fallback, not county data". Flag-for-review only: never
+ * rejects, never changes the score. Neither row -> SIZE_CLASS_NO_BENCHMARK with its reason (unchanged).
  */
 import { JOB_SIZE_CLASS, useClassSpec } from "./params.ts";
 import { cbpCountyRow, cbpStateRow, stateFipsOf, type CbpRow } from "./loadData.ts";
@@ -60,6 +66,11 @@ export function cbpIndustryFor(useClass: string, subsector?: string): string | n
   return spec.qcew === "1024" ? "54" : spec.qcew;
 }
 
+/** Daniel S18 exact fallback text. */
+export const STATE_FALLBACK_TEXT = "state-level fallback, not county data";
+export const BENCHMARK_FIELDS = ["est", "top_class", "U", "residual", "hidden_max", "emp", "emp_nf"] as const;
+export type FieldSource = { source: "CBP 2023 county" | "CBP 2023 state"; source_level: "county" | "state_fallback"; note?: string };
+
 export type SizeClassResult = {
   use_id: string;
   claimed_jobs: number;
@@ -79,6 +90,15 @@ export type SizeClassResult = {
   cbp_vintage: string;
   source_url: string;
   sha256: string;
+  /** S18: run-level source of the benchmark (null when no benchmark). */
+  source: FieldSource["source"] | null;
+  source_level: FieldSource["source_level"] | null;
+  /** S18: exactly STATE_FALLBACK_TEXT when the state row is used. */
+  fallback_note?: string;
+  /** S18: per-field source labels for every benchmark field. */
+  field_sources?: Record<(typeof BENCHMARK_FIELDS)[number], FieldSource>;
+  /** Why no benchmark exists (basis "none"). */
+  reason?: string;
 };
 
 export type CbpLookup = { county: (fips: string, ind: string) => CbpRow | null; state: (st: string, ind: string) => CbpRow | null };
@@ -106,7 +126,8 @@ export function evaluateSizeClass(
     if (!row || !row.est) {
       return {
         ...base, basis: "none", est: null, top_class: null, U: null, residual: null, hidden_max: null, emp: null, emp_nf: null, share: null,
-        flags: ["SIZE_CLASS_NO_BENCHMARK"], label: JOB_SIZE_CLASS.label_flagged,
+        flags: ["SIZE_CLASS_NO_BENCHMARK"], label: JOB_SIZE_CLASS.label_flagged, source: null, source_level: null,
+        reason: ind ? `no usable CBP 2023 county row (${countyFips}) or state row (${stateFipsOf(countyFips)}) for NAICS ${ind}` : `no CBP industry for use class ${use.use_class}`,
         source_url: `${JOB_SIZE_CLASS.county_source_url} ; ${JOB_SIZE_CLASS.state_source_url}`, sha256: `${JOB_SIZE_CLASS.county_sha256} ; ${JOB_SIZE_CLASS.state_sha256}`,
       };
     }
@@ -131,6 +152,10 @@ export function evaluateSizeClass(
     flags.push("STATE_BENCHMARK_USED");
   }
   const county = basis === "county";
+  const fs: FieldSource = county
+    ? { source: "CBP 2023 county", source_level: "county" }
+    : { source: "CBP 2023 state", source_level: "state_fallback", note: STATE_FALLBACK_TEXT };
+  const field_sources = Object.fromEntries(BENCHMARK_FIELDS.map((f) => [f, { ...fs }])) as SizeClassResult["field_sources"];
   return {
     ...base,
     basis,
@@ -146,5 +171,9 @@ export function evaluateSizeClass(
     label: flags.length ? JOB_SIZE_CLASS.label_flagged : JOB_SIZE_CLASS.label_plain,
     source_url: county ? JOB_SIZE_CLASS.county_source_url : JOB_SIZE_CLASS.state_source_url,
     sha256: county ? JOB_SIZE_CLASS.county_sha256 : JOB_SIZE_CLASS.state_sha256,
+    source: fs.source,
+    source_level: fs.source_level,
+    ...(county ? {} : { fallback_note: STATE_FALLBACK_TEXT }),
+    field_sources,
   };
 }
