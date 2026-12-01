@@ -7,6 +7,11 @@
 import { createHash, randomBytes } from "node:crypto";
 import { FORMULA_VERSION } from "./params.ts";
 import { loadScorerData } from "./loadData.ts";
+import { calendarStamp } from "./calendar.ts";
+import { allocateRunSeq, _resetPersistentRegistry } from "./runRegistry.ts";
+
+export { calendarStamp } from "./calendar.ts";
+export { RunIdCollisionError } from "./runRegistry.ts";
 
 export type RunKind = "PROJECT" | "ANALOG";
 
@@ -39,7 +44,8 @@ function stable(value: unknown): string {
 /**
  * Official run ID (t910u / t913u): <project_id>-<YYYYMMDD>-r<NN>.
  * Hashes and the per-call nonce live in separate fields (trace_id / run_trace), never in run_id.
- * The sequence is per (project_id, calendar date) in this process, starting at r01.
+ * The sequence is per (project_id, America/New_York calendar date), starting at r01,
+ * and is persisted (Auditor R3-2) so a restart or a second instance cannot reuse it.
  */
 export const RUN_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*-\d{8}-r\d{2,}$/;
 export const PROJECT_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -47,32 +53,18 @@ export const PROJECT_ID_MAX = 80;
 /** Reserved slug when intake.project_id is missing or not a slug; not a real project id. */
 export const UNSPECIFIED_PROJECT_ID = "unspecified";
 
-const runSeq = new Map<string, number>();
-
 export function _resetRunCounters(): void {
-  runSeq.clear();
+  _resetPersistentRegistry();
 }
 
 export function isProjectIdSlug(value: unknown): value is string {
   return typeof value === "string" && PROJECT_ID_PATTERN.test(value) && value.length >= 2 && value.length <= PROJECT_ID_MAX;
 }
 
-export function calendarStamp(now: string): string {
-  const digits = String(now).replace(/[^0-9]/g, "");
-  return digits.slice(0, 8).padEnd(8, "0");
-}
-
-function nextSeq(projectId: string, yyyymmdd: string): string {
-  const key = `${projectId}|${yyyymmdd}`;
-  const n = (runSeq.get(key) ?? 0) + 1;
-  runSeq.set(key, n);
-  return String(n).padStart(2, "0");
-}
-
 export function buildOfficialRunId(projectId: string, now: string): string {
   const yyyymmdd = calendarStamp(now);
-  const seq = nextSeq(projectId, yyyymmdd);
-  return `${projectId}-${yyyymmdd}-r${seq}`;
+  const n = allocateRunSeq(projectId, yyyymmdd);
+  return `${projectId}-${yyyymmdd}-r${String(n).padStart(2, "0")}`;
 }
 
 export function buildRunId(rawIntake: unknown, now: string): {
