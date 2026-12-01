@@ -32,6 +32,9 @@ import { refreshPmms, parsePmmsCsv, _setPmmsDir, loadPersistedPmms, startPmmsAut
 import { _setPmmsOverride, pmmsPin, pmmsSeed } from "./loadData.ts";
 import type { ProjectIntake, ScoreResult } from "./types.ts";
 import { Frac } from "./fraction.ts";
+import pg from "pg";
+import { todayIso } from "./reference.ts";
+import { createRunRegistryPool, runRegistryPgDegraded, clearRunRegistryPgDegraded } from "./runRegistryPg.ts";
 
 const _testRegistryDir = mkdtempSync(join(tmpdir(), "ps-runreg-"));
 _setRunRegistryDir(_testRegistryDir);
@@ -567,6 +570,19 @@ function mapScenario(s: any): unknown {
   };
 }
 
+/**
+ * Scenario "now" for scoring the 200 fixtures: pinned so the tally is reproducible against the
+ * pinned data vintages. It is NOT the run-ID date (Auditor R2-5): the tally run_id date comes from
+ * the America/New_York clock at allocation time (allocateTallyRunId).
+ */
+const TALLY_SCENARIO_NOW = "2026-12-01";
+const TALLY_PROJECT_ID = "us-scorer-tally200";
+/** Auditor F1 + R2-5: allocate the tally run_id from the registry for the ET calendar date of `now`. */
+function allocateTallyRunId(now: Date | string = new Date()): { run_id: string; et_date: string } {
+  const et_date = typeof now === "string" && /^\d{4}-\d{2}-\d{2}$/.test(now) ? now : todayIso(new Date(now));
+  return { run_id: buildOfficialRunId(TALLY_PROJECT_ID, et_date), et_date };
+}
+
 function runScenarioFile(path: string): Tally {
   const tally: Tally = { n: 0, scorable: 0, not_scorable: 0, by_reason: {}, rows: [] };
   if (!existsSync(path)) {
@@ -578,7 +594,7 @@ function runScenarioFile(path: string): Tally {
     tally.n++;
     // Raw scorer (no test-meta wrapper): project_id and provenance come only from the fixture row.
     const mapped = mapScenario(s);
-    const r: ScoreResult = scoreProjectRaw(mapped, { now: "2026-12-01" });
+    const r: ScoreResult = scoreProjectRaw(mapped, { now: TALLY_SCENARIO_NOW });
     if (r.status === "OK") {
       tally.scorable++;
       tally.rows.push({ id: s.id, project_id: (mapped as any).project_id, status: "OK", score: r.score, county_fips: s.county_fips, tract: s.tract_geoid, label: r.label, run_id: r.run_id, review_status: (r as any).review_status, trace_id: r.trace_id });
@@ -609,16 +625,16 @@ test("200-scenario set: run all and tabulate scorable vs not-scorable by reason"
   // Auditor F1 (MUST): the tally id is ALLOCATED from the run registry (project us-scorer-tally200,
   // ET calendar date, next rNN), never hand-written. The final evidence run points
   // PROJECT_SCORER_TALLY_REGISTRY_DIR at a persistent registry; scratch runs use this run's temp registry.
-  const TALLY_PROJECT_ID = "us-scorer-tally200";
   const tallyRegistry = process.env.PROJECT_SCORER_TALLY_REGISTRY_DIR;
   if (tallyRegistry) _setRunRegistryDir(tallyRegistry);
   let TALLY_RUN_ID: string;
+  let TALLY_ET_DATE: string;
   try {
-    TALLY_RUN_ID = buildOfficialRunId(TALLY_PROJECT_ID, "2026-12-01");
+    ({ run_id: TALLY_RUN_ID, et_date: TALLY_ET_DATE } = allocateTallyRunId());
   } finally {
     _setRunRegistryDir(_testRegistryDir);
   }
-  assert(TALLY_RUN_ID.startsWith(`${TALLY_PROJECT_ID}-20261201-r`) && RUN_ID_PATTERN.test(TALLY_RUN_ID), TALLY_RUN_ID);
+  assert(TALLY_RUN_ID.startsWith(`${TALLY_PROJECT_ID}-${calendarStamp(TALLY_ET_DATE)}-r`) && RUN_ID_PATTERN.test(TALLY_RUN_ID), TALLY_RUN_ID);
   console.log(`    [F1] tally run_id allocated from the registry (${tallyRegistry ?? "temp test registry"}): ${TALLY_RUN_ID}`);
   let rowsNotAllocated = 0;
   for (const row of combined.rows) {
@@ -632,7 +648,7 @@ test("200-scenario set: run all and tabulate scorable vs not-scorable by reason"
     assert(typeof row.run_id === "string" && RUN_ID_PATTERN.test(String(row.run_id)), `row ${row.id} bad run_id: ${row.run_id}`);
     assert(typeof row.trace_id === "string" && String(row.trace_id).length > 10, `row ${row.id} missing trace_id`);
     assert(row.run_id !== row.trace_id, `row ${row.id} must keep hashes out of run_id`);
-    assert(typeof row.project_id === "string" && String(row.run_id).startsWith(`${row.project_id}-20261201-r`), `row ${row.id} run_id ${row.run_id} not under its project_id ${row.project_id}`);
+    assert(typeof row.project_id === "string" && String(row.run_id).startsWith(`${row.project_id}-${calendarStamp(TALLY_SCENARIO_NOW)}-r`), `row ${row.id} run_id ${row.run_id} not under its project_id ${row.project_id}`);
     assert(!String(row.run_id).startsWith("ga-scorer-tally200") && !String(row.run_id).startsWith("us-scorer-tally200"), `row ${row.id} uses the tally id`);
   }
   const outDir = evidenceDir();
@@ -669,7 +685,8 @@ test("200-scenario set: run all and tabulate scorable vs not-scorable by reason"
     team_set: { n: t2.n, scorable: t2.scorable, not_scorable: t2.not_scorable, by_reason: t2.by_reason },
     run_id: TALLY_RUN_ID,
     label: "ANALOG",
-    scored_at: "2026-12-01",
+    scored_at: TALLY_ET_DATE,
+    scenario_now: TALLY_SCENARIO_NOW,
     labels: {
       ANALOG: combined.rows.filter((x) => x.label === "ANALOG").length,
       PROJECT: combined.rows.filter((x) => x.label === "PROJECT").length,
@@ -1962,6 +1979,46 @@ test("Auditor F9: inherited upstream checksums are marked not shipped; F7: build
   assert((build.match(/await cp\(dataSrc/g) ?? []).length === 1 && !build.includes('"dist/server/services/projectScorer/data"'), "single data copy");
 });
 
+test("Auditor R2-5: the tally run_id date comes from the America/New_York clock, not a pinned date", () => {
+  const dir = mkdtempSync(join(tmpdir(), "r25-reg-"));
+  _setRunRegistryDir(dir);
+  try {
+    // 03:30 UTC on Dec 3 is still Dec 2 in New York; 15:00 UTC on Dec 3 is Dec 3.
+    const a = allocateTallyRunId(new Date("2026-12-03T03:30:00Z"));
+    const b = allocateTallyRunId(new Date("2026-12-03T15:00:00Z"));
+    const c = allocateTallyRunId(new Date("2026-12-03T16:00:00Z"));
+    assert(a.et_date === "2026-12-02" && a.run_id === `${TALLY_PROJECT_ID}-20261202-r01`, JSON.stringify(a));
+    assert(b.et_date === "2026-12-03" && b.run_id === `${TALLY_PROJECT_ID}-20261203-r01`, JSON.stringify(b));
+    assert(c.run_id === `${TALLY_PROJECT_ID}-20261203-r02`, c.run_id);
+    const today = allocateTallyRunId();
+    assert(today.et_date === todayIso() && today.run_id.startsWith(`us-scorer-tally200-${calendarStamp(todayIso())}-r`), JSON.stringify(today));
+    // No pinned date literal is passed to the allocator in the runner.
+    const src = readFileSync(fileURLToPath(import.meta.url), "utf8");
+    assert(!new RegExp("buildOfficialRunId\\(TALLY_PROJECT_ID, \"\\d{4}").test(src), "pinned tally date found");
+  } finally {
+    _setRunRegistryDir(_testRegistryDir);
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("Auditor R2-3: a pool 'error' without the listener would crash; with it the process survives and the registry is marked not durable", () => {
+  const bare = new pg.Pool({ connectionString: "postgresql://127.0.0.1:1/never_connected", max: 1 });
+  let threw = false;
+  try { bare.emit("error", new Error("probe: unhandled")); } catch { threw = true; }
+  assert(threw, "an unhandled 'error' event must throw (this is what crashed Node in r2_pool_error_crash.log)");
+  clearRunRegistryPgDegraded();
+  const guarded = createRunRegistryPool("postgresql://127.0.0.1:1/never_connected", 1);
+  assert(guarded.listenerCount("error") === 1, "listener attached");
+  guarded.emit("error", new Error("terminating connection due to administrator command"));
+  const d = runRegistryPgDegraded();
+  assert(d && /administrator command/.test(d.message), JSON.stringify(d));
+  clearRunRegistryPgDegraded();
+  void bare.end();
+  void guarded.end();
+  const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "runRegistryPg.ts"), "utf8");
+  assert(/if \(!pool\) pool = createRunRegistryPool\(process\.env\.DATABASE_URL, 2\)/.test(src), "production pool must be built with the listener");
+});
+
 test("Auditor F1: no hardcoded tally run_id literal remains in the test runner", () => {
   const src = readFileSync(fileURLToPath(import.meta.url), "utf8");
   const re = new RegExp("tally" + "200-\\d{8}-r\\d{2}");
@@ -2420,6 +2477,22 @@ atest("S17 / F3 second half (postgres mode): unreachable DB or missing table -> 
     assert(bad.code === 400 && bad.body.run_id === null && db.inserts === 0, `bad ${bad.code} inserts ${db.inserts}`);
     const ok = await callRoute(h, { ...signedIn, body: angierPriced({ project_id: "s17-pg" } as any) });
     assert(ok.code === 200 && /^s17-pg-\d{8}-r01$/.test(ok.body.run_id) && (db.inserts as number) === 1, `ok ${ok.code} ${ok.body.run_id} inserts ${db.inserts}`);
+  }));
+
+atest("Auditor R2-3 (route): after a pool 'error' the route answers 503 RUN_REGISTRY_NOT_DURABLE, re-verifies, then serves again", () =>
+  withRouteEnv({ PROJECT_SCORER_ENABLED: "1", PROJECT_SCORER_PMMS_AUTO_UPDATE: "0", NODE_ENV: "production", PROJECT_SCORER_RUN_REGISTRY: "postgres", DATABASE_URL: "postgresql://not-used.invalid/none" }, async () => {
+    const db = fakePg({ reachable: true, table: true });
+    const handlers: Record<string, any> = {};
+    registerProjectScorerRoutes({ post: (p: string, h: any) => (handlers[p] = h) } as any, { requireAuth: mockIsAuthenticated as any, _pgDbForTests: db });
+    const h = handlers["/api/project-score"];
+    const signedIn = { session: { userId: "test-user" } };
+    const guarded = createRunRegistryPool("postgresql://127.0.0.1:1/never_connected", 1);
+    guarded.emit("error", new Error("Connection terminated unexpectedly"));
+    void guarded.end();
+    const r1 = await callRoute(h, { ...signedIn, body: angierPriced({ project_id: "r23-pg" } as any) });
+    assert(r1.code === 503 && r1.body.reasons[0].code === "RUN_REGISTRY_NOT_DURABLE" && /connection error/.test(r1.body.reasons[0].detail) && db.inserts === 0, `${r1.code} ${JSON.stringify(r1.body.reasons)}`);
+    const r2 = await callRoute(h, { ...signedIn, body: angierPriced({ project_id: "r23-pg" } as any) });
+    assert(r2.code === 200 && /^r23-pg-\d{8}-r01$/.test(r2.body.run_id) && (db.inserts as number) === 1, `${r2.code} ${r2.body.run_id}`);
   }));
 
 // ---- Postgres registry wiring without a DB (t925u). DB tests: pgRegistryTest.ts against a local throwaway Postgres.

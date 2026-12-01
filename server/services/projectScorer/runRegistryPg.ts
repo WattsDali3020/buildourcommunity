@@ -59,12 +59,40 @@ export async function runRegistryTableExists(db: PgQueryable): Promise<boolean> 
   return rows[0]?.ok === true;
 }
 
+/**
+ * Auditor R2-3: an idle pooled client that loses its backend (restart, failover, terminated
+ * session) makes pg.Pool emit 'error'. Without a listener Node treats that as an unhandled 'error'
+ * event and the whole app crashes. The listener logs, and marks the registry NOT durable so the
+ * scorer route answers 503 RUN_REGISTRY_NOT_DURABLE and re-verifies the table before serving again.
+ * (main's server/db.ts:13 pool has the same gap; that is Daniel's call and is unchanged here.)
+ */
+let degraded: { at: string; message: string } | null = null;
+export function runRegistryPgDegraded(): { at: string; message: string } | null {
+  return degraded;
+}
+export function clearRunRegistryPgDegraded(): void {
+  degraded = null;
+}
+export function markRunRegistryPgDegraded(err: unknown): void {
+  degraded = { at: new Date().toISOString(), message: (err as Error)?.message ?? String(err) };
+  console.error(`[project-scorer] run_registry pool error; registry marked not durable until re-verified (RUN_REGISTRY_NOT_DURABLE): ${degraded.message}`);
+}
+/** Attach the R2-3 listener. Exported for tests (a pool that never connects). */
+export function attachRunRegistryPoolErrorHandler(p: pg.Pool): pg.Pool {
+  p.on("error", (err) => markRunRegistryPgDegraded(err));
+  return p;
+}
+/** Build a pool with the error listener attached. Tests pass a local throwaway URL only. */
+export function createRunRegistryPool(connectionString: string, max = 2): pg.Pool {
+  return attachRunRegistryPoolErrorHandler(new pg.Pool({ connectionString, max }));
+}
+
 let pool: pg.Pool | null = null;
 /** Production pool for postgres mode only. Opened lazily; never in the default (file) mode or in tests. */
 export function runRegistryPool(): PgQueryable {
   if (!process.env.DATABASE_URL) {
     throw new RunRegistryNotDurableError("PROJECT_SCORER_RUN_REGISTRY=postgres needs DATABASE_URL (RUN_REGISTRY_NOT_DURABLE)");
   }
-  if (!pool) pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 2 });
+  if (!pool) pool = createRunRegistryPool(process.env.DATABASE_URL, 2);
   return pool as unknown as PgQueryable;
 }

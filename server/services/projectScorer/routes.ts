@@ -17,7 +17,7 @@ import { EDUCATIONAL_DISCLAIMER } from "./params.ts";
 import { intakeRejected, scoreProject } from "./score.ts";
 import { assertRunRegistryDurable, RunRegistryNotDurableError } from "./runRegistry.ts";
 import { startPmmsAutoUpdate } from "./pmmsLive.ts";
-import { allocateRunSeqPostgres, runRegistryPool, runRegistryTableExists, type PgQueryable } from "./runRegistryPg.ts";
+import { allocateRunSeqPostgres, clearRunRegistryPgDegraded, runRegistryPgDegraded, runRegistryPool, runRegistryTableExists, type PgQueryable } from "./runRegistryPg.ts";
 import { calendarStamp, runProjectIdFor } from "./claims.ts";
 import { RunIdCollisionError, runRegistryBackend } from "./runRegistry.ts";
 import { todayIso } from "./reference.ts";
@@ -151,6 +151,19 @@ export function registerProjectScorerRoutes(app: Express, opts: ProjectScorerRou
   app.post("/api/project-score", withAuth(requireAuth, async (req: Request, res: Response) => {
     try {
       if (postgres) {
+        // Auditor R2-3: a pool 'error' marked the registry not durable. Answer 503 now and start a
+        // fresh table check; later requests wait for it and serve again only if it succeeds.
+        const bad = runRegistryPgDegraded();
+        if (bad) {
+          clearRunRegistryPgDegraded();
+          pgReady = checkPg();
+          res.status(503).json({
+            status: "NOT_SCORABLE",
+            reasons: [{ code: "RUN_REGISTRY_NOT_DURABLE", detail: `run_registry connection error at ${bad.at}: ${bad.message}; re-verifying before serving (PROJECT_SCORER_RUN_REGISTRY=postgres)` }],
+            disclaimer: EDUCATIONAL_DISCLAIMER,
+          });
+          return;
+        }
         let ready = await pgReady!;
         if (!ready) {
           pgReady = checkPg();

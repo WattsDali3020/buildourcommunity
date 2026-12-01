@@ -8,7 +8,7 @@ import pg from "pg";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { allocateRunSeqPostgres, runRegistryTableExists, PG_ALLOCATE_MAX_ATTEMPTS, type PgQueryable } from "./runRegistryPg.ts";
+import { allocateRunSeqPostgres, runRegistryTableExists, PG_ALLOCATE_MAX_ATTEMPTS, createRunRegistryPool, runRegistryPgDegraded, clearRunRegistryPgDegraded, type PgQueryable } from "./runRegistryPg.ts";
 import { scoreWithPostgresRegistry } from "./routes.ts";
 import { RunIdCollisionError, RunRegistryNotDurableError } from "./runRegistry.ts";
 import { requiredFacts } from "./provenance.ts";
@@ -127,6 +127,22 @@ async function main() {
       const { rows } = await pool.query("SELECT seq FROM run_registry WHERE project_id='pg-e2e' AND run_date='20261201' ORDER BY seq");
       assert(rows.map((x) => x.seq).join(",") === "1,2", JSON.stringify(rows));
       assert((r1.result as any).status === "OK", JSON.stringify((r1.result as any).reasons));
+    });
+    await t("Auditor R2-3: terminating the idle pooled backend (pg_terminate_backend) does not crash Node; registry marked not durable", async () => {
+      clearRunRegistryPgDegraded();
+      const p = createRunRegistryPool(testUrl.toString(), 1);
+      const { rows } = await p.query("SELECT pg_backend_pid() AS pid");
+      const pid = rows[0].pid as number;
+      // The client is now idle in the pool. Kill its backend from another session.
+      await pool.query("SELECT pg_terminate_backend($1)", [pid]);
+      const deadline = Date.now() + 5000;
+      while (!runRegistryPgDegraded() && Date.now() < deadline) await new Promise((r) => setTimeout(r, 50));
+      const d = runRegistryPgDegraded();
+      assert(d && /terminat/i.test(d.message), `expected degraded after terminate, got ${JSON.stringify(d)}`);
+      // Still alive and the pool recovers with a fresh client once re-verified.
+      clearRunRegistryPgDegraded();
+      assert(await runRegistryTableExists(p as unknown as PgQueryable), "re-verify after reconnect");
+      await p.end();
     });
     await t("Daniel S17: rejected intakes (invalid body, missing project_id, bad run_kind) answer 400 and never INSERT into run_registry", async () => {
       const count = async () => (await pool.query("SELECT count(*)::int AS n FROM run_registry")).rows[0].n as number;
