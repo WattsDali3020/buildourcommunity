@@ -100,7 +100,7 @@ Full per-tract Fulton readings, with every changed row flagged, are in [`MATH_RE
 
 ## Demolition — net by tier × scarcity (Daniel, Dec 1, 2026, 7:36 AM ET, t888u option 2)
 
-**Status: CHANGED — please recheck.** Replaces the uncalibrated 1.0 / 0.4 / 0.2 occupancy weights. This is a **BOC policy layer [NEW-METHOD]**, not a Forrester term (Urban Dynamics has no displacement/tenant-harm term). Surplus tiers get a near-zero weight, following the Forrester §5.5 idea that demolition is not a loss when that housing is in surplus.
+**Status: CHANGED — please recheck.** Replaces the uncalibrated 1.0 / 0.4 / 0.2 occupancy weights. This is a **BOC policy layer [NEW-METHOD]**, not a Forrester term (Urban Dynamics has no displacement/tenant-harm term). The scarcity weight is `clamp(1 − share/(2 × TARGET_MIX_tier), 0, 1)`. A tier exactly at its target gets weight 0.5. The weight reaches 0 only at 2× the target. For H, the target is 0.60, so 2× target (1.20) is unreachable; the minimum H weight is `1 − 1/(2×0.60) = 1/6 ≈ 0.167` when the tract is 100% H. That is the actual behavior; H does not go to a near-zero weight. Held for Daniel (Modeler r2; Auditor R2-2, R2-5).
 
 Formula:
 - Existing occupied homes are classed UH (AMI cap ≤ 50), H (≤ 120), or PH. **80% AMI existing homes are H, not UH.**
@@ -123,9 +123,12 @@ Atlanta FY2026 MFI $117,800, Fulton tax 0.879032% ($4,033 / $458,800):
 | | UH ceiling (50% AMI) | H ceiling (120% AMI) |
 |---|---:|---:|
 | Old (20% down, 1.5% tax+ins) | $220,245 | $528,589 |
-| New (10% down, Fulton tax + 0.40% insurance) | $205,053.63 | $492,128.73 |
+| New (10% down, Fulton tax + 0.40% homeowners insurance; PMI excluded) | $205,053.64 | $492,128.73 |
 
 Quitman County 13239 has no usable ACS medians and fails closed with `county tax rate needed`.
+
+Displayed dollar ceilings are rounded **half-up to the nearest cent**. Classification uses the exact rational and is not rounded. The exact UH ceiling is $205,053.639215…; half-up is **$205,053.64**. A previous doc figure of $205,053.63 was `Frac.toDec(2)`, which truncates toward −∞. Homeowners insurance is 0.40% of sale price (judgment). **PMI is excluded at 10% down, pending Daniel** (`PMI_EXCLUDED_PENDING`). This is not a PMI rate.
+
 
 ## Manufacturing job-count plausibility (Decision M / t889u option 2)
 
@@ -159,3 +162,33 @@ Every output has `run_id` (input hash + manifest hash + code ref + timestamp), a
 | S7 adaptive reuse + no pending flag | Numeric demolition not applied on adaptive reuse; flag pending Daniel; top-level `pending_methods[]` | S7: adaptive reuse flags demolition treatment pending Daniel and lists pending_methods |
 | N12 data not in dist/ | `script/build.ts` copies scorer data into `dist/` | build log (exit 0) |
 | Numeric FIPS as 500 | `county_fips` must be a 5-digit string; numeric FIPS is `NOT_SCORABLE` | numeric county_fips is NOT_SCORABLE, not a 500 |
+
+## r3 labeling and claims corrections (Modeler r2 + Auditor r2 at 0de6337)
+
+These are bug fixes and labeling. No demolition, premium-housing, or manufacturing-cutoff method was changed this pass.
+
+- `NONRES_CAP_PER_SF = 200` is a v0.2.2 placeholder. It is now listed in `pending_methods[]` as `NONRES_CAP_PER_SF_PLACEHOLDER` whenever nonresidential square footage is used, and is disclosed in the docs.
+- Office QCEW uses the project's **own county**. Preferred code is NAICS **54**. If that county does not disclose 54 but does disclose supersector **1024**, 1024 is used and labeled (this is Cherokee's situation today). If neither can be derived from own-county data, the result is `OFFICE_QCEW_UNDISCLOSED`. Another county's code is never copied.
+- Suppressed QCEW employment cells, and suppressed LODES jobs/resident-worker cells when they are needed for the jobs plausibility check, fail closed with `JOB_DATA_SUPPRESSED` (the disclosure code is in the detail). They are not skipped silently.
+- `ga_tract_indicators.json` → `source.acs` no longer says "LODES 2023". ACS is 2020–2024; LODES fields are documented under `source.lodes` (2024).
+- Mortgage parameter renamed to `HOMEOWNERS_INSURANCE_RATE_JUDGMENT`. PMI is not added. Output and docs say "PMI excluded at 10% down, pending Daniel", and `PMI_EXCLUDED_PENDING` is listed in `pending_methods[]`.
+- PMMS is a pinned file, expires 2026-12-05, manual refresh script. It is not an auto-update.
+
+### Held for Daniel (not changed in r3)
+
+- **Demolition scaling (Modeler r2; Auditor R2-2):** scale-free L_frac, new UH not offsetting lost H, vacant units not netted, and the choice of a scale denominator.
+- **Premium-housing sign / ln(MP / premium share) (Modeler r2):** and the 27 all-owner or all-renter null tracts if the fix depends on that formula.
+- **Manufacturing job cutoff (Modeler r2):** 443 jobs, and the cliff at 442 to NOT_SCORABLE.
+- **Auditor R2-4:** commercial/permit coverage (QCEW pinned for Cherokee 13057 only; some counties also lack BPS).
+- **Auditor R2-5:** straddling-band bias in `countAtOrBelow` (tied to the held demolition / interpolation choice).
+
+## Auditor r2 items implemented in r3 (review file sha256 `f057300db73a0d6640170fe9b0715bf216b12c4930e0fe3b21ecdd6be4d95e12`)
+
+| ID | Fix | Test |
+|---|---|---|
+| R2-1 | Rent-band counts must be integers ≥ 0; sums must reconcile, same as sale counts | R2-1: 62 plus −10; R2-1: fractional counts |
+| R2-3 | Renamed to `HOMEOWNERS_INSURANCE_RATE_JUDGMENT`; PMI excluded and disclosed, not added | Decision 6 ceiling + `pmi` note + `PMI_EXCLUDED_PENDING` |
+| R2-6 | Positive tests: Fulton rental 33, Cherokee mixed 36, Cherokee commercial 60, Angier for-sale 20; tally rows carry `label`; typecheck log is non-empty; tally note is regenerated | those four tests + 200-scenario tally |
+| R2-7 | Case-insensitive aliases; `toString`/`constructor`/`__proto__` are `UNSUPPORTED_USE_CLASS`; unique per-run `run_id`; $1 rent/price is `IMPLAUSIBLE_VALUE`; `TOL_ACRES` named and documented as an absolute 0.02-acre judgment; PMMS wording is pinned-file / manual refresh; assessor links counted, not hand-verified | R2-7 tests + run_id uniqueness test |
+
+Assessor URL counts (no new curl of the 144 unverified listings): 159 counties; **9** curl-200 verified; **4** curl-403 with the official DOR URL retained (Cobb, Fulton, Gilmer, Hancock); **144** official DOR listings not in the curl sample (unverified); **2** URL null with a reason (DeKalb 13089, Paulding 13223).

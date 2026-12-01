@@ -13,7 +13,7 @@ Entry points:
 Intake is rebuilt into a record field-by-field. There is no fixture copy.
 
 Every output (scorable or not) carries:
-- `run_id` — hash of the input, data manifest, and code ref, plus the calendar timestamp
+- `run_id` — hash of the input, data manifest, and code ref, plus the calendar timestamp and a per-call nonce (unique per run, still traceable)
 - `label` — `PROJECT` or `ANALOG`, taken from the explicit intake field `run_kind` (never inferred)
 - `figures[]` — each figure has `source`, `county` (FIPS, or `national`), and `estimate` (with `judgment` or `county figure used` where that applies)
 - `claims_check` — `pass`, or the output becomes `CLAIMS_CHECK_FAILED`
@@ -22,7 +22,7 @@ Approved branch rules (Dec 1, 2026):
 - Decision 4: same-county fallback, labeled (`county figure used`). ACS sentinels such as -666666666 are missing. If the county figure is also missing → `NOT_SCORABLE`. Never Cherokee for another county.
 - Decision 5: freshness vs an injectable date. Expired sources set `data outdated: <source label>` and `current: false`. A missing manifest entry or expiry fails closed (`data outdated: vintage unknown`). LODES 2024 expires 2027-12-31; PMMS expires 10 days after the pinned rate date.
 - Decision 8: missing assessed value is `AV_MISSING` with the exact text `assessed value needed`. The output includes that county’s assessor URL from `data/ga_assessor_urls.json` (null + note when unverified; never guessed).
-- Decision 6 + A: for-sale units need no rent roll. Each sale-price band is classified into UH / H / PH by mortgage affordability versus the project’s own HUD MFI (pinned county MFI is not overridden by intake). Freddie Mac PMMS (pinned, weekly refresh script), 10% down, 30-year, HUD 30%, county ACS tax rate. Insurance is a judgment line. No sale price → `sale price needed`.
+- Decision 6 + A: for-sale units need no rent roll. Each sale-price band is classified into UH / H / PH by mortgage affordability versus the project’s own HUD MFI (pinned county MFI is not overridden by intake). Freddie Mac PMMS (pinned file, expires 2026-12-05, manual refresh script; not an auto-update), 10% down, 30-year, HUD 30%, county ACS tax rate. Homeowners insurance is a judgment line. PMI is excluded at 10% down, pending Daniel. No sale price → `sale price needed`.
 - Decision D: demolished homes subtract as net loss per affordability tier, weighted by local scarcity (BOC policy `[NEW-METHOD]`). Adaptive reuse is flagged and not numerically applied until Daniel decides.
 - Decision 9 / M: storefront, office, grocery, and manufacturing are mapped. Grocery uses QCEW 445 and CBECS grocery 1,113 sf/worker. Manufacturing has no CBECS row; a sourced job count is required or the result is `JOB_COUNT_NEEDED`. Data centers and solar are `OUT_OF_SCOPE`.
 - Decision T: a site may list `{geoid, share}` tracts. The largest share is scored (lexicographically smallest GEOID on a tie) and disclosed. Area-weighted split comes later, once parcel boundaries load.
@@ -30,4 +30,4 @@ Approved branch rules (Dec 1, 2026):
 
 Display output never includes returns, ROI, “invest”, or token language.
 
-Tests: `npx tsx server/services/projectScorer/runTests.ts <evidence-outdir>` (or `PROJECT_SCORER_EVIDENCE_DIR`). The test runner will not write to a hardcoded path. PMMS refresh: `npx tsx server/services/projectScorer/scripts/refresh_pmms.ts` (not used on the request path).
+Tests: `npx tsx server/services/projectScorer/runTests.ts <evidence-outdir>` (or `PROJECT_SCORER_EVIDENCE_DIR`). The test runner will not write to a hardcoded path. PMMS: pinned file, expires 2026-12-05, manual refresh script `npx tsx server/services/projectScorer/scripts/refresh_pmms.ts` (not used on the request path; not an auto-update).

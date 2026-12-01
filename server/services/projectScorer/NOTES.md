@@ -3,97 +3,84 @@
 Educational. Proposed design, not live, not an offer. Not merge or deploy approval.
 
 Official decision log: `/workspace/artifacts/coordination/DANIEL_DECISIONS_2026-12-01.md`.
+Modeler r2 review: `/workspace/artifacts/research/ga_scorer_review_20261201/r2/modeler_review_r2.md` (run ID MR2-0de6337-20261201).
+Auditor r2 review: `/workspace/artifacts/audits/project_scorer_ga_20261201/auditor_review.md` (sha256 `f057300db73a0d6640170fe9b0715bf216b12c4930e0fe3b21ecdd6be4d95e12`), tip `0de6337`. Round 3 is the last review round.
 
-This notes file covers the r2 backlog implemented on `feat/project-scorer-ga` after the Decision 6 tip (`7e3f358` / local `29c31ed`). Evidence for this pass is in `/workspace/artifacts/builds/project_scorer_20261201_r2/` and does not overwrite the Decision 6 evidence folder.
+This notes file covers **r3** on `feat/project-scorer-ga`. Evidence is in `/workspace/artifacts/builds/project_scorer_20261201_r3/` and does not overwrite the Decision 6 or r2 evidence folders.
 
 ## Tests and checks (2026-12-01, America/New_York)
 
-- `npx tsx server/services/projectScorer/runTests.ts /workspace/artifacts/builds/project_scorer_20261201_r2`: **44 passed, 0 failed**.
-- `npx tsc`: exit 0.
-- `npm run build`: exit 0. `script/build.ts` now copies `server/services/projectScorer/data` into `dist/server/services/projectScorer/data` and `dist/projectScorer/data` (Auditor N12).
+- `npx tsx server/services/projectScorer/runTests.ts /workspace/artifacts/builds/project_scorer_20261201_r3`: **58 passed, 0 failed**.
+- `npx tsc` / `npm run check`: exit 0. The typecheck log is non-empty and records the exit code.
+- `npm run build`: exit 0. Scorer data is copied into `dist/`.
 
-## Decisions implemented (cite the official log)
+## r3 changes (bug fixes and labeling; no new scoring method)
 
-| Log row | Message | What landed |
-|---|---|---|
-| 1 | t872u | Project scorer on this branch; no merge |
-| 4 | t875u | Same-county fallback, labeled, never Cherokee. ACS sentinels (including -666666666) are missing. County-figure flags say when the value is a tract aggregate. |
-| 5 | t876u | Freshness flag. Missing manifest entry or `expires_on` fails closed: `data outdated: vintage unknown` (S6). |
-| 6 | t877u | For-sale units by mortgage affordability; no price → `sale price needed` |
-| 8 | t884u | Missing AV is `AV_MISSING` / exact text `assessed value needed`. FIPS assessor links in `ga_assessor_urls.json`: **157 of 159** counties have a URL; DeKalb `13089` and Paulding `13223` are `null` with a note (never guessed). |
-| 9 | t885u | Storefront/retail, office, grocery, manufacturing mapped. Forrester age: new construction is New Enterprise; no Declining-by-industry map. Grocery QCEW **445**. CBECS 2018 Table B16 only for storefront (1700), office (625), grocery (1113). Data centers and solar: `OUT_OF_SCOPE` (reason contains "out of scope"). |
-| D | t888u | Demolition is net-by-tier × scarcity, BOC policy `[NEW-METHOD]`. Replaces 1.0/0.4/0.2. Adaptive reuse does not apply the numeric loss; flags `demolition treatment under adaptive reuse pending Daniel`. 80% AMI existing homes are **H** (50–120), not UH. |
-| M | t889u | Sourced manufacturing job count (`permit_filing` / `economic_development_announcement` / `company_statement`) labeled `jobs as stated by the project`, with QCEW plausibility in the project's own county. Else `JOB_COUNT_NEEDED`. Extreme → `JOB_COUNT_IMPLAUSIBLE`. |
-| J | t891u | LODES **2024** (LEHD LODES8 release 8.5, vintage `20261014_0725`). Expires **2027-12-31** (vintage_end 2024-12-31 + 36 months). ACS fields unchanged. |
-| A | t892u | PMMS pin 7.21% as of 2026-11-25, 10-day expiry **2026-12-05**, no live request-path fetch (`scripts/refresh_pmms.ts`). 10% down, 30-year, HUD 30%. County tax = ACS 2020–2024 B25103/B25077 official county medians. Insurance 0.40% is the only remaining mortgage `[NEW-METHOD]` (judgment). Quitman `13239` has no usable medians → `county tax rate needed`. |
-| T | t893u | Multi-tract: `tracts[]` shares ~sum to 1; score the largest share; lex-smallest GEOID on a tie; disclose main/other tracts. Area-weighted split is a later follow-up (not in this pass). |
-| P | t894u | Premium housing: county top value/rent band (B25075 / B25063, ACS 2020–2024). 80th-percentile cutoff is **JUDGMENT**. |
-| t896u | 7:56 AM ET | Mandatory `run_id`, explicit `run_kind` `PROJECT`/`ANALOG` (never inferred), and a claims check: every figure has `source`, `county`, and `estimate`. Tally scenarios are labeled **ANALOG** unless a scenario explicitly marks itself a real project. |
+Held for Daniel and **not changed**: demolition scaling (scale-free L_frac, UH not offsetting H, vacant units not netted, band-edge vs interpolation — Modeler r2 and Auditor R2-2 / R2-5); the premium-housing sign / ln(MP / premium share) formula and the 27 all-owner or all-renter null tracts if the fix depends on that formula (Modeler r2); the manufacturing job cutoff at 443 and the cliff at 442 (Modeler r2); commercial/permit coverage (Auditor R2-4).
 
-## Angier (internal only; synthetic $600k / $2,000,000 AV must never appear in public copy)
+1. **NONRES_CAP_PER_SF = 200** is flagged as a v0.2.2 placeholder in `pending_methods[]` (`NONRES_CAP_PER_SF_PLACEHOLDER`) whenever nonresidential square footage is used, and in the docs.
+2. **Office QCEW is own-county.** Preferred industry is NAICS **54**. If the project's own county does not disclose 54 but does disclose supersector **1024**, 1024 is used and labeled (Cherokee today: 54 is omitted from the pinned file, 1024 is disclosed). If neither can be derived from that county's data, the result is `OFFICE_QCEW_UNDISCLOSED`. Another county's code is never copied. This is a lookup rule, not a guessed rate.
+3. **Suppressed QCEW/LODES cells** in the jobs plausibility check fail closed with `JOB_DATA_SUPPRESSED` (disclosure code in the detail). They are not skipped silently.
+4. **Claims / docs:** `ga_tract_indicators.json` `source.acs` no longer says LODES 2023. Scarcity-weight docs now state that H cannot go below ≈ 0.167 (a tier at target gets 0.5). The Fulton UH ceiling is **$205,053.64**, rounded **half-up to the nearest cent**; the earlier $205,053.63 was `Frac.toDec(2)` truncation. Classification uses exact rationals.
+5. **Auditor R2-1:** rent-band counts are integers ≥ 0 and must reconcile, the same as sale counts.
+6. **Auditor R2-3:** `MORTGAGE_INSURANCE_RATE_JUDGMENT` was renamed to `HOMEOWNERS_INSURANCE_RATE_JUDGMENT`. PMI was **not** added. Output and docs disclose "PMI excluded at 10% down, pending Daniel". `PMI_EXCLUDED_PENDING` is in `pending_methods[]`.
+7. **Auditor R2-6:** positive tests for Fulton rental **33**, Cherokee mixed **36**, Cherokee commercial **60**, and Angier for-sale **20**. Tally rows include a `label` field. The tally note is regenerated. The typecheck log is non-empty and includes the exit code.
+8. **Auditor R2-7:** case-insensitive aliases (`Storefront`); prototype keys such as `toString` are `UNSUPPORTED_USE_CLASS` (hasOwn / null-prototype maps); `run_id` is unique per run (trace prefix + nonce); $1 rents and prices are `IMPLAUSIBLE_VALUE`; `TOL_ACRES` is a named absolute 0.02-acre judgment (parcel records to the hundredth of an acre; 0.02 ac ≈ 871 sq ft); PMMS wording is "pinned file, expires 2026-12-05, manual refresh script" (not an auto-update). Assessor links were counted, not hand-verified.
 
-Old (Decision 6, LODES 2023, 20% down, 1.5% tax+ins, 1.0/0.4/0.2 demolition): **score 21**.
+## Angier (ANALOG, internal only; synthetic $600k / $2,000,000 AV must never appear in public copy)
 
-New (this pass, now=2026-12-01): **score 20** (engine 20). Label `ANALOG`.
-
-What moved:
-- LODES jobs 1,228 → **2,274**; res_workers 1,992 → **2,236**; jobs_per_worker 0.616 → **1.017**. Need B changed with the jobs-per-worker percentile.
-- Demolition: 24 occupied 80% AMI homes are H-tier net loss of 24 (new program is 52 PH). Tract H share is high (~0.71), so scarcity weight on H is **0.408**, `L_frac` 0.408, Effect C scale **0.592**. Old scale was `52/(52+24)` = 0.684. C is 0.148.
-- $600k stays PH under the new Fulton ceilings, so the for-sale mix did not change tier.
+r3 score is still **20** (engine 20), label `ANALOG`, now=2026-12-01. The r3 labeling changes do not move the housing-only Angier math. See the r2 section below for what moved 21 → 20.
 
 ## Mortgage ceilings (Atlanta FY2026 MFI $117,800, Fulton)
 
+Displayed ceilings are rounded half-up to the nearest cent. PMI is excluded.
+
 | | Down | Tax + insurance | UH ceiling | H ceiling |
 |---|---:|---:|---:|---:|
-| Old | 20% | 1.5% combined (judgment) | $220,245 | $528,589 |
-| New | 10% | Fulton ACS tax **0.879032%** (B25103 $4,033 / B25077 $458,800) + insurance **0.40%** (judgment) = 1.279032% | **$205,053.63** | **$492,128.73** |
+| Old (Decision 6) | 20% | 1.5% combined (judgment) | $220,245 | $528,589 |
+| r2/r3 | 10% | Fulton ACS tax **0.879032%** (B25103 $4,033 / B25077 $458,800) + homeowners insurance **0.40%** (judgment) = 1.279032% | **$205,053.64** | **$492,128.73** |
 
-$300k remains H; $600k remains PH. The synthetic test prices were not changed.
+$300k remains H; $600k remains PH.
 
-## 200-scenario tally (old Decision 6 vs this pass)
+## 200-scenario tally (r2 → r3)
 
-A scenario can appear under more than one reason.
+Reason counts are unchanged from r2: n=200, scorable=0, not_scorable=200. GEOID_NOT_GEORGIA 145, MISSING_INPUT 175, JOB_COUNT_NEEDED 14, DISCREPANCY 10, ACREAGE_CONFLICT 28, EXISTING_HOMES_UNKNOWN 13, SALE_PRICE_NEEDED 30, AV_MISSING 35, OUT_OF_SCOPE 6, MULTI_TRACT 3, RANGE 1, EMPTY_PROGRAM 1, UNSUPPORTED_USE_CLASS 1. All 200 saved rows now carry `label: ANALOG`.
 
-| | Decision 6 | r2 (this pass) | Delta |
-|---|---:|---:|---:|
-| n | 200 | 200 | 0 |
-| scorable | 1 | **0** | −1 |
-| not_scorable | 199 | **200** | +1 |
-| GEOID_NOT_GEORGIA | 145 | 145 | 0 |
-| SALE_PRICE_NEEDED | 30 | 30 | 0 |
-| AV_MISSING | 35 | 35 | 0 |
-| UNSUPPORTED_USE_CLASS | 84 | **1** (disaster_hub only) | −83 |
-| OUT_OF_SCOPE | 0 | **6** (data_center 5 + solar 1) | +6 |
-| JOB_COUNT_NEEDED | 0 | **14** (manufacturing, no sourced count) | +14 |
-| MISSING_INPUT | (lower; mapper filled defaults) | **175** | up (S5: no invented acreage/tenure/structure/valuations/abated_share) |
-| ACREAGE_CONFLICT | (hidden by mapper primary) | **28** | up (S3 + S5) |
-| MULTI_TRACT | (hard fail already) | **3** | shares not provided |
-| EMPTY_PROGRAM | 0 | 1 | +1 |
-| EXISTING_HOMES_UNKNOWN | present | 13 | — |
-| DISCREPANCY | present | 10 | — |
-| RANGE | present | 1 | — |
+## [NEW-METHOD] items in `pending_methods[]`
 
-The one previously scorable row (R5, Cherokee, score 36) now fails closed because S5 no longer invents missing valuation / abated_share / related fields. That is the intended preflight tightening, not a math change.
+1. `DEMOLITION_NET_TIER_SCARCITY` — method approved (option 2); scarcity formula and 10% vacancy anchor are BOC policy / judgment. Scaling / netting / interpolation held for Daniel.
+2. `HOMEOWNERS_INSURANCE_RATE_JUDGMENT` — 0.40% of sale price annually (homeowners insurance, not PMI). No public county-level premium source was cited.
+3. `PMI_EXCLUDED_PENDING` — PMI is not applied at 10% down; disclosed and held for Daniel.
+4. `JOB_COUNT_PLAUSIBILITY` — thresholds 3× / 20× average establishment size and 10% / 50% of county industry employment are judgment. The 443-job cliff is held for Daniel.
+5. `NONRES_CAP_PER_SF_PLACEHOLDER` — v0.2.2 $200/sf cap; unsourced.
 
-All 200 tally rows are ANALOG.
+Judgment, not pending methods: premium-housing 80th-percentile cutoff; assessed-value floor $1,000 and typo ceiling $10^10; HUD MFI intake range $20,000–$500,000; `TOL_ACRES` 0.02 acres; $1 rent/price floor.
 
-## [NEW-METHOD] items still flagged in `pending_methods[]`
+Approved and **no longer** `[NEW-METHOD]`: PMMS rate (pinned file, expires 2026-12-05, manual refresh script), 10% down, 30-year term, HUD 30% housing-cost share, county ACS tax rate.
 
-1. `DEMOLITION_NET_TIER_SCARCITY` — Daniel approved the method (option 2); the scarcity formula and the 10% vacancy anchor are BOC policy / judgment, for Forrester Modeler recheck.
-2. `MORTGAGE_INSURANCE_RATE_JUDGMENT` — 0.40% of sale price annually. No public county-level premium source was cited.
-3. `JOB_COUNT_PLAUSIBILITY` — thresholds 3× / 20× average establishment size and 10% / 50% of county industry employment are judgment.
+## Assessor URL coverage (counted; the 144 unverified listings were not hand-verified)
 
-Judgment, not pending methods: premium-housing 80th-percentile cutoff; assessed-value floor $1,000 and typo ceiling $10^10; HUD MFI intake range $20,000–$500,000.
+159 Georgia counties in `ga_assessor_urls.json` (GA DOR Property Records Online, retrieved 2026-12-01):
 
-Approved and **no longer** `[NEW-METHOD]`: PMMS rate, 10% down, 30-year term, HUD 30% housing-cost share, county ACS tax rate.
+| Status | Count | Notes |
+|---|---:|---|
+| curl 200 verified | 9 | Successful fetch of the listed URL |
+| curl 403, official DOR URL retained | 4 | Cobb 13067, Fulton 13121, Gilmer 13123, Hancock 13141 |
+| Official DOR listing; not in the curl sample (unverified) | 144 | Not hand-verified this pass |
+| URL null, with a reason (not guessed) | 2 | DeKalb 13089 (dead redirect), Paulding 13223 (TLS failure) |
 
-## Assessor URL coverage
+## Held for Daniel (documented, not implemented)
 
-157 / 159 Georgia counties have a verified official URL from GA DOR Property Records Online (retrieved 2026-12-01). Null (not guessed): DeKalb 13089, Paulding 13223.
+- Demolition scaling and netting (Modeler r2; Auditor R2-2).
+- Premium-housing sign / ln(MP / premium share), and the 27 null tracts if that formula changes (Modeler r2).
+- Manufacturing job cutoff / 442–443 cliff (Modeler r2).
+- Commercial/permit coverage outside Cherokee, and BPS gaps (Auditor R2-4).
+- Straddling-band bias in scarcity counts (Auditor R2-5; tied to the held interpolation choice).
+- Area-weighted multi-tract split; OEWS manager/labor shares; a cited county insurance or PMI source; Quitman 13239 tax if ACS medians appear.
 
-## Planned follow-up (not in this pass)
+## Earlier r2 backlog (kept for the 21 → 20 Angier move)
 
-- Area-weighted multi-tract split once parcel boundaries load (Decision T, step 2).
-- Manager-vs-labor shares from BLS OEWS (not invented; not wired).
-- County-level homeowners insurance if a public source is found.
-- Quitman 13239 tax rate if ACS medians appear in a later vintage.
+Old (Decision 6, LODES 2023, 20% down, 1.5% tax+ins, 1.0/0.4/0.2 demolition): **score 21**.
+r2/r3 (LODES 2024, 10% down, county tax + 0.40% homeowners insurance, net-by-tier scarcity): **score 20**.
+
+What moved 21 → 20: LODES jobs 1,228 → 2,274, res_workers 1,992 → 2,236, jobs_per_worker 0.616 → 1.017. Demolition: 24 occupied 80% AMI homes are H-tier (not UH); tract H share ~0.71, scarcity weight 0.408, L_frac 0.408, Effect C scale 0.592 (old 52/76 ≈ 0.684). $600k stayed PH.
