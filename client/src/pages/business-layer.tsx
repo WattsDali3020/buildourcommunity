@@ -415,8 +415,8 @@ contract FundingEscrow {
                       <p className="text-xs text-muted-foreground">Investor Network</p>
                     </div>
                     <div className="p-4 bg-muted/30 rounded-md text-center">
-                      <p className="text-2xl font-bold text-primary">SEC</p>
-                      <p className="text-xs text-muted-foreground">Compliant Platform</p>
+                      <p className="text-2xl font-bold text-primary">Proposed</p>
+                      <p className="text-xs text-muted-foreground">Legal structure under review</p>
                     </div>
                   </div>
                 </CardContent>

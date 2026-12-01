@@ -1,25 +1,20 @@
-import { Shield, Award, Building2, FileCheck } from "lucide-react";
+import { Award, Building2, FileCheck } from "lucide-react";
 
 const trustIndicators = [
   {
-    icon: Shield,
-    title: "SEC Compliant",
-    description: "Registered offering with investor protections",
-  },
-  {
     icon: Award,
-    title: "Audited Smart Contracts",
-    description: "Security verified by leading blockchain auditors",
+    title: "Smart contracts",
+    description: "Not audited, not deployed. Educational. Proposed design, not live, not an offer.",
   },
   {
     icon: Building2,
     title: "Real Property Ownership",
-    description: "Tokens backed by verified real estate assets",
+    description: "Proposed design: no assets are verified or tokenized today",
   },
   {
     icon: FileCheck,
     title: "3% APR Protection",
-    description: "Refund guarantee if funding goals aren't met",
+    description: "Educational. Proposed design, not live, not an offer. This is not a return, APR, or refund promise.",
   },
 ];
 
@@ -51,7 +46,7 @@ export function TrustSection() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-6">
           {trustIndicators.map((item) => (
             <div
               key={item.title}
