@@ -71,7 +71,7 @@ import type {
   ScoreOptions,
   ScoreResult,
 } from "./types.ts";
-import { buildRunId, claimsCheck, fig, RunIdCollisionError, UNSPECIFIED_PROJECT_ID, calendarStamp, type ClaimedFigure } from "./claims.ts";
+import { buildRunId, claimsCheck, fig, RunIdCollisionError, RunRegistryNotDurableError, UNSPECIFIED_PROJECT_ID, calendarStamp, type ClaimedFigure } from "./claims.ts";
 import { validateIntake } from "./validate.ts";
 
 function needFromVals(vals: Record<string, Frac>): Record<NeedKey, Frac> {
@@ -465,6 +465,27 @@ function emit(raw: unknown, now: string, opts: ScoreOptions, out: Record<string,
   try {
     trace = buildRunId(raw, now);
   } catch (err) {
+    if (err instanceof RunRegistryNotDurableError) {
+      const stamp = calendarStamp(now);
+      return attachAssessor({
+        status: "NOT_SCORABLE",
+        formula_version: withAssessor.formula_version,
+        disclaimer: withAssessor.disclaimer,
+        current: withAssessor.current,
+        data_outdated: withAssessor.data_outdated,
+        data_outdated_label: withAssessor.data_outdated_label,
+        reasons: [...(withAssessor.reasons || []), { code: "RUN_REGISTRY_NOT_DURABLE", detail: err.message }],
+        tract_geoid: withAssessor.tract_geoid,
+        county_fips: withAssessor.county_fips,
+        pending_methods: withAssessor.pending_methods,
+        run_id: `${UNSPECIFIED_PROJECT_ID}-${stamp}-r00`,
+        trace_id: "run-registry-not-durable",
+        label: "UNSET",
+        run_label: "UNSET",
+        figures: [],
+        claims_check: "fail",
+      }) as ScoreResult;
+    }
     if (err instanceof RunIdCollisionError) {
       const stamp = calendarStamp(now);
       return attachAssessor({

@@ -39,6 +39,53 @@ export class RunIdCollisionError extends Error {
   }
 }
 
+/** Fail closed when a non-durable registry is used under NODE_ENV=production (R3-5 / R3-3). */
+export class RunRegistryNotDurableError extends Error {
+  readonly code = "RUN_REGISTRY_NOT_DURABLE";
+  constructor(message: string) {
+    super(message);
+    this.name = "RunRegistryNotDurableError";
+  }
+}
+
+export type RunRegistryBackend = "memory" | "postgres" | "file";
+
+export function runRegistryBackend(): RunRegistryBackend {
+  const v = process.env.PROJECT_SCORER_RUN_REGISTRY;
+  if (v === "memory" || v === "postgres") return v;
+  return "file";
+}
+
+/**
+ * The default file store is not durable on Replit or redeploys. The in-memory
+ * index is never durable. In NODE_ENV=production both are refused (fail closed,
+ * RUN_REGISTRY_NOT_DURABLE) unless the file store is explicitly allowed with
+ * PROJECT_SCORER_RUN_REGISTRY_ALLOW_EPHEMERAL=1 (which still logs a warning).
+ * Memory is never allowed in production. The scorer must stay behind
+ * PROJECT_SCORER_ENABLED until the registry is backed by Postgres (needs
+ * Daniel's DB go-ahead) or other durable storage.
+ */
+export function assertRunRegistryDurable(): void {
+  if (process.env.NODE_ENV !== "production") return;
+  const backend = runRegistryBackend();
+  if (backend === "memory") {
+    throw new RunRegistryNotDurableError(
+      "PROJECT_SCORER_RUN_REGISTRY=memory is not durable and is refused when NODE_ENV=production (RUN_REGISTRY_NOT_DURABLE)"
+    );
+  }
+  if (backend === "file") {
+    if (process.env.PROJECT_SCORER_RUN_REGISTRY_ALLOW_EPHEMERAL === "1") {
+      console.warn(
+        "[project-scorer] The default file store at server/services/projectScorer/var/run_registry is not durable on Replit or redeploys. Allowed only because PROJECT_SCORER_RUN_REGISTRY_ALLOW_EPHEMERAL=1. The scorer should stay behind PROJECT_SCORER_ENABLED until the registry is backed by Postgres (needs Daniel's DB go-ahead) or other durable storage."
+      );
+      return;
+    }
+    throw new RunRegistryNotDurableError(
+      "The default file store at server/services/projectScorer/var/run_registry is not durable on Replit or redeploys. The project scorer must stay behind PROJECT_SCORER_ENABLED until the registry is backed by Postgres (needs Daniel's DB go-ahead) or other durable storage. Refusing NODE_ENV=production with the file store unless PROJECT_SCORER_RUN_REGISTRY_ALLOW_EPHEMERAL=1 (RUN_REGISTRY_NOT_DURABLE)."
+    );
+  }
+}
+
 type FileRegistry = Record<string, number>;
 
 let testDir: string | null = null;
@@ -148,6 +195,7 @@ export function allocateInMemoryIndex(projectId: string, yyyymmdd: string): numb
  * PROJECT_SCORER_RUN_REGISTRY=postgres and is not opened by tests or the default path.
  */
 export function allocateRunSeq(projectId: string, yyyymmdd: string): number {
+  assertRunRegistryDurable();
   if (process.env.PROJECT_SCORER_RUN_REGISTRY === "memory") {
     return allocateInMemoryIndex(projectId, yyyymmdd);
   }

@@ -11,7 +11,7 @@ import { calendarStamp } from "./calendar.ts";
 import { allocateRunSeq, _resetPersistentRegistry } from "./runRegistry.ts";
 
 export { calendarStamp } from "./calendar.ts";
-export { RunIdCollisionError } from "./runRegistry.ts";
+export { RunIdCollisionError, RunRegistryNotDurableError } from "./runRegistry.ts";
 
 export type RunKind = "PROJECT" | "ANALOG";
 

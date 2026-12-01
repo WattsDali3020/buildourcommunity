@@ -6,6 +6,7 @@
 import type { Express, Request, Response } from "express";
 import { EDUCATIONAL_DISCLAIMER } from "./params.ts";
 import { scoreProject } from "./score.ts";
+import { assertRunRegistryDurable } from "./runRegistry.ts";
 
 const VALIDATION_CODES = new Set([
   "MISSING_INPUT",
@@ -22,10 +23,13 @@ const VALIDATION_CODES = new Set([
   "IMPLAUSIBLE_FLOOR_DATA_MISSING",
   "PROJECT_ID_REQUIRED",
   "RUN_ID_COLLISION",
+  "RUN_REGISTRY_NOT_DURABLE",
 ]);
 
 export function registerProjectScorerRoutes(app: Express): void {
   if (process.env.PROJECT_SCORER_ENABLED !== "1") return;
+  // Refuse at startup in production if the registry is not durable (R3-3 / R3-5).
+  assertRunRegistryDurable();
 
   app.post("/api/project-score", async (req: Request, res: Response) => {
     try {
