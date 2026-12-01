@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -15,35 +15,16 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
 import { 
-  MapPin, Building2, Users, TrendingUp, DollarSign, 
-  FileText, Calendar, ExternalLink, Share2, Heart,
-  Briefcase, Home, Leaf, CheckCircle, Lock, Loader2,
-  Activity, Shield, ArrowRight, Link2, AlertTriangle
+  MapPin, Building2, TrendingUp, DollarSign, 
+  Share2, Heart,
+  Briefcase, Home, CheckCircle, Lock, Loader2,
+  Activity
 } from "lucide-react";
 import { useParams, useSearch, Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import riverfrontImage from "@assets/generated_images/riverfront_wellness_community_hub.png";
 import { PHASE_CONFIG } from "@shared/schema";
 import type { User, Property, TokenOffering, OfferingPhase } from "@shared/schema";
-import {
-  getCountyByName,
-  getDistressColor,
-  getDistressLabel,
-  calculateImpactMetrics,
-  getInvestmentPreview,
-  formatCurrency,
-  type ImpactMetrics,
-  type InvestmentPreview,
-  type CountyData,
-} from "@/lib/georgia-impact-data";
-import {
-  generateLeagueCities,
-  getRankBadge,
-  getGlowColor,
-  LEAGUES,
-  type LeagueCity,
-  type LeagueType,
-} from "@/lib/league-data";
 
 interface PropertyDetailData {
   property: Property;
@@ -259,29 +240,6 @@ export default function PropertyDetail() {
         : property.communityBenefits)
     : [];
 
-  const countyData = useMemo(() => getCountyByName(property.county || ""), [property.county]);
-  const propertyType = (property.propertyType || "Affordable Housing") as any;
-  const propertyValue = fundingGoal || 500000;
-  const tokenPrice = currentPrice || 12.50;
-
-  const impactMetrics = useMemo(
-    () => calculateImpactMetrics(countyData, propertyType, propertyValue),
-    [countyData, propertyType, propertyValue]
-  );
-
-  const investmentPreview = useMemo(
-    () => getInvestmentPreview(propertyValue, tokenPrice, 1, impactMetrics),
-    [propertyValue, tokenPrice, impactMetrics]
-  );
-
-  const leagueCities = useMemo(() => generateLeagueCities(20), []);
-  const cityForProperty = useMemo(() => {
-    if (!property) return null;
-    const match = leagueCities.find(c => c.county.name.toLowerCase() === (property.county || "").toLowerCase());
-    if (match) return match;
-    return leagueCities.length > 0 ? { ...leagueCities[0], name: property.name } : null;
-  }, [leagueCities, property]);
-
   if (isPrivateOffering && (!accessCheckComplete || isValidatingAccess)) {
     return (
       <div className="min-h-screen flex flex-col">
@@ -409,104 +367,16 @@ export default function PropertyDetail() {
               </Card>
 
               <Card data-testid="card-economic-impact">
-                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
+                <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <Activity className="h-5 w-5 text-chart-1" />
                     Economic Impact Analysis
                   </CardTitle>
-                  <Badge className={getDistressColor(countyData?.distressLevel || "transitional")} data-testid="badge-distress-level">
-                    {getDistressLabel(countyData?.distressLevel || "transitional")}
-                  </Badge>
                 </CardHeader>
-                <CardContent className="space-y-5">
-                  <div className="grid grid-cols-3 gap-4">
-                    <div className="text-center p-3 rounded-md bg-muted/50" data-testid="gauge-economic-score">
-                      <div className="relative mx-auto mb-2 h-16 w-16">
-                        <svg viewBox="0 0 36 36" className="h-16 w-16 -rotate-90">
-                          <circle cx="18" cy="18" r="15.5" fill="none" stroke="currentColor" strokeWidth="3" className="text-muted" />
-                          <circle cx="18" cy="18" r="15.5" fill="none" stroke="currentColor" strokeWidth="3"
-                            className="text-chart-1"
-                            strokeDasharray={`${(impactMetrics.economicScore / 10000) * 97.4} 97.4`}
-                            strokeLinecap="round"
-                          />
-                        </svg>
-                        <span className="absolute inset-0 flex items-center justify-center text-xs font-bold">
-                          {Math.round(impactMetrics.economicScore / 100)}
-                        </span>
-                      </div>
-                      <p className="text-xs font-medium">Economic Score</p>
-                      <p className="text-xs text-muted-foreground">Jobs + GDP</p>
-                    </div>
-                    <div className="text-center p-3 rounded-md bg-muted/50" data-testid="gauge-social-score">
-                      <div className="relative mx-auto mb-2 h-16 w-16">
-                        <svg viewBox="0 0 36 36" className="h-16 w-16 -rotate-90">
-                          <circle cx="18" cy="18" r="15.5" fill="none" stroke="currentColor" strokeWidth="3" className="text-muted" />
-                          <circle cx="18" cy="18" r="15.5" fill="none" stroke="currentColor" strokeWidth="3"
-                            className="text-chart-3"
-                            strokeDasharray={`${(impactMetrics.socialScore / 10000) * 97.4} 97.4`}
-                            strokeLinecap="round"
-                          />
-                        </svg>
-                        <span className="absolute inset-0 flex items-center justify-center text-xs font-bold">
-                          {Math.round(impactMetrics.socialScore / 100)}
-                        </span>
-                      </div>
-                      <p className="text-xs font-medium">Social Score</p>
-                      <p className="text-xs text-muted-foreground">Affordability + Community</p>
-                    </div>
-                    <div className="text-center p-3 rounded-md bg-muted/50" data-testid="gauge-risk-score">
-                      <div className="relative mx-auto mb-2 h-16 w-16">
-                        <svg viewBox="0 0 36 36" className="h-16 w-16 -rotate-90">
-                          <circle cx="18" cy="18" r="15.5" fill="none" stroke="currentColor" strokeWidth="3" className="text-muted" />
-                          <circle cx="18" cy="18" r="15.5" fill="none" stroke="currentColor" strokeWidth="3"
-                            className="text-chart-4"
-                            strokeDasharray={`${(impactMetrics.riskAdjustedScore / 100) * 97.4} 97.4`}
-                            strokeLinecap="round"
-                          />
-                        </svg>
-                        <span className="absolute inset-0 flex items-center justify-center text-xs font-bold">
-                          {impactMetrics.riskAdjustedScore}
-                        </span>
-                      </div>
-                      <p className="text-xs font-medium">Risk-Adjusted</p>
-                      <p className="text-xs text-muted-foreground">Score 0-100</p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-4 p-3 rounded-md bg-muted/50">
-                    <div data-testid="text-gdp-multiplier">
-                      <p className="text-lg font-bold text-chart-1">{investmentPreview.gdpMultiplier}x Economic Ripple</p>
-                      <p className="text-xs text-muted-foreground">
-                        Every $1 invested generates an estimated ${investmentPreview.gdpMultiplier.toFixed(2)} in local economic activity over 5 years
-                      </p>
-                    </div>
-                    <TrendingUp className="h-8 w-8 text-chart-1 shrink-0" />
-                  </div>
-
-                  <div className="flex items-center justify-between gap-4 p-3 rounded-md bg-muted/50">
-                    <div data-testid="text-leverage-rank">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <p className="text-sm font-semibold">Leverage Rank</p>
-                        <Badge variant="outline">{impactMetrics.leverageRank}/10</Badge>
-                      </div>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        {impactMetrics.leverageRank >= 7
-                          ? "High Leverage = Lower Risk per Meadows' framework"
-                          : impactMetrics.leverageRank >= 4
-                            ? "Moderate Leverage — balanced risk-reward profile"
-                            : "Emerging Leverage — higher potential upside"}
-                      </p>
-                    </div>
-                    <Shield className="h-6 w-6 text-chart-4 shrink-0" />
-                  </div>
-
-                  <div className="flex items-center gap-2 p-2 rounded-md bg-muted/30 border border-dashed" data-testid="badge-oracle-proof">
-                    <Link2 className="h-4 w-4 text-muted-foreground shrink-0" />
-                    <div>
-                      <p className="text-xs font-medium">Chainlink Verified</p>
-                      <p className="text-[10px] text-muted-foreground font-mono">Pending oracle integration</p>
-                    </div>
-                  </div>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground" data-testid="text-score-coming-soon">
+                    Score coming soon
+                  </p>
                 </CardContent>
               </Card>
 
@@ -514,68 +384,13 @@ export default function PropertyDetail() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <DollarSign className="h-5 w-5 text-chart-3" />
-                    What Your ${tokenPrice.toFixed(2)} Does
+                    Project Score Preview
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-5">
-                  <div className="flex items-stretch gap-1 overflow-x-auto" data-testid="chain-investment-flow">
-                    <div className="flex-1 min-w-0 p-3 rounded-md bg-muted/50 text-center">
-                      <DollarSign className="h-5 w-5 mx-auto mb-1 text-chart-3" />
-                      <p className="text-sm font-bold">${tokenPrice.toFixed(2)}</p>
-                      <p className="text-[10px] text-muted-foreground">Token Price</p>
-                    </div>
-                    <ArrowRight className="h-4 w-4 self-center shrink-0 text-muted-foreground" />
-                    <div className="flex-1 min-w-0 p-3 rounded-md bg-muted/50 text-center">
-                      <Building2 className="h-5 w-5 mx-auto mb-1 text-chart-1" />
-                      <p className="text-sm font-bold">{(((tokenPrice / propertyValue) * 100)).toFixed(4)}%</p>
-                      <p className="text-[10px] text-muted-foreground">Property Share</p>
-                    </div>
-                    <ArrowRight className="h-4 w-4 self-center shrink-0 text-muted-foreground" />
-                    <div className="flex-1 min-w-0 p-3 rounded-md bg-muted/50 text-center">
-                      <Users className="h-5 w-5 mx-auto mb-1 text-chart-4" />
-                      <p className="text-sm font-bold">{Math.round((impactMetrics.economicScore / 100) * 0.8)}</p>
-                      <p className="text-xs text-muted-foreground">Jobs Supported</p>
-                    </div>
-                    <ArrowRight className="h-4 w-4 self-center shrink-0 text-muted-foreground" />
-                    <div className="flex-1 min-w-0 p-3 rounded-md bg-muted/50 text-center">
-                      <TrendingUp className="h-5 w-5 mx-auto mb-1 text-chart-5" />
-                      <p className="text-sm font-bold">{formatCurrency(investmentPreview.fiveYearGDPImpact, true)}</p>
-                      <p className="text-xs text-muted-foreground">5-Yr GDP Impact</p>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="p-3 rounded-md bg-muted/50" data-testid="text-year1-dividends">
-                      <p className="text-xs text-muted-foreground mb-1">Projected Year 1 Dividends</p>
-                      <p className="text-lg font-bold text-chart-3">
-                        ${investmentPreview.projectedYear1Dividends.toFixed(2)}
-                      </p>
-                    </div>
-                    <div className="p-3 rounded-md bg-muted/50" data-testid="text-5yr-roi">
-                      <p className="text-xs text-muted-foreground mb-1">Projected 5-Year ROI</p>
-                      <p className="text-lg font-bold text-chart-1">
-                        {investmentPreview.projected5YearROI}%
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <div className="flex items-start gap-2 p-2 rounded-md bg-muted/30" data-testid="text-economic-summary">
-                      <Briefcase className="h-4 w-4 mt-0.5 text-chart-1 shrink-0" />
-                      <p className="text-xs">{investmentPreview.economicSummary}</p>
-                    </div>
-                    <div className="flex items-start gap-2 p-2 rounded-md bg-muted/30" data-testid="text-social-summary">
-                      <Home className="h-4 w-4 mt-0.5 text-chart-3 shrink-0" />
-                      <p className="text-xs">{investmentPreview.socialSummary}</p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-2 pt-2 border-t">
-                    <AlertTriangle className="h-3.5 w-3.5 mt-0.5 text-muted-foreground shrink-0" />
-                    <p className="text-[10px] text-muted-foreground">
-                      Projected returns. Not financial advice. All estimates are hypothetical and based on economic modeling.
-                    </p>
-                  </div>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground" data-testid="text-investment-score-coming-soon">
+                    Score coming soon
+                  </p>
                 </CardContent>
               </Card>
 
@@ -708,78 +523,20 @@ export default function PropertyDetail() {
                 showPersonalImpact={!!user}
               />
 
-              {cityForProperty && (
-                <Card data-testid="card-city-competition">
-                  <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
-                    <CardTitle className="flex items-center gap-2 text-base">
-                      <Building2 className="h-5 w-5 text-chart-4" />
-                      City Competition
-                    </CardTitle>
-                    <div
-                      className="h-3 w-3 rounded-full"
-                      style={{
-                        backgroundColor: getGlowColor(cityForProperty.glowIntensity),
-                        boxShadow: `0 0 ${Math.round(cityForProperty.glowIntensity / 10)}px ${getGlowColor(cityForProperty.glowIntensity)}`,
-                      }}
-                      data-testid="indicator-glow-level"
-                    />
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <div>
-                        <p className="font-semibold text-sm" data-testid="text-city-name">{cityForProperty.name}</p>
-                        <p className="text-xs text-muted-foreground">{cityForProperty.county.name} County</p>
-                      </div>
-                      <Badge variant="outline" className={getRankBadge(cityForProperty.overallRank).color} data-testid="badge-overall-rank">
-                        {getRankBadge(cityForProperty.overallRank).label}
-                      </Badge>
-                    </div>
+              <Card data-testid="card-city-competition">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <Building2 className="h-5 w-5 text-chart-4" />
+                    City Competition
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground" data-testid="text-league-score-coming-soon">
+                    Score coming soon
+                  </p>
+                </CardContent>
+              </Card>
 
-                    <div className="space-y-2">
-                      {LEAGUES.filter(l => l.id !== "builder").map((league) => {
-                        const score = cityForProperty.scores[league.id];
-                        const maxScore = Math.max(...leagueCities.map(c => c.scores[league.id]));
-                        const pct = maxScore > 0 ? Math.round((score / maxScore) * 100) : 0;
-                        const sorted = [...leagueCities].sort((a, b) => b.scores[league.id] - a.scores[league.id]);
-                        const rank = sorted.findIndex(c => c.id === cityForProperty.id) + 1;
-                        return (
-                          <div key={league.id} data-testid={`bar-league-${league.id}`}>
-                            <div className="flex items-center justify-between gap-2 mb-1">
-                              <span className="text-xs text-muted-foreground">{league.name.replace(" League", "")}</span>
-                              <span className="text-xs font-medium">#{rank}</span>
-                            </div>
-                            <Progress value={pct} className="h-1.5" />
-                          </div>
-                        );
-                      })}
-                    </div>
-
-                    <div className="flex items-center justify-between gap-4 p-2 rounded-md bg-muted/50">
-                      <div>
-                        <p className="text-xs text-muted-foreground">League Score</p>
-                        <p className="text-sm font-bold" data-testid="text-league-score">
-                          {(cityForProperty.scores.gdp + cityForProperty.scores.social + cityForProperty.scores.engagement).toLocaleString()}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <p className="text-xs text-muted-foreground">Season Trophies</p>
-                        <p className="text-sm font-bold" data-testid="text-season-wins">{cityForProperty.seasonWins}</p>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <p className="text-xs text-muted-foreground">Glow Level</p>
-                        <span className="text-xs font-semibold" data-testid="text-glow-level">{cityForProperty.glowIntensity}%</span>
-                      </div>
-                    </div>
-
-                    <Link href="/league" data-testid="link-view-leaderboard">
-                      <Button variant="outline" size="sm" className="w-full">
-                        View Full Leaderboard
-                        <ArrowRight className="h-4 w-4 ml-1" />
-                      </Button>
-                    </Link>
-                  </CardContent>
-                </Card>
-              )}
 
               <Card>
                 <CardContent className="p-4">
