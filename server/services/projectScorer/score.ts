@@ -35,7 +35,6 @@ import {
   TRAP_CAP,
   UH_BAND,
   UNLOCK_BAND,
-  JOB_COUNT_PLAUSIBILITY,
   HOMEOWNERS_INSURANCE_RATE_JUDGMENT,
   PENDING_METHOD_IDS,
   AS_OF_MIN,
@@ -54,16 +53,17 @@ import { netTierDemolition } from "./demolition.ts";
 import {
   assessorLinkForFips,
   countyTaxRate,
-  hudMfiForCounty,
-  isQcewSuppressed,
-  lodesJobsSuppressed,
+  hudForProject,
+  isGeorgia,
   loadScorerData,
   pmmsPin,
   premiumHousingForTract,
-  qcewEmployment,
   qcewPay,
   resolveQcewIndustry,
+  stateFipsOf,
 } from "./loadData.ts";
+import { evaluateSizeClass, type SizeClassResult } from "./jobsize.ts";
+import { echoProvenance, hasSyntheticSource } from "./provenance.ts";
 import { chooseIndicators, freshnessFlags, indicatorRanks, percentileRank, todayIso } from "./reference.ts";
 import type {
   NotScorableReason,
@@ -71,11 +71,12 @@ import type {
   ScoreOptions,
   ScoreResult,
 } from "./types.ts";
-import { buildRunId, claimsCheck, fig, type ClaimedFigure } from "./claims.ts";
+import { buildRunId, claimsCheck, fig, RunIdCollisionError, RunRegistryNotDurableError, UNSPECIFIED_PROJECT_ID, calendarStamp, type ClaimedFigure } from "./claims.ts";
 import { validateIntake } from "./validate.ts";
+import { premiumReading } from "./premium.ts";
 
-function needFromVals(vals: Record<string, Frac>): Record<NeedKey, Frac> {
-  const ranks = indicatorRanks();
+function needFromVals(vals: Record<string, Frac>, stateFips: string): Record<NeedKey, Frac> {
+  const ranks = indicatorRanks(stateFips);
   const p = (key: string, inv = false): Frac => {
     const xs = ranks[key];
     const x = vals[key].toNumber();
@@ -369,7 +370,8 @@ function resolveHudMfi(
   reasons: NotScorableReason[],
   notes: Record<string, unknown>
 ): number | null {
-  const listed = hudMfiForCounty(intake.county_fips);
+  const hud = hudForProject(intake.county_fips, intake.tract_geoid);
+  const listed = hud.mfi;
   if (listed != null) {
     if (intake.hud_mfi && intake.hud_mfi.value > 0) {
       notes.hud_mfi_intake_ignored = {
@@ -378,7 +380,8 @@ function resolveHudMfi(
         note: "Pinned county HUD MFI was used; the intake figure was ignored and did not override the file value.",
       };
     }
-    notes.hud_mfi_source = "pinned county file";
+    notes.hud_mfi_source = isGeorgia(intake.county_fips) ? "pinned county file" : "HUD FY2026 Section 8 income limits (Section8-FY26.xlsx)";
+    notes.hud_mfi_basis = { basis: hud.basis, area_code: hud.area_code ?? null, area_name: hud.area_name ?? null, towns: hud.towns ?? null };
     return listed;
   }
   if (intake.hud_mfi && intake.hud_mfi.value > 0 && intake.hud_mfi.source) {
@@ -389,7 +392,9 @@ function resolveHudMfi(
   if (units > 0 || (intake.existing_homes && intake.existing_homes.status === "known")) {
     reasons.push({
       code: "AMI_MISSING",
-      detail: `No HUD MFI on file for county ${intake.county_fips}, and intake did not supply a cited hud_mfi. Atlanta MFI was not applied.`,
+      detail: isGeorgia(intake.county_fips)
+        ? `No HUD MFI on file for county ${intake.county_fips}, and intake did not supply a cited hud_mfi. Atlanta MFI was not applied.`
+        : `No single HUD FY2026 area for county ${intake.county_fips} / tract ${intake.tract_geoid} (${hud.null_reason ?? hud.basis}), and intake did not supply a cited hud_mfi. No other area was applied.`,
     });
   }
   return null;
@@ -421,7 +426,11 @@ function collectFigures(out: Record<string, any>, raw: unknown, countyFips?: str
     figs.push(fig(
       "notes.hud_mfi",
       out.notes.hud_mfi,
-      fromIntake ? `project-stated: ${intakeSrc || "cited intake hud_mfi"}` : "HUD FY2026 income limits, pinned in ga_hud_mfi.json for listed county FIPS",
+      fromIntake
+        ? `project-stated: ${intakeSrc || "cited intake hud_mfi"}`
+        : String(cty).startsWith("13")
+          ? "HUD FY2026 income limits, pinned in ga_hud_mfi.json for listed county FIPS"
+          : `HUD FY2026 Section 8 income limits (huduser.gov Section8-FY26.xlsx), ${out.notes?.hud_mfi_basis?.area_code ?? "own HUD area"}`,
       cty,
       !fromIntake,
       fromIntake ? "project-stated" : undefined
@@ -439,8 +448,17 @@ function collectFigures(out: Record<string, any>, raw: unknown, countyFips?: str
   if (out.notes?.county_tax_rate?.rate != null) {
     figs.push(fig("notes.county_tax_rate.rate", out.notes.county_tax_rate.rate, out.notes.county_tax_rate.source, cty, true, "ACS estimate"));
   }
+  for (const b of (out.notes?.job_size_class_benchmark ?? []) as SizeClassResult[]) {
+    if (b.U != null) figs.push(fig(`notes.job_size_class_benchmark.${b.use_id}.U`, b.U, `Census CBP 2023 (${b.basis === "county" ? "cbp23co" : "cbp23st"}), NAICS ${b.naics_key}, largest published size class upper bound`, b.basis === "county" ? cty : stateFipsOf(cty), true, "computed"));
+    if (b.emp != null) figs.push(fig(`notes.job_size_class_benchmark.${b.use_id}.emp`, b.emp, `Census CBP 2023, NAICS ${b.naics_key}, March 2023 employment (noise flag ${b.emp_nf})`, b.basis === "county" ? cty : stateFipsOf(cty), true, "ACS estimate"));
+  }
   if (out.notes?.verified_jobs != null) {
-    figs.push(fig("notes.verified_jobs", out.notes.verified_jobs, "computed from project-stated job counts and/or CBECS 2018 Table B16 density caps, with QCEW CY2025 pay for the project county when present", cty, true, "computed"));
+    figs.push(fig("notes.verified_jobs", out.notes.verified_jobs, "computed from project-stated job counts and/or CBECS 2018 Table B16 density caps, with BLS QCEW CY2025 annual average pay (own_code 5) for the project's own county", cty, true, "computed"));
+  }
+  const prr = out.notes?.premium_housing?.reading;
+  if (prr && prr.status === "OK") {
+    figs.push(fig("notes.premium_housing.reading.measure", Number(prr.measure.toFixed(6)), "ln(ACS 2020-2024 management/professional share / county top-band premium share), Modeler r2 item 4(a)", cty, true, "computed"));
+    if (prr.housing_premium != null) figs.push(fig("notes.premium_housing.reading.housing_premium", Number(prr.housing_premium.toFixed(6)), "Forrester bar 0.60 z(measure) - 0.40 z(vacancy), own-state tract peers pop>=300 (ACS 2020-2024)", cty, true, "computed"));
   }
   if (out.notes?.premium_housing?.premium_share != null) {
     figs.push(fig("notes.premium_housing.premium_share", out.notes.premium_housing.premium_share, "ACS 5-year 2020-2024 B25075 and B25063, county 80th-percentile top bands (cutoff is JUDGMENT)", cty, true, "judgment"));
@@ -461,9 +479,62 @@ function collectFigures(out: Record<string, any>, raw: unknown, countyFips?: str
 
 function emit(raw: unknown, now: string, opts: ScoreOptions, out: Record<string, any>): ScoreResult {
   const withAssessor = attachAssessor(out);
-  const trace = buildRunId(raw, now);
+  let trace: ReturnType<typeof buildRunId>;
+  try {
+    trace = buildRunId(raw, now);
+  } catch (err) {
+    if (err instanceof RunRegistryNotDurableError) {
+      const stamp = calendarStamp(now);
+      return attachAssessor({
+        status: "NOT_SCORABLE",
+        formula_version: withAssessor.formula_version,
+        disclaimer: withAssessor.disclaimer,
+        current: withAssessor.current,
+        data_outdated: withAssessor.data_outdated,
+        data_outdated_label: withAssessor.data_outdated_label,
+        reasons: [...(withAssessor.reasons || []), { code: "RUN_REGISTRY_NOT_DURABLE", detail: err.message }],
+        tract_geoid: withAssessor.tract_geoid,
+        county_fips: withAssessor.county_fips,
+        pending_methods: withAssessor.pending_methods,
+        run_id: `${UNSPECIFIED_PROJECT_ID}-${stamp}-r00`,
+        trace_id: "run-registry-not-durable",
+        label: "UNSET",
+        run_label: "UNSET",
+        figures: [],
+        claims_check: "fail",
+      }) as ScoreResult;
+    }
+    if (err instanceof RunIdCollisionError) {
+      const stamp = calendarStamp(now);
+      return attachAssessor({
+        status: "NOT_SCORABLE",
+        formula_version: withAssessor.formula_version,
+        disclaimer: withAssessor.disclaimer,
+        current: withAssessor.current,
+        data_outdated: withAssessor.data_outdated,
+        data_outdated_label: withAssessor.data_outdated_label,
+        reasons: [...(withAssessor.reasons || []), { code: "RUN_ID_COLLISION", detail: err.message }],
+        tract_geoid: withAssessor.tract_geoid,
+        county_fips: withAssessor.county_fips,
+        pending_methods: withAssessor.pending_methods,
+        run_id: `${UNSPECIFIED_PROJECT_ID}-${stamp}-r00`,
+        trace_id: "run-id-collision",
+        label: "UNSET",
+        run_label: "UNSET",
+        figures: [],
+        claims_check: "fail",
+      }) as ScoreResult;
+    }
+    throw err;
+  }
   const rk = (raw as any)?.run_kind;
-  const label = rk === "PROJECT" || rk === "ANALOG" ? rk : "UNSET";
+  let label = rk === "PROJECT" || rk === "ANALOG" ? rk : "UNSET";
+  let label_forced: string | undefined;
+  // Daniel (8:36 AM): a synthetic source forces ANALOG.
+  if (hasSyntheticSource(raw) && label === "PROJECT") {
+    label_forced = `label forced to ANALOG: provenance has a synthetic source (run_kind was ${label})`;
+    label = "ANALOG";
+  }
   let figures = collectFigures(withAssessor, raw, withAssessor.county_fips);
   if (opts._testIncompleteClaim) {
     figures = [...figures, { path: "test.incomplete", value: 1, source: "", county: withAssessor.county_fips || "unknown", estimate: true }];
@@ -472,11 +543,19 @@ function emit(raw: unknown, now: string, opts: ScoreOptions, out: Record<string,
   if (label === "UNSET") check = { ok: false, missing: [...check.missing, "label"] };
   const meta = {
     run_id: trace.run_id,
+    trace_id: trace.trace_id,
     label,
     run_label: label,
     figures,
     claims_check: (check.ok ? "pass" : "fail") as "pass" | "fail",
-    run_trace: { input_hash: trace.input_hash, manifest_hash: trace.manifest_hash, code_ref: trace.code_ref },
+    run_trace: {
+      input_hash: trace.input_hash,
+      manifest_hash: trace.manifest_hash,
+      code_ref: trace.code_ref,
+      trace_id: trace.trace_id,
+    },
+    provenance: echoProvenance(raw),
+    ...(label_forced ? { label_forced } : {}),
   };
   if (withAssessor.status === "OK" && !check.ok) {
     return attachAssessor({
@@ -506,9 +585,17 @@ export function scoreProject(rawIntake: unknown, opts: ScoreOptions = {}): Score
     data_outdated: [] as string[],
   };
 
-  const checked = validateIntake(rawIntake);
+  const checked = validateIntake(rawIntake, now);
   if (checked.reasons.length) {
-    return emit(rawIntake, now, opts, { status: "NOT_SCORABLE", ...common, reasons: checked.reasons, tract_geoid: (rawIntake as any)?.tract_geoid, county_fips: (rawIntake as any)?.county_fips, tract_disclosure: (rawIntake as any)?._tract_disclosure });
+    return emit(rawIntake, now, opts, {
+      status: "NOT_SCORABLE",
+      ...common,
+      reasons: checked.reasons,
+      tract_geoid: (rawIntake as any)?.tract_geoid,
+      county_fips: (rawIntake as any)?.county_fips,
+      tract_disclosure: (rawIntake as any)?._tract_disclosure,
+      pending_methods: checked.usedImplausibleFloor ? [PENDING_METHOD_IDS.IMPLAUSIBLE_VALUE_FLOOR_JUDGMENT] : undefined,
+    });
   }
   const intake = checked.intake!;
   const reasons: NotScorableReason[] = [];
@@ -552,73 +639,24 @@ export function scoreProject(rawIntake: unknown, opts: ScoreOptions = {}): Score
     }
   }
 
-  // Manufacturing job-count plausibility vs the project's own county QCEW.
-  const jobFlags: Record<string, unknown>[] = [];
+  // SCB-20261201: CBP 2023 size-class benchmark on the CLAIMED count, every use with a claim.
+  // Flags never change status, score or verified jobs. Wages still come from QCEW and still
+  // fail closed in effects() when the project's own county cell is missing or suppressed.
+  const sizeClass: SizeClassResult[] = [];
   for (const u of rec.uses) {
-    const spec = useClassSpec(u.use_class);
-    if (!spec || spec.needs_cbecs_density) continue;
-    const claimed = u.claimed_jobs ?? 0;
-    const resolved = resolveQcewIndustry(rec.county_fips, u.use_class);
-    const industry = resolved.ok ? resolved.industry : spec.qcew;
-    if (!resolved.ok && (resolved.code === "JOB_DATA_SUPPRESSED" || resolved.code === "QCEW_MISSING" || resolved.code === "OFFICE_QCEW_UNDISCLOSED")) {
-      reasons.push({ code: resolved.code, detail: resolved.detail });
-      continue;
-    }
-    const emp = qcewEmployment(rec.county_fips, industry);
-    if (!emp || emp.emp == null || emp.estabs == null || emp.estabs <= 0 || isQcewSuppressed(rec.county_fips, industry)) {
-      const disc = emp?.disclosure_code != null && String(emp.disclosure_code).trim() ? String(emp.disclosure_code) : "null";
-      reasons.push({
-        code: "JOB_DATA_SUPPRESSED",
-        detail: `QCEW ${industry} employment or establishments in county ${rec.county_fips} are suppressed or unusable (disclosure_code=${disc}); the plausibility check fails closed.`,
-      });
-      continue;
-    }
-    const tract = loadScorerData().tracts[rec.geoid];
-    if (lodesJobsSuppressed(tract)) {
-      reasons.push({
-        code: "JOB_DATA_SUPPRESSED",
-        detail: `LODES jobs or resident workers for tract ${rec.geoid} are suppressed or missing; the plausibility check fails closed.`,
-      });
-      continue;
-    }
-    const avgEstab = emp.emp / emp.estabs;
-    const vsEstab = avgEstab > 0 ? claimed / avgEstab : Infinity;
-    const vsCounty = emp.emp > 0 ? claimed / emp.emp : Infinity;
-    const extreme =
-      vsEstab > JOB_COUNT_PLAUSIBILITY.extreme_vs_avg_establishment ||
-      vsCounty > Number(JOB_COUNT_PLAUSIBILITY.extreme_vs_county_industry_emp.toDec(6));
-    const moderate =
-      vsEstab > JOB_COUNT_PLAUSIBILITY.moderate_vs_avg_establishment ||
-      vsCounty > Number(JOB_COUNT_PLAUSIBILITY.moderate_vs_county_industry_emp.toDec(6));
-    const row = {
-      use_id: u.id,
-      claimed_jobs: claimed,
-      label: "jobs as stated by the project",
-      source: (u as { job_count_source?: unknown }).job_count_source ?? null,
-      county_industry_emp: emp.emp,
-      county_estabs: emp.estabs,
-      avg_establishment: avgEstab,
-      vs_avg_establishment: vsEstab,
-      vs_county_industry_emp: vsCounty,
-    };
-    if (extreme) {
-      reasons.push({
-        code: "JOB_COUNT_IMPLAUSIBLE",
-        detail: `claimed ${claimed} jobs in ${spec.qcew} is an extreme outlier vs county ${rec.county_fips} QCEW (avg establishment ${avgEstab.toFixed(1)}, county industry employment ${emp.emp})`,
-      });
-    } else if (moderate) {
-      jobFlags.push({ ...row, flag: "moderate_outlier" });
-    } else {
-      jobFlags.push({ ...row, flag: "accepted" });
-    }
+    if (u.claimed_jobs == null) continue;
+    sizeClass.push(evaluateSizeClass(rec.county_fips, u as any));
   }
-  if (jobFlags.length) extraNotes.job_count_plausibility = jobFlags;
+  if (sizeClass.length) extraNotes.job_size_class_benchmark = sizeClass;
+  const sizeFlagged = sizeClass.some((x) => x.flags.length > 0);
 
   // Freshness: sources this run actually uses
-  const used = ["ACS5", "LODES"];
-  if (rec.total_units > 0) used.push("BPS", "HUD_MFI");
+  const ga = isGeorgia(rec.county_fips);
+  const used = ga ? ["ACS5", "LODES"] : ["ACS5_US", "LODES_US"];
+  if (rec.total_units > 0) used.push(ga ? "BPS" : "BPS_US", ga ? "HUD_MFI" : "HUD_MFI_US");
   if (rec.uses.length) used.push("QCEW", "CBECS");
-  if (rates) used.push("PMMS", "ACS_TAX");
+  if (sizeClass.length) used.push("CBP");
+  if (rates) used.push("PMMS", ga ? "ACS_TAX" : "ACS_TAX_US");
   const fresh = freshnessFlags(used, now);
   if (fresh.unknownVintage.length) {
     reasons.push({
@@ -655,7 +693,7 @@ export function scoreProject(rawIntake: unknown, opts: ScoreOptions = {}): Score
     });
   }
 
-  const needs = needFromVals(chosen.vals);
+  const needs = needFromVals(chosen.vals, stateFipsOf(rec.county_fips));
   const { eff, notes, vj } = effects(rec, chosen.vals, rec.county_fips, reasons);
   if (reasons.length) {
     return emit(rawIntake, now, opts, {
@@ -710,16 +748,20 @@ export function scoreProject(rawIntake: unknown, opts: ScoreOptions = {}): Score
   }
   if (rates) {
     pending_methods.push(PENDING_METHOD_IDS.HOMEOWNERS_INSURANCE_RATE_JUDGMENT);
-    pending_methods.push(PENDING_METHOD_IDS.PMI_EXCLUDED_PENDING);
+    pending_methods.push(PENDING_METHOD_IDS.PMI_RATE_ESTIMATE);
   }
-  if (jobFlags.some((x) => x.flag === "moderate_outlier" || x.flag === "accepted") || rec.uses.some((u) => {
-    const s = useClassSpec(u.use_class);
-    return s != null && !s.needs_cbecs_density;
-  })) {
-    pending_methods.push(PENDING_METHOD_IDS.JOB_COUNT_PLAUSIBILITY);
+  if (sizeFlagged) pending_methods.push(PENDING_METHOD_IDS.JOB_COUNT_SIZE_CLASS_REVIEW);
+  if (!ga) pending_methods.push(PENDING_METHOD_IDS.RANK_UNIVERSE_OWN_STATE);
+  if (demolition && (demolition as any).applied === true) pending_methods.push(PENDING_METHOD_IDS.DEMOLITION_CROSS_TIER_NETTING_PENDING);
+  // Label flagged uses (SCB-20261201 section 3).
+  for (const row of (notes.uses as Record<string, unknown>[]) ?? []) {
+    const b = sizeClass.find((x) => x.use_id === row.id);
+    if (b && b.flags.length) row.jobs_label = b.label;
+    else if (b && !row.jobs_label) row.jobs_label = b.label;
   }
   const nonresSfUsed = rec.uses.reduce((s, u) => s + (u.sqft || 0), 0);
   if (nonresSfUsed > 0) pending_methods.push(PENDING_METHOD_IDS.NONRES_CAP_PER_SF_PLACEHOLDER);
+  if (checked.usedImplausibleFloor) pending_methods.push(PENDING_METHOD_IDS.IMPLAUSIBLE_VALUE_FLOOR_JUDGMENT);
 
   const reliable = reliableFromFlags(chosen.flags);
   const { W } = weightsFromNeeds(needs, reliable);
@@ -756,6 +798,7 @@ export function scoreProject(rawIntake: unknown, opts: ScoreOptions = {}): Score
     scored_at: now,
     score: preview,
     score_engine: opts.includeEngineScore ? engineScore : undefined,
+    ...(sizeFlagged ? { review_status: "FLAGGED_FOR_REVIEW" as const } : {}),
     aligned: al.code,
     needs: objDec(needs),
     effects: objDec(eff),
@@ -772,7 +815,10 @@ export function scoreProject(rawIntake: unknown, opts: ScoreOptions = {}): Score
       alignment: al,
       preview_cap: PREVIEW_CAP,
       unsigned_preview: true,
-      premium_housing: premiumHousingForTract(rec.geoid),
+      premium_housing: (() => {
+        const p = premiumHousingForTract(rec.geoid);
+        return p ? { ...p, reading: premiumReading(rec.geoid) } : { reading: premiumReading(rec.geoid) };
+      })(),
       county_tax_rate: rates
         ? { rate: rates.taxRate.toDec(6), source: "ACS 5-year 2020-2024 B25103/B25077 official county medians" }
         : null,
