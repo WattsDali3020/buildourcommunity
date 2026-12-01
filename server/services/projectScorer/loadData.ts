@@ -88,7 +88,28 @@ export type SourcesManifest = {
       expiry_rule: string;
     }
   >;
+  input_checksums?: Record<string, string>;
 };
+
+/** Required JSON files loadScorerData reads. sources_manifest.json is the container and is not listed here. Optional ga_hud_fmr.json is not committed. */
+export const REQUIRED_SCORER_DATA_FILES = [
+  "ga_tract_indicators.json",
+  "ga_county_indicators.json",
+  "ga_bps_2025.json",
+  "cbecs_sf_per_worker.json",
+  "ga_hud_mfi.json",
+  "ga_qcew_2025.json",
+  "ga_assessor_urls.json",
+  "ga_premium_housing.json",
+  "ga_county_tax_rates.json",
+  "ga_county_median_rents.json",
+  "pmms_rate.json",
+  "ga_housing_bands.json",
+] as const;
+
+export function scorerDataDir(): string {
+  return dataDir();
+}
 
 export type QcewEmployment = { pay: number | null; emp: number | null; estabs: number | null; disclosure_code?: string | null };
 export type QcewCounty = { pay: Record<string, number>; employment: Record<string, QcewEmployment> };

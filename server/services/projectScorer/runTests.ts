@@ -12,12 +12,13 @@ import { scoreProject } from "./score.ts";
 import { validateIntake } from "./validate.ts";
 import { buildRecord } from "./buildRecord.ts";
 import { chooseIndicators, _clearRankCache } from "./reference.ts";
-import { loadScorerData, _setDataForTests, _resetData, premiumHousingForTract } from "./loadData.ts";
+import { loadScorerData, _setDataForTests, _resetData, premiumHousingForTract, REQUIRED_SCORER_DATA_FILES, scorerDataDir } from "./loadData.ts";
 import { EDUCATIONAL_DISCLAIMER, PENDING_METHOD_IDS } from "./params.ts";
 import { loadMortgageRates, maxAffordableSalePrice, roundHalfUpToCents, tierFromSalePrice } from "./mortgage.ts";
 import { countyTaxRate } from "./loadData.ts";
 import { claimsCheck, isProjectIdSlug, RUN_ID_PATTERN, _resetRunCounters, calendarStamp } from "./claims.ts";
-import { _setRunRegistryDir, allocateInMemoryIndex, _resetMemoryIndex } from "./runRegistry.ts";
+import { _setRunRegistryDir, allocateInMemoryIndex, _resetMemoryIndex, allocateRunSeq, assertRunRegistryDurable, RunRegistryNotDurableError } from "./runRegistry.ts";
+import { registerProjectScorerRoutes } from "./routes.ts";
 import type { ProjectIntake, ScoreResult } from "./types.ts";
 import { Frac } from "./fraction.ts";
 
@@ -537,7 +538,7 @@ test("200-scenario set: run all and tabulate scorable vs not-scorable by reason"
   };
   for (const [k, v] of Object.entries(t2.by_reason)) combined.by_reason[k] = (combined.by_reason[k] || 0) + v;
   assert(combined.n === 200, `expected 200 scenarios, got ${combined.n}`);
-  const TALLY_RUN_ID = "ga-scorer-tally200-20261201-r02";
+  const TALLY_RUN_ID = "ga-scorer-tally200-20261201-r03";
   for (const row of combined.rows) {
     assert(row.label === "ANALOG" || row.label === "PROJECT", `row ${row.id} missing PROJECT/ANALOG label: ${JSON.stringify(row)}`);
     assert(typeof row.run_id === "string" && RUN_ID_PATTERN.test(String(row.run_id)), `row ${row.id} bad run_id: ${row.run_id}`);
@@ -583,7 +584,7 @@ test("200-scenario set: run all and tabulate scorable vs not-scorable by reason"
       ANALOG: combined.rows.filter((x) => x.label === "ANALOG").length,
       PROJECT: combined.rows.filter((x) => x.label === "PROJECT").length,
     },
-    note: "r02 tally, regenerated 2026-12-01 (America/New_York), now=2026-12-01, batch run_id ga-scorer-tally200-20261201-r02. Every saved row has an explicit PROJECT/ANALOG label and a run_id. These 200 rows are synthetic preflight cases: many lack an assessed-value source, valuations, acreage, a GA GEOID, or a sourced job count, so they fail closed. A new reason IMPLAUSIBLE_FLOOR_DATA_MISSING (64) is added when a rent or sale band is present but the project's own county has no HUD FMR or official ACS median to apply the 10% implausible-value floor; another county is never copied. This note is rewritten each run.",
+    note: "r03 tally, regenerated 2026-12-01 (America/New_York), now=2026-12-01, batch run_id ga-scorer-tally200-20261201-r03. Every saved row has an explicit PROJECT/ANALOG label and a run_id. These 200 rows are synthetic preflight cases: many lack an assessed-value source, valuations, acreage, a GA GEOID, or a sourced job count, so they fail closed. A new reason IMPLAUSIBLE_FLOOR_DATA_MISSING (64) is added when a rent or sale band is present but the project's own county has no HUD FMR or official ACS median to apply the 10% implausible-value floor; another county is never copied. This note is rewritten each run.",
     use_kind_counts: kindCounts,
     scenarios_with_unmapped_kind: scenariosWithUnsupportedKind,
     for_sale_with_units_and_no_price: forSaleWithUnitsNoPrice,
@@ -1140,6 +1141,84 @@ test("R3-2: in-memory unique index never reuses a seq", () => {
   _resetMemoryIndex();
   const c = allocateInMemoryIndex("mem-demo", "20261201");
   assert(c === 1, `memory index reset should restart at 1, got ${c}`);
+});
+
+function withEnv(overrides: Record<string, string | undefined>, fn: () => void): void {
+  const prev: Record<string, string | undefined> = {};
+  for (const k of Object.keys(overrides)) {
+    prev[k] = process.env[k];
+    const v = overrides[k];
+    if (v === undefined) delete process.env[k];
+    else process.env[k] = v;
+  }
+  try {
+    fn();
+  } finally {
+    for (const k of Object.keys(prev)) {
+      if (prev[k] === undefined) delete process.env[k];
+      else process.env[k] = prev[k];
+    }
+  }
+}
+
+test("R3-5: memory registry is refused when NODE_ENV=production", () => {
+  withEnv({ NODE_ENV: "production", PROJECT_SCORER_RUN_REGISTRY: "memory", PROJECT_SCORER_RUN_REGISTRY_ALLOW_EPHEMERAL: undefined }, () => {
+    let threw = false;
+    try {
+      allocateRunSeq("mem-prod", "20261201");
+    } catch (err) {
+      threw = err instanceof RunRegistryNotDurableError;
+      assert(threw, `expected RunRegistryNotDurableError, got ${err}`);
+    }
+    assert(threw, "allocateRunSeq must fail closed in production with memory registry");
+    const r = scoreProject(angierPriced({ project_id: "mem-prod-score" } as any), { now: "2026-12-01" });
+    assert(r.status === "NOT_SCORABLE", r.status);
+    assert(reasonsOf(r).some((x) => x.code === "RUN_REGISTRY_NOT_DURABLE"), JSON.stringify(reasonsOf(r)));
+  });
+});
+
+test("R3-3: production file store fails closed unless ALLOW_EPHEMERAL=1", () => {
+  withEnv({ NODE_ENV: "production", PROJECT_SCORER_RUN_REGISTRY: undefined, PROJECT_SCORER_RUN_REGISTRY_ALLOW_EPHEMERAL: undefined }, () => {
+    let threw = false;
+    try {
+      allocateRunSeq("file-prod", "20261201");
+    } catch (err) {
+      threw = err instanceof RunRegistryNotDurableError;
+      assert(threw, `expected RunRegistryNotDurableError, got ${err}`);
+    }
+    assert(threw, "file store must fail closed in production without ALLOW_EPHEMERAL");
+    const r = scoreProject(angierPriced({ project_id: "file-prod-score" } as any), { now: "2026-12-01" });
+    assert(r.status === "NOT_SCORABLE" && reasonsOf(r).some((x) => x.code === "RUN_REGISTRY_NOT_DURABLE"), JSON.stringify(reasonsOf(r)));
+    // Startup: flag on, production, file store, no allow → refuse before mounting.
+    withEnv({ PROJECT_SCORER_ENABLED: "1" }, () => {
+      let started = false;
+      try {
+        registerProjectScorerRoutes({ post() {} } as any);
+        started = true;
+      } catch (err) {
+        assert(err instanceof RunRegistryNotDurableError, String(err));
+      }
+      assert(!started, "registerProjectScorerRoutes must refuse at startup");
+    });
+  });
+  withEnv({ NODE_ENV: "production", PROJECT_SCORER_RUN_REGISTRY: undefined, PROJECT_SCORER_RUN_REGISTRY_ALLOW_EPHEMERAL: "1" }, () => {
+    const n = allocateRunSeq("file-ephemeral", "20261201");
+    assert(Number.isInteger(n) && n >= 1, `expected a seq with ALLOW_EPHEMERAL=1, got ${n}`);
+    const r = scoreProject(angierPriced({ project_id: "file-ephemeral-ok" } as any), { now: "2026-12-01" });
+    assert(r.status === "OK", JSON.stringify(r.status === "NOT_SCORABLE" ? (r as any).reasons : r.status));
+    assert(r.run_id.startsWith("file-ephemeral-ok-20261201-r"), r.run_id);
+  });
+});
+
+test("R3-5: every data file the scorer loads appears in input_checksums", () => {
+  const manifest = loadScorerData().manifest;
+  const sums = manifest.input_checksums || {};
+  const dir = scorerDataDir();
+  for (const name of REQUIRED_SCORER_DATA_FILES) {
+    assert(typeof sums[name] === "string" && sums[name].length === 64, `missing or short checksum for ${name}`);
+    const actual = createHash("sha256").update(readFileSync(join(dir, name))).digest("hex");
+    assert(actual === sums[name], `${name} checksum mismatch: manifest ${sums[name]} vs file ${actual}`);
+  }
 });
 
 test("R2-6: positive path Fulton rental scores 33", () => {
