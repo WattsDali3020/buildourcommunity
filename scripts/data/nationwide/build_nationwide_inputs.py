@@ -53,6 +53,9 @@ ACS_SENTINEL = {-666666666: "ACS_ESTIMATE_NOT_COMPUTABLE_INSUFFICIENT_SAMPLE", -
                 -222222222: "ACS_MOE_NOT_COMPUTABLE"}
 MIN_POP_V04 = 300   # revitascore_ref.py PARAMS['MIN_POP'] (JUDGMENT); reported as a flag, not applied to the data
 
+def gz_text_writer(path):
+    """gzip with a fixed header mtime (0) so re-running the build reproduces identical sha256s."""
+    return io.TextIOWrapper(gzip.GzipFile(path, "wb", compresslevel=9, mtime=0), encoding="utf-8", newline="")
 def now_utc(): return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 def sha256_file(p):
     h = hashlib.sha256()
@@ -81,7 +84,8 @@ class Fetcher:
                                      cache_check="byte size equals live Content-Length", remote_last_modified=hd.get("Last-Modified"))
                         break
         if not os.path.exists(dest):
-            if self.offline: raise SystemExit(f"offline and missing {dest}")
+            if self.offline:   # offline rebuild: a file absent from the cache is treated as not published (it was a 404 when fetched online)
+                entry.update(status="ABSENT_FROM_CACHE_OFFLINE", checked_at_utc=now_utc()); self.log[rel] = entry; return None
             for attempt in range(4):
                 try:
                     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
@@ -352,7 +356,7 @@ def main():
     num = lambda s: float(s) if s not in ("", None) else None
     tstat_rows = []; v04_tract = []; cov = defaultdict(Counter); null_reason_counts = defaultdict(Counter)
     cty_jobs = defaultdict(lambda: [0, 0, False, False])
-    fo = gzip.open(os.path.join(a.out, "tract_inputs_forrester.ndjson.gz"), "wt", compresslevel=9)
+    fo = gz_text_writer(os.path.join(a.out, "tract_inputs_forrester.ndjson.gz"))
     for g in tract_ids:
         sf = g[:2]; st = STATES.get(sf, sf)
         W, R = lodes_tract(g)
@@ -390,7 +394,7 @@ def main():
 
     # county rows
     v04_cty = []; cref = []
-    fc = gzip.open(os.path.join(a.out, "county_inputs_forrester.ndjson.gz"), "wt", compresslevel=9)
+    fc = gz_text_writer(os.path.join(a.out, "county_inputs_forrester.ndjson.gz"))
     for g in county_ids:
         sf = g[:2]; st = STATES.get(sf, sf)
         W, R = L.get(sf, (None, None))
@@ -424,7 +428,7 @@ def main():
 
     def wcsv(name, header, rows):
         p = os.path.join(a.out, name)
-        with gzip.open(p, "wt", newline="", compresslevel=9) if name.endswith(".gz") else open(p, "w", newline="") as f:
+        with gz_text_writer(p) if name.endswith(".gz") else open(p, "w", newline="") as f:
             w = csv.writer(f, lineterminator="\n"); w.writerow(header); w.writerows(rows)
     wcsv("tract_indicators_v04.csv.gz", V04_COLS, v04_tract)
     wcsv("county_indicators_v04.csv.gz", V04_COLS, v04_cty)

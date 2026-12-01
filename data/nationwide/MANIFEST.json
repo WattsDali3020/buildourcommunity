@@ -1,6 +1,10 @@
 {
  "builder": "scripts/data/nationwide/build_nationwide_inputs.py",
- "built_at_utc": "2026-12-01T12:12:16Z",
+ "built_at_utc": "2026-12-01T12:20:10Z",
+ "fetched_online_at_utc_range": [
+  "2026-11-22T18:49:34Z",
+  "2026-12-01T12:12:16Z"
+ ],
  "geography": {
   "counts": {
    "counties": 3222,
@@ -272,21 +276,22 @@
   }
  },
  "lodes_year": "2024",
+ "note": "raw_files = the online fetch log (incl. HTTP 404 checks for AK/MI WAC and PR WAC+RAC 2024); outputs = deterministic offline rebuild from the same raw files (gzip mtime fixed at 0; two rebuilds produced identical sha256s).",
  "outputs": {
   "county_indicators_v04.csv.gz": {
    "bytes": 272880,
    "rows": 3222,
-   "sha256": "7fadb4cdad84d70516e30bb7198f3bf2505efcfeb55aa0b1bb58d5efc11326a8"
+   "sha256": "91abe8362c9344cacc6d016ad968574a019332d503df7da1f1a013185095e832"
   },
   "county_inputs_forrester.ndjson.gz": {
    "bytes": 1713787,
    "rows": 3222,
-   "sha256": "37f8cff971ea0cb3fa7f24701fe403bf01cd505a28be3a62e3c4c69fb958915b"
+   "sha256": "48523ec4b0fa435019b9165028a80c03645f811ff341fa9954ff6101bc5a1366"
   },
   "county_reference.csv.gz": {
    "bytes": 74981,
    "rows": 3222,
-   "sha256": "d2ba7ae0fb5ee8c68cc4907562c1ef0408d9f410a98df23f5bed7669a394f87b"
+   "sha256": "4aa72e5bc6f5c41aaa48b8d9bd5693328b5448139fc3f0651dbf304dbfe08989"
   },
   "coverage_by_state.csv": {
    "bytes": 3471,
@@ -296,22 +301,22 @@
   "hud_income_limits_fy26_areas.csv.gz": {
    "bytes": 165409,
    "rows": 4764,
-   "sha256": "7ed8fe67a9305c4114df09a552e96ab1c49338cef75b91465f8f578dd10f2015"
+   "sha256": "eac96cb396be8f8a413f12282fbae2ae4273c7c3cd6b6a63cc0f4e6935939138"
   },
   "tract_indicators_v04.csv.gz": {
    "bytes": 7006195,
    "rows": 85382,
-   "sha256": "9f0e471be632528db66f2831c930b59f2e52df732e95101bbc5bc989977be16b"
+   "sha256": "b2b377fb43476ab698c9a40b17e2e0745b220fc0d9d57020b412e48d071cfd83"
   },
   "tract_inputs_forrester.ndjson.gz": {
    "bytes": 33325001,
    "rows": 85382,
-   "sha256": "195fbf55d575e0ceb7c15690b4adf1f8e398ad16576e558fd4daa3f499f23c21"
+   "sha256": "3a5a074a6e9a79c623e4bd8e99711005f8f01305a7fce4b95cce5fddb5286656"
   },
   "tract_status.csv.gz": {
    "bytes": 715768,
    "rows": 85382,
-   "sha256": "6e7cff189479aab8e1e437ba30677f49ffc84175b9dc1e4d47be1592971e09e5"
+   "sha256": "8e5c7c446c6ed69ec1e4a80ab3a73e3ddf975ebf6ace0d5be6e4b14f292d6d22"
   }
  },
  "raw_files": {
