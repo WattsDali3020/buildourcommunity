@@ -1,5 +1,5 @@
 /**
- * Weekly PMMS pin refresh (Decision A / t892u).
+ * Manual PMMS pin refresh (Decision A / t892u). This is not an auto-update.
  * Pulls the public Freddie Mac / FRED MORTGAGE30US series and writes data/pmms_rate.json.
  * This script is the only network path. The scorer request path never fetches live rates.
  *
