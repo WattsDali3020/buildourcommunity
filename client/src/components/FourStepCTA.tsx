@@ -13,8 +13,8 @@ const steps = [
   {
     icon: Coins,
     number: "02",
-    title: "Invest",
-    description: "Purchase tokens starting at $12.50 with community-first pricing",
+    title: "Help fund",
+    description: "Residents can help fund or back a proposed project",
     color: "text-chart-2",
     bgColor: "bg-chart-2/10",
   },
@@ -29,8 +29,8 @@ const steps = [
   {
     icon: TrendingUp,
     number: "04",
-    title: "Earn",
-    description: "Receive quarterly dividends and watch your community thrive",
+    title: "Follow along",
+    description: "Watch what the community chooses to build",
     color: "text-chart-4",
     bgColor: "bg-chart-4/10",
   },
@@ -45,7 +45,7 @@ export function FourStepCTA() {
             Four Steps to Community Ownership
           </h2>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            Join thousands building wealth while revitalizing neighborhoods
+            Join neighbors who want to help fund homes, shops, and jobs. Educational. Proposed design, not live, not an offer.
           </p>
         </div>
 

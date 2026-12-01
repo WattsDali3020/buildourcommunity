@@ -243,7 +243,7 @@ export default function FounderDashboard() {
                   <div className="p-3 rounded-md bg-muted/50">
                     <p className="text-xs text-muted-foreground">
                       Revenue is 1% of all treasury disbursements (FOUNDER_CUT_BPS = 100). This includes
-                      property development funds, dividend distributions, and operational expenses approved
+                      property development funds and operational expenses approved
                       by the DAO. If projects fail and refunds are issued, no founder revenue is generated.
                     </p>
                   </div>
@@ -309,7 +309,7 @@ export default function FounderDashboard() {
                   <div className="flex items-start gap-2">
                     <Badge variant="outline" className="mt-0.5 shrink-0">0%</Badge>
                     <p className="text-muted-foreground">
-                      If projects fail, refunds protect investors and founder earns nothing.
+                      If a project does not go forward, the proposed design includes a way to request a refund, and the founder earns nothing. Educational. Proposed design, not live, not an offer.
                     </p>
                   </div>
                   <div className="flex items-start gap-2">

@@ -18,11 +18,11 @@ export function CTASection() {
               </h2>
               <p className="text-primary-foreground/80 text-lg mb-2">
                 Join the waitlist for updates on blockchain integration, first pilots, and early access opportunities.
-                Your $12.50 investment could be the start of something transformative.
+                Residents can help fund or back a proposed project. Educational. Proposed design, not live, not an offer.
               </p>
               <div className="flex items-center gap-2 text-primary-foreground/70 text-sm">
                 <Shield className="h-4 w-4" />
-                <span>Protected by our 3% APR investor guarantee</span>
+                <span>Educational. Proposed design, not live, not an offer.</span>
               </div>
             </div>
             <div className="flex flex-col items-center gap-3">

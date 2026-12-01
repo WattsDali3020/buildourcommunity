@@ -68,7 +68,7 @@ const tableOfContents = [
   { id: "governance", title: "DAO Governance", icon: Vote },
   { id: "impact-governance", title: "Impact Governance", icon: Gauge },
   { id: "treasury", title: "Treasury & Founder Economics", icon: Landmark },
-  { id: "protection", title: "Investor Protections", icon: Shield },
+  { id: "protection", title: "If a project does not go forward", icon: Shield },
   { id: "compliance", title: "Regulatory Compliance", icon: CheckCircle2 },
   { id: "technical", title: "Technical Implementation", icon: Code },
   { id: "tokenomics", title: "Tokenomics", icon: Database },
@@ -237,10 +237,10 @@ export default function Litepaper() {
             </div>
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto print:hidden">
-              <StatCard value="$12.50" label="Minimum Investment" icon={Coins} />
-              <StatCard value="3% APR" label="Refund Protection" icon={Shield} />
-              <StatCard value="4-Phase" label="Community-First Pricing" icon={Users} />
-              <StatCard value="1%" label="Founder Sustainability Fee" icon={Percent} />
+              <StatCard value="Proposed" label="Help fund a project" icon={Coins} />
+              <StatCard value="Educational" label="Not a live offer" icon={Shield} />
+              <StatCard value="4-Phase" label="Community-first phases (proposed)" icon={Users} />
+              <StatCard value="Proposed" label="Educational, not a live offer" icon={Percent} />
             </div>
           </div>
         </section>
@@ -252,15 +252,15 @@ export default function Litepaper() {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 <div className="flex items-start gap-3">
                   <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
-                  <span className="text-sm">4-phase pricing ramp prioritizing local investors at $12.50</span>
+                  <span className="text-sm">Community-first phases so local residents can take part first</span>
                 </div>
                 <div className="flex items-start gap-3">
                   <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
-                  <span className="text-sm">1.5x voting power for county residents</span>
+                  <span className="text-sm">Proposed residency vote tiers: 1.5 for verified county residents, 1.0 for other in-state, 0.75 for other US</span>
                 </div>
                 <div className="flex items-start gap-3">
                   <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
-                  <span className="text-sm">75% engagement threshold triggers automatic phase advancement</span>
+                  <span className="text-sm">In the proposed design, a phase may advance when engagement is high</span>
                 </div>
                 <div className="flex items-start gap-3">
                   <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
@@ -331,11 +331,11 @@ export default function Litepaper() {
                   RevitaHub is an AI-nudged, blockchain-powered platform for community-owned real estate revitalization. 
                   Built on Base (Coinbase L2) and integrated with Chainlink oracles, RevitaHub enables communities to 
                   collectively acquire, govern, and develop vacant and distressed properties through fractional 
-                  ERC-1155 tokenization starting at <strong className="text-foreground">$12.50 per token</strong>.
+                  A proposed way for residents to help fund or back a project.
                 </p>
 
                 <p className="leading-relaxed mb-8 text-muted-foreground">
-                  The platform introduces a novel 4-phase community-first offering model that rewards local investors 
+                  The proposed design uses community-first phases so local residents can take part first 
                   with lower prices and amplified voting power. A 75% engagement threshold triggers automatic 
                   phase advancement via Chainlink Automation, creating a gamified "SimCity-like" experience where 
                   community participation directly drives progress. The RevitaLeague competition layer turns 
@@ -358,7 +358,7 @@ export default function Litepaper() {
                       </div>
                       <div>
                         <p className="font-medium text-sm">Distribution Is the Real Unlock</p>
-                        <p className="text-sm text-muted-foreground">4-phase system ensures local communities invest first at the lowest price</p>
+                        <p className="text-sm text-muted-foreground">Community-first phases let local residents take part first, in the proposed design</p>
                       </div>
                     </div>
                     <div className="flex items-start gap-3">
@@ -384,8 +384,8 @@ export default function Litepaper() {
                         <span className="text-xs font-bold text-primary">4</span>
                       </div>
                       <div>
-                        <p className="font-medium text-sm">Investor-First Protections</p>
-                        <p className="text-sm text-muted-foreground">3% APR refunds on unfunded properties, transfer locks during funding</p>
+                        <p className="font-medium text-sm">If a project does not go forward</p>
+                        <p className="text-sm text-muted-foreground">The proposed design includes a way to request a refund. Educational. Proposed design, not live, not an offer.</p>
                       </div>
                     </div>
                   </div>
@@ -399,15 +399,13 @@ export default function Litepaper() {
                   RevitaHub is a solo-founder project by <strong className="text-foreground">Build Our Community, LLC</strong>, 
                   based in Cherokee County, Georgia. The platform was conceived from a simple observation: communities 
                   closest to distressed properties have the most to gain from their revitalization, yet they are 
-                  systematically excluded from real estate investment by high capital requirements.
+                  systematically excluded from shaping what gets built in their own neighborhoods.
                 </p>
 
                 <div className="rounded-2xl border p-6 mb-8">
                   <h4 className="font-semibold mb-4">Mission Statement</h4>
                   <p className="text-muted-foreground leading-relaxed italic">
-                    "To democratize real estate investment by giving communities the tools to collectively acquire, 
-                    govern, and revitalize the properties in their own neighborhoods — starting at $12.50 per token, 
-                    with the people who live there getting first access and the loudest voice."
+                    "To give communities the tools to choose what gets built and to help fund or back neighboring-community projects. with the people who live there getting first access and the loudest voice."
                   </p>
                 </div>
 
@@ -464,7 +462,7 @@ export default function Litepaper() {
                   </div>
                 </Subsection>
 
-                <Subsection title="Barriers to Community Investment">
+                <Subsection title="Barriers to community participation">
                   <div className="space-y-4">
                     <div className="flex items-start gap-4 p-4 rounded-xl bg-destructive/5 border border-destructive/10">
                       <div className="h-8 w-8 rounded-lg bg-destructive/10 flex items-center justify-center flex-shrink-0">
@@ -472,7 +470,7 @@ export default function Litepaper() {
                       </div>
                       <div>
                         <p className="font-medium">High Capital Requirements</p>
-                        <p className="text-sm text-muted-foreground">Traditional real estate investment requires $25,000-$100,000+ minimums, excluding over 90% of Americans from participating.</p>
+                        <p className="text-sm text-muted-foreground">Many people have little say in what gets built near them. The proposed design is educational and is not a live offer.</p>
                       </div>
                     </div>
                     <div className="flex items-start gap-4 p-4 rounded-xl bg-destructive/5 border border-destructive/10">
@@ -481,7 +479,7 @@ export default function Litepaper() {
                       </div>
                       <div>
                         <p className="font-medium">Illiquidity & Lock-up</p>
-                        <p className="text-sm text-muted-foreground">Conventional real estate typically involves 5-10 year lock-ups with no secondary market access for small investors.</p>
+                        <p className="text-sm text-muted-foreground">The proposed design is educational and is not a promise that a holding can be sold.</p>
                       </div>
                     </div>
                     <div className="flex items-start gap-4 p-4 rounded-xl bg-destructive/5 border border-destructive/10">
@@ -518,7 +516,7 @@ export default function Litepaper() {
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
                     <StatCard value="$30B" label="RWA Market 2025" icon={BarChart3} />
                     <StatCard value="$10T" label="Projected 2030 (BCG)" icon={TrendingUp} />
-                    <StatCard value="42%" label="ESG Investment Growth YoY" icon={Target} />
+                    <StatCard value="42%" label="Interest in community projects YoY" icon={Target} />
                   </div>
                 </Subsection>
 
@@ -530,7 +528,7 @@ export default function Litepaper() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="p-4 rounded-xl border">
                       <h5 className="font-semibold text-sm mb-2">Community-First Distribution</h5>
-                      <p className="text-xs text-muted-foreground">4-phase pricing rewards locals who invest early with lower entry and higher voting power. This creates natural alignment between investors and outcomes.</p>
+                      <p className="text-xs text-muted-foreground">Community-first phases give local residents a greater say first. Educational. Proposed design, not live, not an offer.</p>
                     </div>
                     <div className="p-4 rounded-xl border">
                       <h5 className="font-semibold text-sm mb-2">AI-Nudged Governance</h5>
@@ -538,7 +536,7 @@ export default function Litepaper() {
                     </div>
                     <div className="p-4 rounded-xl border">
                       <h5 className="font-semibold text-sm mb-2">Engagement-Driven Advancement</h5>
-                      <p className="text-xs text-muted-foreground">75% engagement threshold via Chainlink Automation creates a gamified investment experience that rewards active community participation.</p>
+                      <p className="text-xs text-muted-foreground">A high engagement threshold would reward active community participation in the proposed design.</p>
                     </div>
                     <div className="p-4 rounded-xl border">
                       <h5 className="font-semibold text-sm mb-2">Transparent Economics</h5>
@@ -553,7 +551,7 @@ export default function Litepaper() {
               <Section id="solution" title="Solution Overview" icon={Lightbulb}>
                 <p className="text-lg leading-relaxed mb-8 text-muted-foreground">
                   RevitaHub combines blockchain tokenization, oracle-verified data, AI governance moderation, 
-                  and community-first distribution to create an accessible, transparent real estate investment 
+                  and community-first participation in a proposed, educational design 
                   platform. Like SimCity — but real.
                 </p>
 
@@ -561,7 +559,7 @@ export default function Litepaper() {
                   <FeatureCard 
                     icon={Coins}
                     title="Fractional Ownership"
-                    description="ERC-1155 tokens starting at $12.50 minimum. Full ownership rights, quarterly dividends, and phase-weighted voting power."
+                    description="Residents can help fund or back a proposed project and vote on what gets built. Educational. Proposed design, not live, not an offer."
                   />
                   <FeatureCard 
                     icon={Link2}
@@ -575,8 +573,8 @@ export default function Litepaper() {
                   />
                   <FeatureCard 
                     icon={Shield}
-                    title="Investor Protection"
-                    description="Failed funding triggers automatic 3% APR refunds from USDC escrow. Tokens are burned on refund. Transfers locked during funding."
+                    title="If a project does not go forward"
+                    description="The proposed design includes a way to request a refund if a project does not go forward. Educational. Proposed design, not live, not an offer."
                   />
                 </div>
 
@@ -584,9 +582,9 @@ export default function Litepaper() {
                   <div className="space-y-6">
                     {[
                       { step: 1, title: "Nominate & Verify", desc: "Community members nominate distressed properties via the wishlist. Chainlink oracles verify ownership from county registries." },
-                      { step: 2, title: "Tokenize & Offer", desc: "ERC-1155 tokens are created with a 4-phase offering — county residents get first access at $12.50 per token with 1.5x voting power." },
+                      { step: 2, title: "Propose and take part", desc: "County residents can take part first and have a greater say, in the proposed design." },
                       { step: 3, title: "Govern & Vote", desc: "Token holders vote on development plans via AI-moderated DAO governance. Gasless voting via EIP-712 ensures everyone can participate." },
-                      { step: 4, title: "Develop & Earn", desc: "Properties are developed per community votes. Quarterly dividends are distributed automatically. The community builds real wealth." },
+                      { step: 4, title: "Build and follow along", desc: "Properties would be developed per community votes. Educational. Proposed design, not live, not an offer." },
                     ].map((item) => (
                       <div key={item.step} className="flex items-start gap-4">
                         <div className="h-10 w-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold flex-shrink-0">
@@ -680,7 +678,7 @@ export default function Litepaper() {
                     <div className="p-4 rounded-xl bg-chart-3/10 border border-chart-3/20 text-center">
                       <Lock className="h-8 w-8 mx-auto mb-2 text-chart-3" />
                       <h5 className="font-semibold text-sm">Escrow.sol</h5>
-                      <p className="text-xs text-muted-foreground">Token purchases, 3% APR refunds, 1% founder fee (impact-gated at funding + quarterly via Chainlink)</p>
+                      <p className="text-xs text-muted-foreground">Proposed contributions and a founder fee gated on impact, in the educational design</p>
                     </div>
                     <div className="p-4 rounded-xl bg-chart-1/10 border border-chart-1/20 text-center">
                       <Vote className="h-8 w-8 mx-auto mb-2 text-chart-1" />
@@ -692,7 +690,7 @@ export default function Litepaper() {
                     <div className="p-4 rounded-xl bg-chart-2/10 border border-chart-2/20 text-center">
                       <RefreshCw className="h-8 w-8 mx-auto mb-2 text-chart-2" />
                       <h5 className="font-semibold text-sm">PhaseManager.sol</h5>
-                      <p className="text-xs text-muted-foreground">Chainlink Automation for phase advancement, vote-to-earn bonuses, post-execution health tracking</p>
+                      <p className="text-xs text-muted-foreground">Chainlink Automation for proposed phase advancement and post-execution health tracking. Educational. Proposed design, not live, not an offer.</p>
                     </div>
                     <div className="p-4 rounded-xl bg-chart-4/10 border border-chart-4/20 text-center">
                       <Landmark className="h-8 w-8 mx-auto mb-2 text-chart-4" />
@@ -715,19 +713,19 @@ export default function Litepaper() {
 
               <Section id="tokenization" title="Tokenization Model" icon={Coins} alternate>
                 <p className="leading-relaxed mb-8 text-muted-foreground">
-                  Each property is tokenized as an ERC-1155 token with a unique ID. Token price escalates 
-                  across four phases to reward early, local investors. Voting power is inversely weighted — 
-                  those closest to the property have the strongest voice.
+                  In the proposed design, each property can be represented as an ERC-1155 token with a unique ID.
+                  Community-first phases would let local residents take part first. Educational. Proposed design, not live, not an offer.
+                  The proposed residency vote tiers are 1.5 for verified county residents, 1.0 for other in-state residents, and 0.75 for other US.
+                  This is not a claim that current code already does this.
                 </p>
 
                 <div className="rounded-xl border overflow-hidden mb-8">
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="bg-muted/50">
-                        <th className="text-left p-4 font-semibold">Phase</th>
-                        <th className="text-left p-4 font-semibold">Token Price</th>
-                        <th className="text-left p-4 font-semibold">Voting Multiplier</th>
-                        <th className="text-left p-4 font-semibold">Eligibility</th>
+                        <th className="text-left p-4 font-semibold">Proposed residency tier</th>
+                        <th className="text-left p-4 font-semibold">Proposed vote weight</th>
+                        <th className="text-left p-4 font-semibold">Who</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -735,50 +733,43 @@ export default function Litepaper() {
                         <td className="p-4 font-medium">
                           <Badge variant="outline" className="bg-green-500/10 text-green-500 border-green-500/30">County</Badge>
                         </td>
-                        <td className="p-4 text-primary font-semibold">$12.50</td>
-                        <td className="p-4 font-semibold">1.5x</td>
-                        <td className="p-4 text-muted-foreground">Property's county residents</td>
+                        <td className="p-4 font-semibold">1.5x (proposed)</td>
+                        <td className="p-4 text-muted-foreground">Verified county residents</td>
                       </tr>
                       <tr className="border-t">
                         <td className="p-4 font-medium">
-                          <Badge variant="outline" className="bg-blue-500/10 text-blue-500 border-blue-500/30">State</Badge>
+                          <Badge variant="outline" className="bg-blue-500/10 text-blue-500 border-blue-500/30">In-state</Badge>
                         </td>
-                        <td className="p-4">$18.75 (+50%)</td>
-                        <td className="p-4">1.25x</td>
-                        <td className="p-4 text-muted-foreground">State residents</td>
+                        <td className="p-4">1.0x (proposed)</td>
+                        <td className="p-4 text-muted-foreground">Other in-state residents</td>
                       </tr>
                       <tr className="border-t">
                         <td className="p-4 font-medium">
-                          <Badge variant="outline" className="bg-purple-500/10 text-purple-500 border-purple-500/30">National</Badge>
+                          <Badge variant="outline" className="bg-purple-500/10 text-purple-500 border-purple-500/30">Other US</Badge>
                         </td>
-                        <td className="p-4">$28.13 (+50%)</td>
-                        <td className="p-4">1.0x</td>
-                        <td className="p-4 text-muted-foreground">US residents (KYC verified)</td>
-                      </tr>
-                      <tr className="border-t">
-                        <td className="p-4 font-medium">
-                          <Badge variant="outline" className="bg-amber-500/10 text-amber-500 border-amber-500/30">International</Badge>
-                        </td>
-                        <td className="p-4">$37.50 (+33%)</td>
-                        <td className="p-4">0.75x</td>
-                        <td className="p-4 text-muted-foreground">Global investors (KYC/AML verified)</td>
+                        <td className="p-4">0.75x (proposed)</td>
+                        <td className="p-4 text-muted-foreground">Other US participants</td>
                       </tr>
                     </tbody>
                   </table>
+                  <p className="p-4 text-xs text-muted-foreground border-t">Educational. Proposed design, not live, not an offer. This is not a claim that current code already does this.</p>
                 </div>
 
                 <CodeBlock 
-                  title="PropertyToken.sol - Voting Power Calculation"
-                  code={`// Phase multipliers: County 1.5x, State 1.25x, National 1.0x, Intl 0.75x
-uint256[4] public phaseMultipliers = [15000, 12500, 10000, 7500];
+                  title="Proposed residency vote tiers (educational sample)"
+                  code={`// Proposed residency vote tiers — educational sample only.
+// Not a claim that current code already does this.
+// Proposed: 1.5 verified county, 1.0 other in-state, 0.75 other US.
+// Educational. Proposed design, not live, not an offer.
+uint256[3] public residencyMultipliers = [15000, 10000, 7500];
 
-function getVotingPower(uint256 propertyId, address voter) 
+function getProposedVotingPower(uint256 propertyId, address voter) 
     public view returns (uint256) 
 {
     uint256 totalPower = 0;
-    for (uint256 phase = 0; phase < 4; phase++) {
-        uint256 holdings = holdingsByPhase[propertyId][voter][phase];
-        totalPower += (holdings * phaseMultipliers[phase]) / 10000;
+    for (uint256 tier = 0; tier < 3; tier++) {
+        uint256 holdings = holdingsByResidency[propertyId][voter][tier];
+        totalPower += (holdings * residencyMultipliers[tier]) / 10000;
     }
     return totalPower;
 }`}
@@ -786,9 +777,7 @@ function getVotingPower(uint256 propertyId, address voter)
 
                 <div className="p-4 rounded-xl bg-muted/30 border">
                   <p className="text-sm">
-                    <strong>Example:</strong> Alice (county resident) with 100 tokens at $12.50 = $1,250 invested, 
-                    150 voting power. Bob (international) with 100 tokens at $37.50 = $3,750 invested, 75 voting power. 
-                    Alice invested less but has 2x the governance influence because she lives in the community.
+                    <strong>Example:</strong> In the proposed design, a county resident can have a greater say than someone farther away who takes part later.
                   </p>
                 </div>
               </Section>
@@ -797,17 +786,17 @@ function getVotingPower(uint256 propertyId, address voter)
 
               <Section id="offering" title="Community-First Offering" icon={Users}>
                 <p className="leading-relaxed mb-8 text-muted-foreground">
-                  The 4-phase offering model ensures communities closest to a property get priority access 
-                  at the lowest price. Phase advancement is triggered either by full subscription or by 
-                  reaching the 75% engagement threshold — whichever comes first.
+                  In the proposed design, community-first phases would give people closest to a property the first chance to take part.
+                  A phase might later advance when a funding target is met or when engagement is high.
+                  Educational. Proposed design, not live, not an offer.
                 </p>
 
                 <div className="space-y-4 mb-8">
                   {[
-                    { phase: "Phase 1: County", duration: "30 days minimum", price: "$12.50", multiplier: "1.5x", desc: "Property's county residents get exclusive first access at the lowest price" },
-                    { phase: "Phase 2: State", duration: "30 days minimum", price: "$18.75 (+50%)", multiplier: "1.25x", desc: "Opens to state-wide investors, early state supporters rewarded" },
-                    { phase: "Phase 3: National", duration: "30 days minimum", price: "$28.13 (+50%)", multiplier: "1.0x", desc: "Available to all US investors with standard voting weight" },
-                    { phase: "Phase 4: International", duration: "Until funded or deadline", price: "$37.50 (+33%)", multiplier: "0.75x", desc: "Global access — defers governance weight to local investors" },
+                    { phase: "Phase 1: County", duration: "30 days minimum", order: "First", desc: "Verified county residents can take part first, in the proposed design" },
+                    { phase: "Phase 2: State", duration: "30 days minimum", order: "Next", desc: "Then other in-state residents can take part, in the proposed design" },
+                    { phase: "Phase 3: National", duration: "30 days minimum", order: "Then wider", desc: "Then other US participants can take part, in the proposed design" },
+                    { phase: "Phase 4: International", duration: "Until funded or deadline", order: "Later", desc: "Then a wider group can take part, in the proposed design" },
                   ].map((item, i) => (
                     <div key={i} className="flex items-center gap-4 p-4 rounded-xl border border-glow">
                       <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
@@ -817,8 +806,7 @@ function getVotingPower(uint256 propertyId, address voter)
                         <div className="flex items-center gap-2 mb-1 flex-wrap">
                           <span className="font-semibold">{item.phase}</span>
                           <Badge variant="secondary">{item.duration}</Badge>
-                          <Badge variant="outline">{item.price}</Badge>
-                          <Badge className="bg-primary/10 text-primary border-primary/30">{item.multiplier} vote</Badge>
+                          <Badge variant="outline">{item.order}</Badge>
                         </div>
                         <p className="text-sm text-muted-foreground">{item.desc}</p>
                       </div>
@@ -833,8 +821,7 @@ function getVotingPower(uint256 propertyId, address voter)
                   </h4>
                   <p className="text-sm text-muted-foreground">
                     Each property has a <strong className="text-foreground">1-year maximum funding deadline</strong>. 
-                    If 100% of tokens are not sold within this period, the offering fails and all investors 
-                    receive automatic refunds with 3% APR interest from the USDC escrow contract.
+                    If a project does not go forward, the proposed design includes a way to request a refund. Educational. Proposed design, not live, not an offer.
                   </p>
                 </div>
               </Section>
@@ -843,16 +830,16 @@ function getVotingPower(uint256 propertyId, address voter)
 
               <Section id="engagement" title="Engagement & Phase Advancement" icon={Activity} alternate>
                 <p className="text-lg leading-relaxed mb-8 text-muted-foreground">
-                  RevitaHub uses a SimCity-inspired engagement model where community participation directly 
-                  drives property advancement. When 75% of token holders actively participate in governance, 
-                  the property automatically advances to the next pricing phase via Chainlink Automation.
+                  In the proposed design, community participation would help decide when a phase may advance.
+                  If engagement were high, a phase would be able to advance. Educational. Proposed design, not live, not an offer.
                 </p>
 
                 <Subsection title="75% Engagement Threshold">
                   <p className="leading-relaxed mb-6 text-muted-foreground">
-                    The PhaseManager contract tracks voter participation for each property. When the ratio 
-                    of active voters to eligible voters reaches 75% (7500 basis points), and a minimum 
-                    7-day engagement period has passed, phase advancement is triggered automatically.
+                    In the proposed design, PhaseManager would track participation for each property.
+                    If the ratio of active voters to eligible voters reached 75%, and a minimum
+                    7-day engagement period had passed, a phase would be able to advance.
+                    Educational. Proposed design, not live, not an offer. This is not a claim that current code already does this.
                   </p>
 
                   <CodeBlock 
@@ -880,11 +867,11 @@ function _checkPhaseAdvancement(uint256 propertyId, uint256 engagementPercent) i
 
                 <Subsection title="Chainlink Automation">
                   <p className="leading-relaxed mb-6 text-muted-foreground">
-                    Phase advancement is fully decentralized through Chainlink Automation. The PhaseManager 
-                    implements <code className="text-xs bg-muted px-1 py-0.5 rounded">AutomationCompatibleInterface</code>, 
-                    with <code className="text-xs bg-muted px-1 py-0.5 rounded">checkUpkeep()</code> scanning all tracked 
-                    properties and <code className="text-xs bg-muted px-1 py-0.5 rounded">performUpkeep()</code> executing 
-                    advancement when thresholds are met. No centralized trigger required.
+                    In the proposed design, phase advancement would be able to run through Chainlink Automation.
+                    PhaseManager would implement <code className="text-xs bg-muted px-1 py-0.5 rounded">AutomationCompatibleInterface</code>,
+                    with <code className="text-xs bg-muted px-1 py-0.5 rounded">checkUpkeep()</code> scanning tracked
+                    properties and <code className="text-xs bg-muted px-1 py-0.5 rounded">performUpkeep()</code> executing
+                    advancement if thresholds were met. Educational. Proposed design, not live, not an offer.
                   </p>
 
                   <CodeBlock 
@@ -908,18 +895,17 @@ function _checkPhaseAdvancement(uint256 propertyId, uint256 engagementPercent) i
                   />
                 </Subsection>
 
-                <Subsection title="Vote-to-Earn & Behavioral Nudges">
+                <Subsection title="Participation nudges (proposed)">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
                     <div className="p-4 rounded-xl border">
                       <h5 className="font-semibold text-sm mb-2 flex items-center gap-2">
                         <Zap className="h-4 w-4 text-primary" />
-                        Vote-to-Earn Bonus
+                        Participation recognition (proposed)
                       </h5>
                       <ul className="space-y-1 text-xs text-muted-foreground">
-                        <li>• Active participants earn bonus tokens when 75% threshold is met</li>
-                        <li>• Poll participants get 2x bonus (rewards early engagement)</li>
-                        <li>• Claims tracked on-chain to prevent double-claiming</li>
-                        <li>• Bonus tokens minted by PhaseManager (holds MINTER_ROLE)</li>
+                        <li>• In the proposed design, taking part can be recognized when engagement is high</li>
+                        <li>• Educational. Proposed design, not live, not an offer.</li>
+                        <li>• This is not a yield, return, or earn program</li>
                       </ul>
                     </div>
                     <div className="p-4 rounded-xl border">
@@ -982,7 +968,7 @@ function _checkPhaseAdvancement(uint256 propertyId, uint256 engagementPercent) i
                     />
                     <FeatureCard
                       title="Builder League"
-                      description="Personal competition — ranks investors by their contribution across all cities: tokens held, properties invested, votes cast."
+                      description="Personal competition would rank residents by participation across cities. Score coming soon."
                       icon={Hammer}
                     />
                   </div>
@@ -1005,8 +991,8 @@ function _checkPhaseAdvancement(uint256 propertyId, uint256 engagementPercent) i
                       <p className="text-sm text-muted-foreground">Cities Split Bonus Pool</p>
                     </div>
                     <div className="p-4 rounded-xl border text-center">
-                      <p className="text-3xl font-bold text-primary mb-1">+0.75%</p>
-                      <p className="text-sm text-muted-foreground">Bonus APR for Top-50 Cities</p>
+                      <p className="text-3xl font-bold text-primary mb-1">Soon</p>
+                      <p className="text-sm text-muted-foreground">Recognition for highly engaged cities, in the proposed design</p>
                     </div>
                   </div>
                 </Subsection>
@@ -1054,7 +1040,7 @@ function updateLeagueScore(uint256 propertyId, uint256 newScore)
                     <p className="text-sm text-muted-foreground">
                       All league scores are Chainlink-proven and IPFS-visual only. Rewards require 
                       Governance quorum (no founder discretion). Rankings are projected simulations 
-                      based on public data models — not investment advice.
+                      based on public data models. Educational. Proposed design, not live, not an offer.
                     </p>
                   </div>
                 </Subsection>
@@ -1104,9 +1090,9 @@ function updateLeagueScore(uint256 propertyId, uint256 newScore)
                           <td className="p-4 text-muted-foreground">Meadows Leverage Points ranking (higher = more systemic impact)</td>
                         </tr>
                         <tr className="border-t">
-                          <td className="p-4 font-mono text-xs text-primary">projectedAnnualROI</td>
+                          <td className="p-4 font-mono text-xs text-primary">scoreStatus</td>
                           <td className="p-4">BPS</td>
-                          <td className="p-4 text-muted-foreground">Basis points ROI projection from revitalization</td>
+                          <td className="p-4 text-muted-foreground">Score coming soon. Educational. Proposed design, not live, not an offer.</td>
                         </tr>
                         <tr className="border-t">
                           <td className="p-4 font-mono text-xs text-primary">riskAdjustedScore</td>
@@ -1154,7 +1140,7 @@ function updateLeagueScore(uint256 propertyId, uint256 newScore)
                     Each property detail page displays an Economic Impact Analysis card showing the 
                     county's ARC distress classification, three radial score gauges (economic, social, 
                     risk-adjusted), GDP multiplier, leverage rank, and a Chainlink oracle proof placeholder. 
-                    A companion "What Your $12.50 Does" card visualizes the ripple-effect chain from 
+                    A companion "Help fund this project" card would describe proposed community effects from 
                     token purchase through property share, jobs supported, and 5-year GDP impact.
                   </p>
 
@@ -1170,11 +1156,11 @@ function updateLeagueScore(uint256 propertyId, uint256 newScore)
                       </ul>
                     </div>
                     <div className="p-4 rounded-xl border">
-                      <h5 className="font-semibold text-sm mb-2">What Your $12.50 Does</h5>
+                      <h5 className="font-semibold text-sm mb-2">Help fund this project</h5>
                       <ul className="space-y-1 text-xs text-muted-foreground">
                         <li>• Token Price → Property Share → Jobs → GDP Impact</li>
-                        <li>• Projected Year 1 Dividends</li>
-                        <li>• Projected 5-Year ROI</li>
+                        <li>• Proposed jobs and housing effects</li>
+                        <li>• Educational. Proposed design, not live, not an offer.</li>
                         <li>• Economic and social summary</li>
                         <li>• "Not financial advice" disclaimer</li>
                       </ul>
@@ -1188,7 +1174,7 @@ function updateLeagueScore(uint256 propertyId, uint256 newScore)
               <Section id="revitascore-api" title="RevitaScore API — B2B Scoring Service" icon={Code}>
                 <p className="text-lg leading-relaxed mb-8 text-muted-foreground" data-testid="text-revitascore-api-intro">
                   RevitaScore is also available as a standalone B2B API for banks, CDFIs, municipal planners, 
-                  and impact investors who need programmatic access to county-level impact scoring. The same 
+                  and partners who need programmatic access to county-level impact scoring. The same 
                   deterministic engine that powers RevitaHub's property cards and impact simulator is exposed 
                   via authenticated REST endpoints with tiered rate limiting.
                 </p>
@@ -1252,7 +1238,7 @@ function updateLeagueScore(uint256 propertyId, uint256 newScore)
                       <p className="text-lg font-bold text-muted-foreground mb-1">Enterprise</p>
                       <p className="text-2xl font-bold text-primary">Unlimited</p>
                       <p className="text-xs text-muted-foreground">queries / day</p>
-                      <p className="text-xs text-muted-foreground mt-2">For banks and institutional investors</p>
+                      <p className="text-xs text-muted-foreground mt-2">For banks and local partners</p>
                     </div>
                   </div>
                 </Subsection>
@@ -1270,7 +1256,7 @@ function updateLeagueScore(uint256 propertyId, uint256 newScore)
   "distressLevel": "distressed",
   "sviScore": 0.92,
   "metrics": {
-    "projectedAnnualROI": 985,
+    "status": "coming_soon",
     "economicScore": 8025,
     "socialScore": 7420,
     "leverageRank": 8,
@@ -1608,7 +1594,7 @@ function updateLeagueScore(uint256 propertyId, uint256 newScore)
                   <FeatureCard 
                     icon={RefreshCw}
                     title="Automation (Keepers)"
-                    description="PhaseManager.sol implements AutomationCompatibleInterface for trustless, decentralized phase advancement when 75% engagement is reached."
+                    description="In the proposed design, PhaseManager.sol would use AutomationCompatibleInterface so a phase could advance if engagement were high. Educational. Proposed design, not live, not an offer."
                   />
                   <FeatureCard 
                     icon={Globe}
@@ -1638,7 +1624,7 @@ function verifyAndRecordReserves(uint256 propertyId) external returns (uint256) 
                 <Subsection title="Phase-Weighted Voting">
                   <p className="leading-relaxed mb-6 text-muted-foreground">
                     Voting power is weighted by purchase phase, amplifying local community voices. 
-                    A county resident with 100 tokens has 150 voting power, while an international investor 
+                    A county resident can have a greater say than someone farther away who takes part later 
                     with 100 tokens has 75 voting power — ensuring the people most affected by development 
                     decisions have the strongest say.
                   </p>
@@ -1669,8 +1655,8 @@ function verifyAndRecordReserves(uint256 propertyId) external returns (uint256) 
 
                 <Subsection title="Gasless Voting (EIP-712)">
                   <p className="leading-relaxed mb-6 text-muted-foreground">
-                    Lower-income investors can participate in governance without paying gas fees. 
-                    Using EIP-712 typed data signatures, investors sign their votes off-chain and 
+                    Residents can take part in governance without paying gas fees, in the proposed design. 
+                    Using EIP-712 typed data signatures, residents can sign their votes off-chain and 
                     authorized relayers submit them on-chain. The Treasury reimburses relayers from 
                     a dedicated pool (max 0.01 ETH per transaction).
                   </p>
@@ -1683,7 +1669,7 @@ function verifyAndRecordReserves(uint256 propertyId) external returns (uint256) 
                     <p className="text-sm text-muted-foreground">
                       Gas fees on some networks can exceed $5-20 per transaction, making voting prohibitively expensive 
                       for small token holders. On Base, fees are already low (~$0.01), but gasless voting ensures 
-                      <strong className="text-foreground"> every investor's voice is heard</strong> regardless of their 
+                      <strong className="text-foreground"> every resident's voice is heard</strong> regardless of their 
                       ETH balance.
                     </p>
                   </div>
@@ -1915,7 +1901,7 @@ function _completeFunding(uint256 propertyId) internal {
     _enableQuarterlyTracking(propertyId);
 }
 
-// Payment 2: Quarterly distributions — 1% of income to founder, 99% to investors
+// Payment 2: Quarterly distributions in the proposed design (sample only; not a live offer)
 function _executeQuarterlyDistribution(uint256 propertyId) internal {
     uint256 founderShare = (totalIncome * FOUNDER_FEE_BPS) / BASIS_POINTS;
     uint256 investorShare = totalIncome - founderShare;
@@ -1946,7 +1932,7 @@ function _executeQuarterlyDistribution(uint256 propertyId) internal {
                     After a proposal executes, the PhaseManager records real-world impact data on-chain. Operators
                     or Chainlink Automation post health deltas by category — jobs created, foot traffic changes, or
                     revenue shifts. Each property maintains a running health score clamped between 0 and 10,000,
-                    queryable by any investor at any time.
+                    queryable by any resident at any time.
                   </p>
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
@@ -2043,7 +2029,7 @@ function getPropertyHealthScore(uint256 propertyId)
                 <Subsection title="Founder Sustainability Fee — Full Transparency">
                   <p className="leading-relaxed mb-6 text-muted-foreground">
                     The founder sustainability model lives in the Escrow contract with two payment paths, both 
-                    hardcoded at 1% and verifiable on-chain by any investor at any time. The Treasury is a clean 
+                    hardcoded at 1% and verifiable on-chain at any time, in the proposed design. The Treasury is a clean 
                     pass-through for DAO funds — no fees are deducted at the Treasury level.
                   </p>
 
@@ -2102,7 +2088,7 @@ function _executeQuarterlyDistribution(uint256 propertyId) internal {
                 <Subsection title="Relayer Reimbursement Pool">
                   <p className="leading-relaxed mb-6 text-muted-foreground">
                     The Treasury maintains a dedicated pool to reimburse relayers who submit gasless votes 
-                    on behalf of investors. This ensures the platform can subsidize governance participation 
+                    on behalf of residents. This would let the proposed design subsidize governance participation 
                     for all token holders regardless of their ETH balance.
                   </p>
 
@@ -2125,15 +2111,15 @@ function _executeQuarterlyDistribution(uint256 propertyId) internal {
 
               <div className="divider-gradient" />
 
-              <Section id="protection" title="Investor Protections" icon={Shield} alternate>
-                <Subsection title="3% APR Refund Guarantee">
+              <Section id="protection" title="If a project does not go forward" icon={Shield} alternate>
+                <Subsection title="If a project does not go forward">
                   <p className="leading-relaxed mb-4 text-muted-foreground">
                     If a property fails to reach 100% funding within its 1-year deadline:
                   </p>
                   <ul className="space-y-2 mb-6">
                     <li className="flex items-center gap-3">
                       <CheckCircle2 className="h-5 w-5 text-primary" />
-                      <span>Automatic refunds processed with 3% APR interest from USDC escrow</span>
+                      <span>The proposed design includes a way to request a refund. Educational. Proposed design, not live, not an offer.</span>
                     </li>
                     <li className="flex items-center gap-3">
                       <CheckCircle2 className="h-5 w-5 text-primary" />
@@ -2146,21 +2132,21 @@ function _executeQuarterlyDistribution(uint256 propertyId) internal {
                   </ul>
 
                   <CodeBlock 
-                    title="Escrow.sol - Refund with 3% APR & Token Burning"
+                    title="Escrow.sol — proposed refund and token burning (educational)"
                     code={`function processRefunds(uint256 propertyId) external nonReentrant {
     require(block.timestamp > escrows[propertyId].deadline);
     require(!escrows[propertyId].funded); // Must have failed funding
     
     for (uint i = 0; i < contributors[propertyId].length; i++) {
-        address investor = contributors[propertyId][i];
-        uint256 principal = contributions[propertyId][investor];
-        uint256 interest = (principal * 300 * daysHeld) / 36500 / 100;
+        address contributor = contributors[propertyId][i];
+        uint256 principal = contributions[propertyId][contributor];
+        // Sample omits interest or a return. Educational. Proposed design, not live, not an offer.
         
         // Burn tokens before refund (prevents double-claims)
-        propertyToken.burnFromOnFailure(propertyId, investor);
-        payable(investor).transfer(principal + interest);
+        propertyToken.burnFromOnFailure(propertyId, contributor);
+        payable(contributor).transfer(principal);
         
-        emit RefundComplianceRecorded(propertyId, investor, principal, interest, block.timestamp);
+        emit RefundComplianceRecorded(propertyId, contributor, principal, block.timestamp);
     }
 }`}
                   />
@@ -2221,28 +2207,28 @@ function _executeQuarterlyDistribution(uint256 propertyId) internal {
                   <p className="leading-relaxed mb-6 text-muted-foreground">
                     RevitaHub is designed to operate within established US securities regulations. 
                     Token offerings may be structured under one or more of the following frameworks 
-                    depending on the property and investor base:
+                    depending on the property and who takes part:
                   </p>
                   <div className="space-y-4 mb-6">
                     <div className="flex items-start gap-3 p-4 rounded-xl border border-chart-3/20 bg-chart-3/5">
                       <CheckCircle2 className="h-5 w-5 text-chart-3 flex-shrink-0 mt-0.5" />
                       <div>
                         <span className="font-medium">Regulation D (506c)</span>
-                        <p className="text-sm text-muted-foreground">Accredited investors, general solicitation permitted. No offering cap.</p>
+                        <p className="text-sm text-muted-foreground">Any live path would depend on counsel. Educational. Proposed design, not live, not an offer.</p>
                       </div>
                     </div>
                     <div className="flex items-start gap-3 p-4 rounded-xl border border-chart-3/20 bg-chart-3/5">
                       <CheckCircle2 className="h-5 w-5 text-chart-3 flex-shrink-0 mt-0.5" />
                       <div>
                         <span className="font-medium">Regulation A+ (Tier 2)</span>
-                        <p className="text-sm text-muted-foreground">Up to $75M annually, non-accredited investors welcome. SEC qualification required.</p>
+                        <p className="text-sm text-muted-foreground">Legal structure is not settled. Educational. Proposed design, not live, not an offer.</p>
                       </div>
                     </div>
                     <div className="flex items-start gap-3 p-4 rounded-xl border border-chart-3/20 bg-chart-3/5">
                       <CheckCircle2 className="h-5 w-5 text-chart-3 flex-shrink-0 mt-0.5" />
                       <div>
                         <span className="font-medium">Regulation CF</span>
-                        <p className="text-sm text-muted-foreground">Crowdfunding up to $5M, broad investor access with per-investor limits.</p>
+                        <p className="text-sm text-muted-foreground">This is not a live offering. Educational. Proposed design, not live, not an offer.</p>
                       </div>
                     </div>
                   </div>
@@ -2250,7 +2236,7 @@ function _executeQuarterlyDistribution(uint256 propertyId) internal {
 
                 <Subsection title="KYC/AML Requirements">
                   <p className="leading-relaxed mb-4 text-muted-foreground">
-                    All investors must complete identity verification before purchasing tokens. 
+                    Identity checks may be required before someone can take part. Educational. Proposed design, not live, not an offer. 
                     KYC status determines phase eligibility:
                   </p>
                   <ul className="space-y-2 mb-6">
@@ -2456,10 +2442,10 @@ function _executeQuarterlyDistribution(uint256 propertyId) internal {
                           <td className="p-4 text-muted-foreground">DAO-controlled, governance-approved releases</td>
                         </tr>
                         <tr className="border-t">
-                          <td className="p-4 font-medium">Investor Airdrop</td>
+                          <td className="p-4 font-medium">Community airdrop (proposed)</td>
                           <td className="p-4">20%</td>
                           <td className="p-4">20,000,000</td>
-                          <td className="p-4 text-muted-foreground">Proportional to investment history & engagement</td>
+                          <td className="p-4 text-muted-foreground">Proportional to participation and engagement, in the proposed design</td>
                         </tr>
                         <tr className="border-t">
                           <td className="p-4 font-medium">Founder & Advisors</td>
@@ -2502,7 +2488,7 @@ function _executeQuarterlyDistribution(uint256 propertyId) internal {
                       </thead>
                       <tbody>
                         <tr className="border-t">
-                          <td className="p-4 font-medium">Primary Investment</td>
+                          <td className="p-4 font-medium">Primary contribution (proposed)</td>
                           <td className="p-4">2.5%</td>
                           <td className="p-4 text-muted-foreground">Community Treasury + stakers</td>
                         </tr>
@@ -2517,9 +2503,9 @@ function _executeQuarterlyDistribution(uint256 propertyId) internal {
                           <td className="p-4 text-muted-foreground">Property operations & maintenance</td>
                         </tr>
                         <tr className="border-t bg-primary/5">
-                          <td className="p-4 font-medium">Founder Sustainability</td>
-                          <td className="p-4 text-primary font-semibold">1.0%</td>
-                          <td className="p-4 text-muted-foreground">1% at funding (impact-gated) + 1% quarterly via Chainlink</td>
+                          <td className="p-4 font-medium">Founder fee (proposed)</td>
+                          <td className="p-4 text-primary font-semibold">Proposed</td>
+                          <td className="p-4 text-muted-foreground">Educational. Proposed design, not live, not an offer.</td>
                         </tr>
                       </tbody>
                     </table>
@@ -2544,8 +2530,7 @@ function _executeQuarterlyDistribution(uint256 propertyId) internal {
                     <h4 className="font-semibold">Important Disclosures</h4>
                   </div>
                   <p className="text-sm text-muted-foreground">
-                    Prospective investors should carefully consider the following risk factors. This litepaper 
-                    is not investment advice. Consult qualified financial and legal advisors before investing.
+                    This litepaper is educational. Proposed design, not live, not an offer. It is not advice to buy or sell anything.
                   </p>
                 </div>
 
@@ -2658,12 +2643,10 @@ function _executeQuarterlyDistribution(uint256 propertyId) internal {
                   </div>
 
                   <div className="p-6 rounded-xl border">
-                    <h4 className="font-semibold mb-3">Not Investment Advice</h4>
+                    <h4 className="font-semibold mb-3">Not an offer</h4>
                     <p className="text-sm text-muted-foreground leading-relaxed">
                       This document is for informational purposes only and does not constitute an offer to sell, 
-                      a solicitation of an offer to buy, or a recommendation for any security or investment. 
-                      Prospective investors should conduct their own due diligence and consult with qualified 
-                      financial, legal, and tax advisors before making any investment decisions.
+                      a solicitation of an offer to buy. Educational. Proposed design, not live, not an offer.
                     </p>
                   </div>
 

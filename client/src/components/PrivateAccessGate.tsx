@@ -145,7 +145,7 @@ export function PrivateAccessGate({ offeringId, propertyName, onAccessGranted }:
                 <p className="font-medium mb-1">Don't have a code?</p>
                 <p>
                   Contact the property owner to request an invitation. Private offerings 
-                  are limited to invited investors only.
+                  are limited to invited people only.
                 </p>
               </div>
             </div>

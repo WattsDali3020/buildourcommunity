@@ -306,12 +306,11 @@ export default function DemandDashboard() {
                         <div key={phase} className="text-center p-3 rounded-md bg-muted/50">
                           <p className="text-xs text-muted-foreground mb-1">Phase {idx + 1}</p>
                           <p className="text-sm font-semibold">{phase}</p>
-                          <p className="text-xs text-muted-foreground mt-1">
-                            {idx === 0 ? "1.5x" : idx === 1 ? "1.25x" : idx === 2 ? "1.0x" : "0.75x"} vote weight
-                          </p>
+                          <p className="text-xs text-muted-foreground mt-1">Proposed order to take part</p>
                         </div>
                       ))}
                     </div>
+                    <p className="text-xs text-muted-foreground mt-3">Proposed residency vote tiers: 1.5 for verified county residents, 1.0 for other in-state, 0.75 for other US. Educational. Proposed design, not live, not an offer. This is not a claim that current code already does this.</p>
                   </div>
                 </CardContent>
               </Card>
@@ -444,7 +443,7 @@ export default function DemandDashboard() {
                   <Separator />
                   <p>
                     When engagement reaches 75%, phases automatically advance, opening
-                    investment to wider audiences.
+                    a project to a wider audience, in the proposed design.
                   </p>
                 </CardContent>
               </Card>

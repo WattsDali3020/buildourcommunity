@@ -388,7 +388,7 @@ export default function PropertyDetail() {
                   <CardTitle>Projected Impact</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="grid grid-cols-3 gap-4">
+                  <div className="grid grid-cols-2 gap-4">
                     <div className="text-center p-4 rounded-md bg-muted/50">
                       <Briefcase className="h-6 w-6 mx-auto mb-2 text-chart-1" />
                       <p className="text-2xl font-bold">{property.projectedJobs || 0}</p>
@@ -398,11 +398,6 @@ export default function PropertyDetail() {
                       <Home className="h-6 w-6 mx-auto mb-2 text-chart-3" />
                       <p className="text-2xl font-bold">{property.projectedHousingUnits || 0}</p>
                       <p className="text-xs text-muted-foreground">Housing Units</p>
-                    </div>
-                    <div className="text-center p-4 rounded-md bg-muted/50">
-                      <TrendingUp className="h-6 w-6 mx-auto mb-2 text-chart-4" />
-                      <p className="text-2xl font-bold">{property.projectedROI || 0}%</p>
-                      <p className="text-xs text-muted-foreground">Est. Annual ROI</p>
                     </div>
                   </div>
                 </CardContent>
@@ -477,7 +472,7 @@ export default function PropertyDetail() {
                     <div data-testid="text-gdp-multiplier">
                       <p className="text-lg font-bold text-chart-1">{investmentPreview.gdpMultiplier}x Economic Ripple</p>
                       <p className="text-xs text-muted-foreground">
-                        Every $1 invested generates an estimated ${investmentPreview.gdpMultiplier.toFixed(2)} in local economic activity over 5 years
+                        Educational model of local economic activity. Proposed design, not live, not an offer.
                       </p>
                     </div>
                     <TrendingUp className="h-8 w-8 text-chart-1 shrink-0" />
@@ -514,49 +509,14 @@ export default function PropertyDetail() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <DollarSign className="h-5 w-5 text-chart-3" />
-                    What Your ${tokenPrice.toFixed(2)} Does
+                    Help fund this project
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-5">
-                  <div className="flex items-stretch gap-1 overflow-x-auto" data-testid="chain-investment-flow">
-                    <div className="flex-1 min-w-0 p-3 rounded-md bg-muted/50 text-center">
-                      <DollarSign className="h-5 w-5 mx-auto mb-1 text-chart-3" />
-                      <p className="text-sm font-bold">${tokenPrice.toFixed(2)}</p>
-                      <p className="text-[10px] text-muted-foreground">Token Price</p>
-                    </div>
-                    <ArrowRight className="h-4 w-4 self-center shrink-0 text-muted-foreground" />
-                    <div className="flex-1 min-w-0 p-3 rounded-md bg-muted/50 text-center">
-                      <Building2 className="h-5 w-5 mx-auto mb-1 text-chart-1" />
-                      <p className="text-sm font-bold">{(((tokenPrice / propertyValue) * 100)).toFixed(4)}%</p>
-                      <p className="text-[10px] text-muted-foreground">Property Share</p>
-                    </div>
-                    <ArrowRight className="h-4 w-4 self-center shrink-0 text-muted-foreground" />
-                    <div className="flex-1 min-w-0 p-3 rounded-md bg-muted/50 text-center">
-                      <Users className="h-5 w-5 mx-auto mb-1 text-chart-4" />
-                      <p className="text-sm font-bold">{Math.round((impactMetrics.economicScore / 100) * 0.8)}</p>
-                      <p className="text-xs text-muted-foreground">Jobs Supported</p>
-                    </div>
-                    <ArrowRight className="h-4 w-4 self-center shrink-0 text-muted-foreground" />
-                    <div className="flex-1 min-w-0 p-3 rounded-md bg-muted/50 text-center">
-                      <TrendingUp className="h-5 w-5 mx-auto mb-1 text-chart-5" />
-                      <p className="text-sm font-bold">{formatCurrency(investmentPreview.fiveYearGDPImpact, true)}</p>
-                      <p className="text-xs text-muted-foreground">5-Yr GDP Impact</p>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="p-3 rounded-md bg-muted/50" data-testid="text-year1-dividends">
-                      <p className="text-xs text-muted-foreground mb-1">Projected Year 1 Dividends</p>
-                      <p className="text-lg font-bold text-chart-3">
-                        ${investmentPreview.projectedYear1Dividends.toFixed(2)}
-                      </p>
-                    </div>
-                    <div className="p-3 rounded-md bg-muted/50" data-testid="text-5yr-roi">
-                      <p className="text-xs text-muted-foreground mb-1">Projected 5-Year ROI</p>
-                      <p className="text-lg font-bold text-chart-1">
-                        {investmentPreview.projected5YearROI}%
-                      </p>
-                    </div>
+                  <div className="p-3 rounded-md bg-muted/50" data-testid="text-help-fund-note">
+                    <p className="text-sm text-muted-foreground">
+                      Residents can help fund or back a proposed project. Educational. Proposed design, not live, not an offer.
+                    </p>
                   </div>
 
                   <div className="space-y-2">
@@ -573,7 +533,7 @@ export default function PropertyDetail() {
                   <div className="flex items-start gap-2 pt-2 border-t">
                     <AlertTriangle className="h-3.5 w-3.5 mt-0.5 text-muted-foreground shrink-0" />
                     <p className="text-[10px] text-muted-foreground">
-                      Projected returns. Not financial advice. All estimates are hypothetical and based on economic modeling.
+                      Educational. Proposed design, not live, not an offer.
                     </p>
                   </div>
                 </CardContent>
@@ -614,7 +574,7 @@ export default function PropertyDetail() {
                     <CardContent className="p-6">
                       <p className="text-muted-foreground">
                         Legal documents, property surveys, and financial projections will be available 
-                        upon request for verified investors.
+                        upon request for verified residents.
                       </p>
                     </CardContent>
                   </Card>
@@ -672,8 +632,8 @@ export default function PropertyDetail() {
                       </Badge>
                     </div>
                     <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Current Price</span>
-                      <span className="font-semibold text-chart-3">${currentPrice.toFixed(2)}</span>
+                      <span className="text-muted-foreground">Pricing</span>
+                      <span className="font-semibold">Educational. Not a live offer.</span>
                     </div>
                   </div>
                 </CardContent>

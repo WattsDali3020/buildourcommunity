@@ -461,7 +461,7 @@ export default function LeaguePage() {
               RevitaLeague
             </h1>
             <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed" data-testid="text-league-subtitle">
-              Every property is a city. Every investor is a builder. Compete to revitalize.
+              Every property is a city. Every resident can take part as a builder. Compete to revitalize.
             </p>
           </div>
         </div>

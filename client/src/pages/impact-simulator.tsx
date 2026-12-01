@@ -65,7 +65,7 @@ const CONTRACT_CARDS = [
     description: "ERC-1155 multi-token contract representing fractional ownership in community properties.",
     enhancements: [
       "ImpactMetrics struct stored on-chain per property (economicScore, socialScore, leverageRank)",
-      "getClearInvestmentPreview() returns projected ROI, GDP multiplier, and social impact summary",
+      "getClearInvestmentPreview() returns a jobs and GDP summary in the proposed design (educational, not a return forecast)",
       "Oracle-fed distress classification updates from Chainlink for each county",
     ],
   },
@@ -92,7 +92,7 @@ const CONTRACT_CARDS = [
   {
     name: "PhaseManager",
     icon: Layers,
-    description: "Controls investment phases from County to International with regulatory gates.",
+    description: "Controls community-first phases from County to International with regulatory gates.",
     enhancements: [
       "Impact-based phase progression — counties with strong metrics advance faster",
       "Cross-phase GDP aggregation calculates cumulative state-wide economic impact",
@@ -106,7 +106,7 @@ const CONTRACT_CARDS = [
     enhancements: [
       "Founder revenue (1% + 0.25%) scales with verified impact metrics, not just TVL",
       "Chainlink Functions fetch real-time county economic data for treasury allocation decisions",
-      "Impact-weighted distribution prioritizes high-leverage, high-distress investments",
+      "Impact-weighted distribution prioritizes high-leverage, high-distress projects",
     ],
   },
 ];
@@ -412,7 +412,7 @@ export default function ImpactSimulator() {
             </CardHeader>
             <CardContent className="space-y-4">
               <p className="text-sm text-muted-foreground">
-                Banks, CDFIs, municipal planners, and impact investors can access county-level
+                Banks, CDFIs, municipal planners, and community partners can access county-level
                 impact scoring programmatically via authenticated REST endpoints.
               </p>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -453,9 +453,7 @@ export default function ImpactSimulator() {
                     Past performance does not equal future results. This is not financial advice.
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    Investment in tokenized real estate involves risk. Consult a qualified
-                    financial advisor before making investment decisions. RevitaHub operates under
-                    Regulation D / Regulation CF exemptions where applicable.
+                    Educational. Proposed design, not live, not an offer.
                   </p>
                 </div>
               </div>

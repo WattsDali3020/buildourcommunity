@@ -328,18 +328,18 @@ export default function ProfessionalDashboard() {
                 <Wallet className="h-5 w-5 text-primary" />
                 Token Holdings
               </CardTitle>
-              <CardDescription>Tokens earned across completed projects</CardDescription>
+              <CardDescription>Token holdings by funding phase</CardDescription>
             </CardHeader>
             <CardContent>
               {holdings.length > 0 ? (
                 <div className="space-y-3">
                   {holdings.map((h, index) => {
                     const phase = (h as any).purchasePhase || "county";
-                    const multiplierMap: Record<string, { label: string; value: number; color: string }> = {
-                      county: { label: "County", value: 1.5, color: "text-green-500" },
-                      state: { label: "State", value: 1.25, color: "text-blue-500" },
-                      national: { label: "National", value: 1.0, color: "text-purple-500" },
-                      international: { label: "International", value: 0.75, color: "text-amber-500" },
+                    const multiplierMap: Record<string, { label: string; color: string }> = {
+                      county: { label: "County funding phase", color: "text-green-500" },
+                      state: { label: "State funding phase", color: "text-blue-500" },
+                      national: { label: "National funding phase", color: "text-purple-500" },
+                      international: { label: "International funding phase", color: "text-amber-500" },
                     };
                     const phaseInfo = multiplierMap[phase] || multiplierMap.county;
                     const tokenValue = h.tokenCount * parseFloat(h.averagePurchasePrice || "0");
@@ -358,7 +358,6 @@ export default function ProfessionalDashboard() {
                             <p className="font-medium text-sm truncate">Property #{(h as any).propertyId || h.offeringId.slice(0, 8)}</p>
                             <div className="flex items-center gap-2 mt-0.5">
                               <Badge variant="outline" className="text-xs">{phaseInfo.label}</Badge>
-                              <span className={`text-xs font-semibold ${phaseInfo.color}`}>{phaseInfo.value}x voting</span>
                             </div>
                           </div>
                         </div>
@@ -377,7 +376,7 @@ export default function ProfessionalDashboard() {
                   <Wallet className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
                   <p className="text-muted-foreground mb-1">No token holdings yet</p>
                   <p className="text-xs text-muted-foreground">
-                    Complete projects to earn tokens
+                    Educational. Proposed design, not live, not an offer.
                   </p>
                 </div>
               )}

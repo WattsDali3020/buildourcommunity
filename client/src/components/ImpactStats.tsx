@@ -16,7 +16,7 @@ export function ImpactStats() {
     { icon: MapPin, value: uniqueStates.toString(), label: "States Represented" },
     { icon: Users, value: totalJobs > 0 ? `${totalJobs}+` : "0", label: "Jobs Projected" },
     { icon: Home, value: totalHousing.toString(), label: "Housing Units" },
-    { icon: DollarSign, value: "$0", label: "Community Dividends" },
+    { icon: DollarSign, value: "—", label: "Community benefits" },
     { icon: Leaf, value: "—", label: "Green Building Certified" },
   ];
 
@@ -26,7 +26,7 @@ export function ImpactStats() {
         <div className="text-center mb-12">
           <h2 className="text-3xl font-semibold mb-4">Community Impact</h2>
           <p className="text-muted-foreground max-w-2xl mx-auto">
-            Track real results from real investments as tokenized ownership transforms communities.
+            Track proposed community results. Educational. Proposed design, not live, not an offer.
           </p>
         </div>
 

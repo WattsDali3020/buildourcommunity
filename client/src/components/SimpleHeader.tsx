@@ -12,7 +12,7 @@ const publicNavLinks = [
   { href: "/community", label: "Community" },
   { href: "/participate", label: "Participate" },
   { href: "/learn", label: "Learn" },
-  { href: "/invest", label: "Invest" },
+  { href: "/invest", label: "Help fund" },
 ];
 
 export function SimpleHeader() {

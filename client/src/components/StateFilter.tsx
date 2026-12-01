@@ -145,37 +145,6 @@ export function StateFilter({ onFilterChange }: StateFilterProps) {
               </div>
             </div>
 
-            <div className="space-y-3">
-              <div className="flex justify-between">
-                <Label>Token Price Range</Label>
-                <span className="text-sm text-muted-foreground">
-                  ${filters.priceRange[0]} - ${filters.priceRange[1]}
-                </span>
-              </div>
-              <Slider
-                value={filters.priceRange}
-                onValueChange={(v) => updateFilter("priceRange", v as [number, number])}
-                min={50}
-                max={5000}
-                step={50}
-                data-testid="slider-price-range"
-              />
-            </div>
-
-            <div className="space-y-3">
-              <div className="flex justify-between">
-                <Label>Minimum ROI</Label>
-                <span className="text-sm text-muted-foreground">{filters.minROI}%+</span>
-              </div>
-              <Slider
-                value={[filters.minROI]}
-                onValueChange={([v]) => updateFilter("minROI", v)}
-                min={0}
-                max={20}
-                step={1}
-                data-testid="slider-min-roi"
-              />
-            </div>
           </div>
 
           <div className="flex justify-end">

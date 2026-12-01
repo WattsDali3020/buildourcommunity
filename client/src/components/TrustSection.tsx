@@ -4,7 +4,7 @@ const trustIndicators = [
   {
     icon: Shield,
     title: "SEC Compliant",
-    description: "Registered offering with investor protections",
+    description: "Educational. Proposed design, not live, not an offer.",
   },
   {
     icon: Award,
@@ -18,7 +18,7 @@ const trustIndicators = [
   },
   {
     icon: FileCheck,
-    title: "3% APR Protection",
+    title: "Proposed design",
     description: "Refund guarantee if funding goals aren't met",
   },
 ];
@@ -36,7 +36,7 @@ export function TrustSection() {
       <div className="mx-auto max-w-7xl px-4">
         <div className="text-center mb-10">
           <p className="text-sm text-muted-foreground uppercase tracking-wider mb-2">
-            Trusted by investors across America
+            Built for residents and neighboring communities
           </p>
           <div className="flex items-center justify-center gap-8 flex-wrap">
             {partners.map((partner) => (
