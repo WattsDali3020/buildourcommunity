@@ -1,8 +1,18 @@
-# MATH_REVIEW — project scorer (feat/project-scorer-ga)
+# MATH_REVIEW — project scorer (feat/project-scorer-ga / feat/project-scorer-us)
 
 For the BOC Forrester Systems Modeler. Educational. Proposed design, not live, not an offer.
 Decision record: `/workspace/artifacts/coordination/DANIEL_DECISIONS_2026-12-01.md`.
 This file flags measure changes that need a modeler recheck. It is not public copy.
+
+
+## 2026-12-01 us-branch changes for Modeler recheck (supersedes conflicting text below)
+
+- **Premium (t919u, Modeler 4a applied exactly):** measure = ln(MP share / premium share); bar = clip((0.60·z(measure) − 0.40·z(vacancy)) / Σw / 2, −1, 1); peers own-state tracts pop ≥ 300, population SD; lower premium share → higher bar. One-sided tracts / share 0 → `PREMIUM_SHARE_UNDEFINED` (missing tenure named); 4(b) overridden by Daniel. GA peers n = 2,735 (mean 0.507232, SD 0.712866); vacancy n = 2,780 (mean 0.106233, SD 0.086783). Angier old +share bar 0.741 → −0.064. Fulton table: `MATH_REVIEW_PREMIUM_FULTON_LN.md`. Not done: 4c, 4e (MOE), 4f.
+- **PMI (t921u):** perDollarCost = 0.9·PI factor + (tax + insurance)/12 + 0.9·0.005/12. Fulton UH $205,053.64 → **$194,877.01**, H $492,128.73 → **$467,704.82** (half-up cents; exact rational for classification). Interpolated Angier H share 0.671 → 0.667 (MR2 2(d) unscaled scale 0.559 → 0.556); band-edge 0.711 / 0.592 unchanged. `PMI_RATE_ESTIMATE` pending.
+- **PMMS:** auto-updated (t922u), see NOTES.md item 4. Seed 7.21% as of 2026-11-25.
+- **Job share (t920u):** 25% of county CBP 2023 industry employment, flag only, `J × 4 > emp`.
+
+**Held now: only Auditor R2-4.**
 
 ## Premium housing (Daniel, Dec 1, 2026, 7:40 AM ET, t894u, option 1)
 
@@ -123,11 +133,12 @@ Atlanta FY2026 MFI $117,800, Fulton tax 0.879032% ($4,033 / $458,800):
 | | UH ceiling (50% AMI) | H ceiling (120% AMI) |
 |---|---:|---:|
 | Old (20% down, 1.5% tax+ins) | $220,245 | $528,589 |
-| New (10% down, Fulton tax + 0.40% homeowners insurance; PMI excluded) | $205,053.64 | $492,128.73 |
+| r3 (10% down, Fulton tax + 0.40% homeowners insurance; PMI excluded) | $205,053.64 | $492,128.73 |
+| us / t921u (same + PMI 0.50% of loan, estimate) | $194,877.01 | $467,704.82 |
 
 Quitman County 13239 has no usable ACS medians and fails closed with `county tax rate needed`.
 
-Displayed dollar ceilings are rounded **half-up to the nearest cent**. Classification uses the exact rational and is not rounded. The exact UH ceiling is $205,053.639215…; half-up is **$205,053.64**. A previous doc figure of $205,053.63 was `Frac.toDec(2)`, which truncates toward −∞. Homeowners insurance is 0.40% of sale price (judgment). **PMI is excluded at 10% down, pending Daniel** (`PMI_EXCLUDED_PENDING`). This is not a PMI rate.
+Displayed dollar ceilings are rounded **half-up to the nearest cent**. Classification uses the exact rational and is not rounded. The exact UH ceiling is $205,053.639215…; half-up is **$205,053.64**. A previous doc figure of $205,053.63 was `Frac.toDec(2)`, which truncates toward −∞. Homeowners insurance is 0.40% of sale price (judgment). PMI was excluded in r3; t921u adds PMI 0.50% of the loan per year (`PMI_RATE_ESTIMATE`, estimate pending public source).
 
 
 ## Manufacturing job-count plausibility (Decision M / t889u option 2)
@@ -167,14 +178,20 @@ Every output has `run_id` (input hash + manifest hash + code ref + timestamp), a
 
 These are bug fixes and labeling. No demolition, premium-housing, or manufacturing-cutoff method was changed this pass.
 
+**Run ID (t910u / t913u, Auditor R3-1 closed at 8c1bbe1):** official `run_id` is `<project_id>-<YYYYMMDD>-r<NN>`. That landing was two GitHub commits, `7e01f47` and `8c1bbe1`, not one. Intake `project_id` is a required slug. Hashes stay in `trace_id` / `run_trace`. The `YYYYMMDD` stamp is the America/New_York civil date (test: `2026-12-02T03:30Z` → `20261201`). The rNN counter is durable (file lock by default; `run_registry` unique `(project_id, run_date, seq)` in schema; migration generated, not applied to production). A collision fails closed and never reuses a committed pair. The 200-tally batch run ID in this pack is `ga-scorer-tally200-20261201-r03`; every saved row also has `run_id` and `trace_id`.
+
+**Implausible-value floor (replaces the $1 cutoff):** a rent below 10% of own-county HUD FMR for the bedroom count, or of official ACS median gross rent (B25064) if FMR is missing, is `IMPLAUSIBLE_VALUE`, not UH. A sale price below 10% of official own-county ACS median home value (B25077) is the same. If neither source exists, fail closed (`IMPLAUSIBLE_FLOOR_DATA_MISSING`). The 10% share is JUDGMENT (`IMPLAUSIBLE_VALUE_FLOOR_JUDGMENT` in `pending_methods[]`). Tested at $1.50. Fulton floor: 10% of $1,732 rent = $173.20; 10% of $458,800 value = $45,880. $0 rent stays `RENT_NEEDED`. This does not change Angier 20 / Fulton rental 33 / Cherokee mixed 36 / Cherokee commercial 60. The 200-tally picks up 64 additional `IMPLAUSIBLE_FLOOR_DATA_MISSING` reasons; scorable remains 0.
+
+**R3-5 / R3-3 (no scoring-math change):** `PROJECT_SCORER_RUN_REGISTRY=memory` is refused in `NODE_ENV=production` (`RUN_REGISTRY_NOT_DURABLE`). The default file store at `server/services/projectScorer/var/run_registry` is not durable on Replit or redeploys; in production it fails closed unless `PROJECT_SCORER_RUN_REGISTRY_ALLOW_EPHEMERAL=1`. Every required scorer data file, including `ga_county_median_rents.json`, is listed in `input_checksums`. No DB migration was applied.
+
 - `NONRES_CAP_PER_SF = 200` is a v0.2.2 placeholder. It is now listed in `pending_methods[]` as `NONRES_CAP_PER_SF_PLACEHOLDER` whenever nonresidential square footage is used, and is disclosed in the docs.
 - Office QCEW uses the project's **own county**. Preferred code is NAICS **54**. If that county does not disclose 54 but does disclose supersector **1024**, 1024 is used and labeled (this is Cherokee's situation today). If neither can be derived from own-county data, the result is `OFFICE_QCEW_UNDISCLOSED`. Another county's code is never copied.
 - Suppressed QCEW employment cells, and suppressed LODES jobs/resident-worker cells when they are needed for the jobs plausibility check, fail closed with `JOB_DATA_SUPPRESSED` (the disclosure code is in the detail). They are not skipped silently.
 - `ga_tract_indicators.json` → `source.acs` no longer says "LODES 2023". ACS is 2020–2024; LODES fields are documented under `source.lodes` (2024).
 - Mortgage parameter renamed to `HOMEOWNERS_INSURANCE_RATE_JUDGMENT`. PMI is not added. Output and docs say "PMI excluded at 10% down, pending Daniel", and `PMI_EXCLUDED_PENDING` is listed in `pending_methods[]`.
-- PMMS is a pinned file, expires 2026-12-05, manual refresh script. It is not an auto-update.
+- PMMS was a pinned file in r3; it is now auto-updated server-side behind PROJECT_SCORER_ENABLED (t922u), with the pinned file as the seed.
 
-### Held for Daniel (not changed in r3)
+### Held for Daniel in r3 (history; now only R2-4 is held — see the top section)
 
 - **Demolition scaling (Modeler r2; Auditor R2-2):** scale-free L_frac, new UH not offsetting lost H, vacant units not netted, and the choice of a scale denominator.
 - **Premium-housing sign / ln(MP / premium share) (Modeler r2):** and the 27 all-owner or all-renter null tracts if the fix depends on that formula.
@@ -189,6 +206,6 @@ These are bug fixes and labeling. No demolition, premium-housing, or manufacturi
 | R2-1 | Rent-band counts must be integers ≥ 0; sums must reconcile, same as sale counts | R2-1: 62 plus −10; R2-1: fractional counts |
 | R2-3 | Renamed to `HOMEOWNERS_INSURANCE_RATE_JUDGMENT`; PMI excluded and disclosed, not added | Decision 6 ceiling + `pmi` note + `PMI_EXCLUDED_PENDING` |
 | R2-6 | Positive tests: Fulton rental 33, Cherokee mixed 36, Cherokee commercial 60, Angier for-sale 20; tally rows carry `label`; typecheck log is non-empty; tally note is regenerated | those four tests + 200-scenario tally |
-| R2-7 | Case-insensitive aliases; `toString`/`constructor`/`__proto__` are `UNSUPPORTED_USE_CLASS`; unique per-run `run_id`; $1 rent/price is `IMPLAUSIBLE_VALUE`; `TOL_ACRES` named and documented as an absolute 0.02-acre judgment; PMMS wording is pinned-file / manual refresh; assessor links counted, not hand-verified | R2-7 tests + run_id uniqueness test |
+| R2-7 | Case-insensitive aliases; `toString`/`constructor`/`__proto__` are `UNSUPPORTED_USE_CLASS`; unique per-run `run_id`; $1 rent/price is `IMPLAUSIBLE_VALUE`; `TOL_ACRES` named and documented as an absolute 0.02-acre judgment; PMMS wording was pinned-file / manual refresh in r3 (now auto-update, t922u); assessor links counted, not hand-verified | R2-7 tests + run_id uniqueness test |
 
 Assessor URL counts (no new curl of the 144 unverified listings): 159 counties; **9** curl-200 verified; **4** curl-403 with the official DOR URL retained (Cobb, Fulton, Gilmer, Hancock); **144** official DOR listings not in the curl sample (unverified); **2** URL null with a reason (DeKalb 13089, Paulding 13223).
