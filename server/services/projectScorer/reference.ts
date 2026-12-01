@@ -224,6 +224,8 @@ export function freshnessFlags(
       } else if (nowIso > pin.expires_on) {
         outdated.push(`Freddie Mac PMMS ${pin.rate_date} (PMMS_DATA_OUTDATED, as of ${pin.rate_date})`);
       }
+      // Auditor F6: surface the review flag on every output that uses the rate (flag only; value still used).
+      if (pin.review_flags?.includes("PMMS_RATE_JUMP_REVIEW")) outdated.push(`Freddie Mac PMMS ${pin.rate_date} (PMMS_RATE_JUMP_REVIEW: ${pin.review_note ?? ""})`);
       continue;
     }
     const src = manifest.sources[code];

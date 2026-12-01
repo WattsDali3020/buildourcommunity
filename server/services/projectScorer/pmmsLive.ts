@@ -34,6 +34,10 @@ export const PMMS_REFRESH_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
 export const PMMS_RATE_MIN_PCT = 1;
 export const PMMS_RATE_MAX_PCT = 20;
 const EXPECTED_HEADER = ["date", "pmms30"];
+/** Auditor F2: the newest row must have at least this many cells (the live file's quoted rows have 8). */
+export const PMMS_MIN_ROW_CELLS = 8;
+/** Auditor F6, JUDGMENT: week-over-week change above this (percentage points) is flagged for review only. */
+export const PMMS_JUMP_REVIEW_PP = 0.5;
 
 export type FetchLike = (url: string, init?: { signal?: AbortSignal }) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
 
@@ -76,22 +80,34 @@ function splitCsvLine(line: string): string[] {
 }
 
 /** Parse and validate the CSV. Returns the newest 30-year row or an error reason. */
-export function parsePmmsCsv(text: string, nowUtc: Date): { ok: true; rate_date: string; rate_pct: number } | { ok: false; reason: string } {
+export function parsePmmsCsv(
+  text: string,
+  nowUtc: Date
+): { ok: true; rate_date: string; rate_pct: number; prev_rate_pct: number | null; review_flags: string[] } | { ok: false; reason: string } {
+  // Auditor F2: a body cut off mid-download has no final newline; reject it (last good value is kept).
+  if (!/\n$/.test(text)) return { ok: false, reason: "PMMS_TRUNCATED: body does not end with a newline" };
   const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).filter((l) => l.trim() !== "");
   if (lines.length < 2) return { ok: false, reason: "PMMS_SCHEMA_MISMATCH: fewer than 2 lines" };
   const header = splitCsvLine(lines[0]).map((h) => h.toLowerCase());
   if (header[0] !== EXPECTED_HEADER[0] || header[1] !== EXPECTED_HEADER[1]) {
     return { ok: false, reason: `PMMS_SCHEMA_MISMATCH: header starts ${JSON.stringify(header.slice(0, 2))}, expected ${JSON.stringify(EXPECTED_HEADER)}` };
   }
-  let best: { rate_date: string; raw: string } | null = null;
+  let best: { rate_date: string; raw: string; cells: number } | null = null;
+  let prev: { rate_date: string; raw: string } | null = null;
   for (const line of lines.slice(1)) {
     const cells = splitCsvLine(line);
     if (!cells[1]) continue;
     const iso = mdyToIso(cells[0]);
     if (!iso) return { ok: false, reason: `PMMS_SCHEMA_MISMATCH: unparseable date ${JSON.stringify(cells[0])}` };
-    if (!best || iso > best.rate_date) best = { rate_date: iso, raw: cells[1] };
+    if (!best || iso > best.rate_date) {
+      if (best) prev = best;
+      best = { rate_date: iso, raw: cells[1], cells: cells.length };
+    } else if (!prev || iso > prev.rate_date) prev = { rate_date: iso, raw: cells[1] };
   }
   if (!best) return { ok: false, reason: "PMMS_SCHEMA_MISMATCH: no 30-year rows" };
+  if (best.cells < PMMS_MIN_ROW_CELLS) {
+    return { ok: false, reason: `PMMS_ROW_INCOMPLETE: newest row ${best.rate_date} has ${best.cells} cells, need >= ${PMMS_MIN_ROW_CELLS}` };
+  }
   const ratePct = Number(best.raw);
   if (!/^\d+(\.\d+)?$/.test(best.raw) || !Number.isFinite(ratePct)) return { ok: false, reason: `PMMS_RATE_INVALID: ${JSON.stringify(best.raw)}` };
   if (ratePct < PMMS_RATE_MIN_PCT || ratePct > PMMS_RATE_MAX_PCT) {
@@ -99,7 +115,10 @@ export function parsePmmsCsv(text: string, nowUtc: Date): { ok: true; rate_date:
   }
   const tomorrow = new Date(nowUtc.getTime() + 24 * 3600 * 1000).toISOString().slice(0, 10);
   if (best.rate_date > tomorrow) return { ok: false, reason: `PMMS_DATE_IN_FUTURE: ${best.rate_date}` };
-  return { ok: true, rate_date: best.rate_date, rate_pct: ratePct };
+  const prevPct = prev && /^\d+(\.\d+)?$/.test(prev.raw) ? Number(prev.raw) : null;
+  const review_flags: string[] = [];
+  if (prevPct !== null && Math.round(Math.abs(ratePct - prevPct) * 10000) > Math.round(PMMS_JUMP_REVIEW_PP * 10000)) review_flags.push("PMMS_RATE_JUMP_REVIEW");
+  return { ok: true, rate_date: best.rate_date, rate_pct: ratePct, prev_rate_pct: prevPct, review_flags };
 }
 
 function persist(pin: PmmsPin): void {
@@ -180,6 +199,12 @@ export async function refreshPmms(fetchImpl: FetchLike = fetch as unknown as Fet
     expires_on,
     expiry_rule: `rate_date + ${PMMS_EXPIRY_DAYS} days (Daniel t922u). ${parsed.rate_date} + ${PMMS_EXPIRY_DAYS} days = ${expires_on}.`,
     origin: "live",
+    ...(parsed.review_flags.length
+      ? {
+          review_flags: parsed.review_flags,
+          review_note: `Week-over-week change ${parsed.prev_rate_pct}% -> ${parsed.rate_pct}% exceeds ${PMMS_JUMP_REVIEW_PP} pp (JUDGMENT threshold, Auditor F6). Flag only; value used.`,
+        }
+      : {}),
   };
   _setPmmsOverride(pin);
   try {
@@ -187,6 +212,7 @@ export async function refreshPmms(fetchImpl: FetchLike = fetch as unknown as Fet
   } catch (err) {
     console.error("[project-scorer] PMMS value in use but not persisted (file store):", (err as Error).message);
   }
+  if (parsed.review_flags.length) console.error(`[project-scorer] PMMS_RATE_JUMP_REVIEW: ${parsed.prev_rate_pct}% -> ${parsed.rate_pct}% (flag only)`);
   console.log(`[project-scorer] PMMS updated to ${parsed.rate_pct}% as of ${parsed.rate_date} (expires ${expires_on})`);
   return { status: "updated", pin };
 }

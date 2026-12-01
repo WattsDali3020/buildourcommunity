@@ -59,12 +59,29 @@ export const WAGE_HI = new Frac("1.0");
 export const UPLIFT_FULL = 10;
 export const AV_RATIO = new Frac("0.40"); // O.C.G.A. § 48-5-7
 export const RES_CAP_MULT = new Frac("1.25");
-/**
- * PLACEHOLDER from v0.2.2. $200 of capped nonresidential FMV per square foot.
- * Unsourced; results that use it are provisional. Listed in pending_methods[] as
- * NONRES_CAP_PER_SF_PLACEHOLDER until Daniel sources or replaces it.
+/*
+ * DELETED (Daniel t928u, 2026-12-01): the v0.2.2 $200/sf nonresidential cap placeholder.
+ * Replaced by sourced, area-keyed commercial construction cost (data/us/us_commercial_cost.csv,
+ * RLB North America Quarterly Construction Cost Report Q3 2026, p.10). No default, national or
+ * neighboring-area value exists; an unsourced area gets COMMERCIAL_COST_NEEDED and no commercial
+ * capital component is scored.
  */
-export const NONRES_CAP_PER_SF = 200;
+/**
+ * Use class -> RLB cost category (JUDGMENT mapping, pending Daniel/Modeler review).
+ * null = RLB has no labeled category for this use -> COMMERCIAL_COST_NEEDED.
+ */
+export const COMMERCIAL_COST_CATEGORY: Record<string, string | null> = Object.assign(Object.create(null), {
+  retail_store: "retail_strip",
+  grocery: "retail_strip",
+  restaurant: "retail_strip",
+  office_admin_prof: "office_secondary",
+  clinic: null,
+  warehouse: null,
+  manufacturing: null,
+});
+/** JUDGMENT: the cap uses the HIGH end of RLB's published range (a cap should not undercut a plausible cost). */
+export const COMMERCIAL_COST_POINT: "high_usd_per_sf" = "high_usd_per_sf";
+export const COMMERCIAL_COST_NEEDED_MESSAGE = "commercial cost needed";
 export const S_REUSE: Record<string, Frac> = {
   adaptive_reuse: new Frac(1),
   demolish_replace: new Frac(1),
@@ -164,11 +181,14 @@ export const ALIGN_CAP = new Frac(69);
  * [NEW-METHOD] Decision D (Daniel, Dec 1, 2026, 7:36 AM ET, t888u option 2).
  * Replaces the uncalibrated 1.0 / 0.4 / 0.2 occupancy weights.
  *
- * Net loss per affordability tier, weighted by local scarcity:
- *   L_tier = max(0, existing_tier − new_tier)
- *   scarcity_w_tier = clamp(1 − tract_share_tier / (2 × TARGET_MIX_tier), 0, 1)
- *   L_frac = sum(L_tier × scarcity_w_tier) / max(existing_count, 1)
+ * Net loss per affordability tier, weighted by local scarcity (MR2 Q1 option 2, Daniel t915u):
+ *   L_t = max(0, existing_t − new_t)                       // same-tier netting
+ *   L_vacant = max(0, vacant − new units left after same-tier netting)   // vacant units netted (MR2 2(c))
+ *   f_t = min(1, L_t / S_t)   // S_t = the tract's own ACS stock in tier t (interpolated at the MFI ceilings)
+ *   scarcity_w_t = clamp(1 − tract_share_t / (2 × TARGET_MIX_t), 0, 1)
+ *   L_frac = min(1, sum_t scarcity_w_t × f_t)
  *   EC' = EC × (1 − L_frac)   // subtracted as a share of C; not diluted by new project size P
+ *   Null or zero S_t for a tier that loses homes fails closed (DEMOLITION_TIER_STOCK_MISSING).
  *
  * Tract shares use ACS 2020–2024 B25063 (cash rent) and B25075 (owner value)
  * mapped to UH/H/PH with the project's own HUD MFI (rent: 30% of AMI / 12;
@@ -195,7 +215,7 @@ export const DEMOLITION_METHOD = {
   /**
    * Daniel, Dec 1 2026 8:37 AM ET (Forrester MR2 Q1, option 2): scale the penalty by homes lost
    * divided by the tract's own ACS housing stock in that tier. Zero stock in a tier that loses
-   * homes fails closed (DEMOLITION_TIER_STOCK_ZERO); no value is made up.
+   * homes fails closed (DEMOLITION_TIER_STOCK_MISSING); no value is made up.
    */
   scale_rule: "MR2 Q1 option 2 (Daniel, 2026-12-01 8:37 AM ET): L_frac = min(1, sum_t w_t * min(1, L_t / S_t)), S_t = tract ACS stock in tier t",
   band_rule: "uniform interpolation inside each ACS interval; open-ended top interval never counted below a ceiling (Modeler MR2 2(d))",
@@ -221,10 +241,14 @@ export const GA_STATE_FIPS = "13";
  *     when PROJECT_SCORER_ENABLED=1 (pmmsLive.ts, Daniel t922u). Never fetched on the request path.
  *   - 10% down, 30-year term
  *   - 30% of income on housing (HUD convention; v0.4 RENT_SHARE_OF_INCOME)
- *   - County effective property tax from ACS B25103/B25077 (cited). No 1.5% default.
- *     Missing county rate → "county tax rate needed".
+ *   - County effective property tax = ACS B25103 median real estate taxes / B25077 median value
+ *     (e.g. Fulton $4,033 / $458,800 = 0.879032%). DECISION: Daniel t923u, 2026-12-01 — keep this
+ *     ACS effective rate (not pending). No 1.5% default. Missing county rate → "county tax rate needed".
  * Insurance remains a separate JUDGMENT line (no public county-level source on file).
  */
+/** Daniel t923u (2026-12-01): keep the ACS effective property-tax rate (median taxes / median value). Decision, not pending. */
+export const PROPERTY_TAX_METHOD_DECISION =
+  "ACS 2020-2024 effective property-tax rate = B25103 median real estate taxes / B25077 median owner-occupied value, own county (e.g. Fulton 0.879032%). Decision: Daniel t923u, 2026-12-01.";
 export const MORTGAGE_DOWN_PAYMENT_SHARE = new Frac("0.10");
 export const MORTGAGE_TERM_YEARS = 30;
 /**
@@ -237,15 +261,36 @@ export const HOMEOWNERS_INSURANCE_RATE_JUDGMENT = new Frac("0.004");
 export const HOMEOWNERS_INSURANCE_NOTE =
   "JUDGMENT. Annual homeowners insurance of 0.40% of sale price. No public county-level source was cited. This is homeowners insurance, not PMI.";
 /**
- * PMI at 10% down (Daniel t921u, 2026-12-01 9:18 AM ET): 0.5% of the LOAN amount per year,
- * monthly PMI = 0.005 x loan / 12, loan = 90% of the sale price. Estimate, pending public source.
- * Public reference found (does NOT remove the estimate label; see PMI_RATE_NOTE): Arch MI
- * Borrower-Paid Monthly rate card MCUS-B0283B, effective 2026-02-09, 85.01%-90.00% LTV, 25% standard
- * coverage, fixed >20-year: 0.46% (FICO 720-739) and 0.55% (FICO 700-719) per year.
+ * PMI at 10% down (Daniel t921u, 2026-12-01 9:18 AM ET; label kept by Daniel t924u, 9:43 AM ET):
+ * 0.5% of the LOAN amount per year, monthly PMI = 0.005 x loan / 12, loan = 90% of the sale price.
+ * Label: "estimate (Daniel t921u/t924u); backed by the cited sources" (PMI_CITATIONS).
  */
 export const PMI_RATE_ESTIMATE = new Frac("0.005");
+export const PMI_LABEL = "estimate (Daniel t921u/t924u); backed by the cited sources";
+/** Public sources backing PMI_RATE_ESTIMATE (Daniel t924u). Both retrieved 2026-12-01. */
+export const PMI_CITATIONS = [
+  {
+    id: "ARCH_MI_MCUS-B0283B",
+    title: "Arch MI Borrower-Paid Monthly FICO rate card MCUS-B0283B",
+    url: "https://mortgage.archgroup.com/wp-content/uploads/sites/4/MCUS-B0283B-AMI-BP-Monthly-FICO-Rate-Card.pdf",
+    effective: "2026-02-09",
+    retrieved: "2026-12-01",
+    evidence_file: "/workspace/artifacts/builds/project_scorer_us_20261201/raw/arch_mi_MCUS-B0283B.pdf",
+    sha256: "6798f9389354c6a3d348409e92eaefb25b1be9efd090e85a2402776872e5815d",
+    figure: "85.01-90% LTV, 25% coverage: 0.46%/yr (FICO 720-739), 0.55%/yr (FICO 700-719)",
+  },
+  {
+    id: "FREDDIE_MAC_BREAKING_DOWN_PMI",
+    title: "Freddie Mac, Breaking down PMI",
+    url: "https://myhome.freddiemac.com/buying/breaking-down-pmi",
+    retrieved: "2026-12-01",
+    figure: "$30-$70 per month per $100,000 borrowed (about 0.36%-0.84% of the loan per year)",
+  },
+] as const;
 export const PMI_RATE_NOTE =
-  "estimate (Daniel t921u), pending public source. PMI = 0.50% of the loan per year (loan = 90% of price), monthly = 0.005 x loan / 12. Public reference: Arch MI rate card MCUS-B0283B (eff. 2026-02-09, https://mortgage.archgroup.com/wp-content/uploads/sites/4/MCUS-B0283B-AMI-BP-Monthly-FICO-Rate-Card.pdf, read 2026-12-01) shows 0.46%-0.55% at 85.01-90% LTV for FICO 700-739; one insurer, before DTI/borrower adjustments, so the estimate label stays.";
+  `${PMI_LABEL}. PMI = 0.50% of the loan per year (loan = 90% of price), monthly = 0.005 x loan / 12. Sources: ` +
+  PMI_CITATIONS.map((c) => `${c.title} (${c.url}${"effective" in c ? `, effective ${c.effective}` : ""}, retrieved ${c.retrieved}): ${c.figure}`).join("; ") +
+  ".";
 
 /**
  * [NEW-METHOD] Decision M (t889u option 2). Plausibility vs the project's own
@@ -365,18 +410,27 @@ export function sfPerWorkerForUse(useClass: string, cbecs: Record<string, number
 export const PENDING_METHOD_IDS = {
   DEMOLITION_NET_TIER_SCARCITY: "DEMOLITION_NET_TIER_SCARCITY",
   HOMEOWNERS_INSURANCE_RATE_JUDGMENT: "HOMEOWNERS_INSURANCE_RATE_JUDGMENT",
-  /** PMI 0.50% of loan per year at 10% down (Daniel t921u); estimate pending a public source. Replaces PMI_EXCLUDED_PENDING. */
+  /** PMI 0.50% of loan per year at 10% down (Daniel t921u/t924u): estimate, backed by PMI_CITATIONS. Replaces PMI_EXCLUDED_PENDING. */
   PMI_RATE_ESTIMATE: "PMI_RATE_ESTIMATE",
   /** @deprecated replaced by JOB_COUNT_SIZE_CLASS_REVIEW (SCB-20261201); never emitted now. */
   JOB_COUNT_PLAUSIBILITY: "JOB_COUNT_PLAUSIBILITY",
   JOB_COUNT_SIZE_CLASS_REVIEW: "JOB_COUNT_SIZE_CLASS_REVIEW",
-  NONRES_CAP_PER_SF_PLACEHOLDER: "NONRES_CAP_PER_SF_PLACEHOLDER",
+  /** t928u: use-class -> RLB category mapping and the high-end point are JUDGMENT (the costs themselves are sourced). */
+  COMMERCIAL_COST_MAPPING_JUDGMENT: "COMMERCIAL_COST_MAPPING_JUDGMENT",
   IMPLAUSIBLE_VALUE_FLOOR_JUDGMENT: "IMPLAUSIBLE_VALUE_FLOOR_JUDGMENT",
   /** Non-GA projects rank Needs within their own state's tracts (GA ranks within GA, unchanged). JUDGMENT pending Daniel. */
   RANK_UNIVERSE_OWN_STATE: "RANK_UNIVERSE_OWN_STATE",
   /** Demolition: new UH homes do not offset lost H homes (Modeler MR2 2(b)); kept pending. */
   DEMOLITION_CROSS_TIER_NETTING_PENDING: "DEMOLITION_CROSS_TIER_NETTING_PENDING",
 } as const;
+
+/** Detail emitted with each pending method id (pending_method_details in the output). */
+export const PENDING_METHOD_DETAILS: Partial<Record<string, string>> = {
+  COMMERCIAL_COST_MAPPING_JUDGMENT:
+    "Commercial construction cost is sourced (RLB North America Quarterly Construction Cost Report Q3 2026, p.10, https://www.rlb.com/wp-content/uploads/sites/4/2026/09/Q3-2026-QCR.pdf, accessed 2026-12-01), county containing the named city only. JUDGMENT: use class -> category (retail/grocery/restaurant -> retail strip; office -> office secondary; clinic/warehouse/manufacturing -> none) and the high end of the range as the cap point.",
+  PMI_RATE_ESTIMATE: PMI_RATE_NOTE,
+  HOMEOWNERS_INSURANCE_RATE_JUDGMENT: HOMEOWNERS_INSURANCE_NOTE,
+};
 
 /**
  * SCB-20261201 (Forrester Systems Modeler spec, Daniel t914u): job size-class benchmark from

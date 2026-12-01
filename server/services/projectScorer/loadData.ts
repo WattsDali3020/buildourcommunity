@@ -117,6 +117,7 @@ export const REQUIRED_US_DATA_FILES = [
   "us/us_cbp2023_size_classes.csv",
   "us/us_county_median_gross_rent.csv",
   "us/us_assessor_links.csv",
+  "us/us_commercial_cost.csv",
   "us/MANIFEST.json",
 ] as const;
 
@@ -184,6 +185,26 @@ export type CountyHudFmr = {
   by_bedrooms: Record<string, number>;
 };
 
+export type CommercialCostRow = {
+  county_fips: string;
+  area: string;
+  area_rule: string;
+  category: string;
+  low_usd_per_sf: number;
+  high_usd_per_sf: number;
+  publisher: string;
+  table: string;
+  url: string;
+  vintage: string;
+  accessed: string;
+  source_sha256: string;
+};
+
+/** Own-county sourced commercial cost row, or null (never a neighbor's, a national or a default value). */
+export function commercialCostFor(countyFips: string, category: string): CommercialCostRow | null {
+  return loadScorerData().commercialCost[`${countyFips}|${category}`] ?? null;
+}
+
 export type PmmsPin = {
   series: string;
   rate: number;
@@ -196,6 +217,9 @@ export type PmmsPin = {
   origin?: "seed" | "live";
   source_url?: string;
   sha256?: string;
+  /** Auditor F6: e.g. PMMS_RATE_JUMP_REVIEW (flag only). */
+  review_flags?: string[];
+  review_note?: string;
 };
 
 export type HousingBandsRow = {
@@ -222,6 +246,8 @@ let cache: {
   premium: PremiumHousingFile;
   taxRates: Record<string, CountyTaxRate>;
   medianRents: Record<string, CountyMedianRent>;
+  /** Daniel t928u: sourced commercial construction cost by county and RLB category. Missing = fail closed. */
+  commercialCost: Record<string, CommercialCostRow>;
   fmr: Record<string, CountyHudFmr>;
   pmms: PmmsPin;
   housingBands: HousingBandsFile;
@@ -270,6 +296,7 @@ export function loadScorerData() {
     premium,
     taxRates: { ...us.taxRates, ...taxFile.counties },
     medianRents: { ...us.medianRents, ...medianRentFile.counties },
+    commercialCost: us.commercialCost,
     fmr: fmrFile?.counties ?? {},
     pmms,
     housingBands,
@@ -763,7 +790,23 @@ function loadUsTables() {
   const mtext = readUs("MANIFEST.json");
   const manifest = mtext ? (JSON.parse(mtext) as Record<string, unknown>) : {};
   const manifestSources = (manifest.scorer_sources as Record<string, unknown>) ?? {};
-  return { counties, usCounties, bps, taxRates, medianRents, qcew, qcewQ1, cbpCounty, cbpState, assessors, manifest, manifestSources };
+  // Daniel t928u: RLB Q3 2026 indicative construction cost (USD/sf), keyed "<county_fips>|<category>".
+  // Only the county containing the named RLB city; everything else is missing -> COMMERCIAL_COST_NEEDED.
+  const commercialCost: Record<string, CommercialCostRow> = {};
+  const ccText = readUs("us_commercial_cost.csv");
+  if (ccText) {
+    for (const r of parseCsv(ccText)) {
+      const lo = Number(r.low_usd_per_sf);
+      const hi = Number(r.high_usd_per_sf);
+      if (!(lo > 0 && hi >= lo)) continue;
+      commercialCost[`${r.county_fips}|${r.category}`] = {
+        county_fips: r.county_fips, area: r.area, area_rule: r.area_rule, category: r.category,
+        low_usd_per_sf: lo, high_usd_per_sf: hi, publisher: r.publisher, table: r.table, url: r.url,
+        vintage: r.vintage, accessed: r.accessed, source_sha256: r.source_sha256,
+      };
+    }
+  }
+  return { commercialCost, counties, usCounties, bps, taxRates, medianRents, qcew, qcewQ1, cbpCounty, cbpState, assessors, manifest, manifestSources };
 }
 
 const stateTractCache: Record<string, Record<string, UsTractRow> | null> = {};
