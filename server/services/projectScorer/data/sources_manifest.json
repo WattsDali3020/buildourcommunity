@@ -1,1 +1,148 @@
-{"title":"Project scorer data sources and freshness windows","formula_ported_from":"revitascore v0.4 (workspace revitascore_ref.py v0.2.2 + v03_worked_example.py alignment). No new scoring math except labeled [NEW-METHOD] parameters approved for this branch.","built_at":"2026-12-01","timezone_note":"Expiry dates are calendar dates in America/New_York for reporting; comparison is by ISO date.","max_age_months_from_pinned":{"ACS5":36,"LODES":36,"QCEW":18,"BPS":18,"CBECS":120,"HUD_MFI":18},"sources":{"ACS5":{"label":"ACS 5-year 2020-2024","vintage":"2020-2024","vintage_end":"2024-12-31","expires_on":"2027-12-31","expiry_rule":"vintage_end + 36 months (MAX_AGE_MONTHS ACS5 in revitascore_ref.py PARAMS, pinned_reference.json vintage_end 2024-12-31)","geography":"Georgia 2020 census tracts","source":"US Census Bureau, American Community Survey 5-Year Estimates, bulk summary files","url":"https://www.census.gov/data/developers/data-sets/acs-5year.html","retrieved_at":"2026-10-27T22:26:29Z","file":"ga_tract_indicators.json","used_for":["tract indicators","Need percentiles","same-county fallback aggregates"]},"LODES":{"label":"LODES 2023","vintage":"2023","vintage_end":"2023-12-31","expires_on":"2027-01-30","expiry_rule":"Daniel decision 5 option 3 (Dec 1, 2026, 7:01–7:02 AM ET): LODES 2023 expires about Jan 30, 2027. (vintage_end + 36 months would be 2026-12-31; the approved date is used.)","geography":"Georgia, 2020 tracts","source":"US Census Bureau LEHD LODES8 (WAC + RAC, all jobs), Georgia, as aggregated in ga_tract_indicators.csv","url":"https://lehd.ces.census.gov/data/lodes/LODES8/ga/","retrieved_at":"2026-11-04T17:02:58Z","file":"ga_tract_indicators.json","used_for":["jobs","res_workers","jobs_per_worker"]},"QCEW":{"label":"QCEW CY2025","vintage":"CY2025 annual","vintage_end":"2025-12-31","expires_on":"2027-06-30","expiry_rule":"Daniel decision 5 option 3: use 2027-06-30 unless pinned_reference.json says otherwise. pinned vintage_end 2025-12-31 + 18 months is also 2027-06-30.","geography":"Only Cherokee County (13057) is in the pinned QCEW slice. Other counties are NOT filled from Cherokee; missing county QCEW is NOT_SCORABLE when the project has job-generating uses.","source":"US Bureau of Labor Statistics QCEW open data","url":"https://data.bls.gov/cew/data/api/2025/a/area/13057.csv","retrieved_at":"2026-11-04T17:03:17Z","file":null,"used_for":["wage credit on commercial/industrial uses"]},"BPS":{"label":"BPS 2025","vintage":"CY2025","vintage_end":"2025-12-31","expires_on":"2027-06-30","expiry_rule":"vintage_end + 18 months (MAX_AGE_MONTHS BPS)","geography":"Georgia counties present in Census co2025a.txt","source":"US Census Bureau Building Permits Survey, county annual","url":"https://www2.census.gov/econ/bps/County/co2025a.txt","retrieved_at":"2026-11-04T17:03:59Z","file":"ga_bps_2025.json","used_for":["residential valuation cap ($/unit)"]},"CBECS":{"label":"CBECS 2018 Table B16","vintage":"2018","vintage_end":"2018-12-31","expires_on":"2028-12-31","expiry_rule":"vintage_end + 120 months (MAX_AGE_MONTHS CBECS)","geography":"United States","source":"US EIA Commercial Buildings Energy Consumption Survey 2018, Table B16, median square feet per worker","url":"https://www.eia.gov/consumption/commercial/data/2018/bc/html/b16.php","retrieved_at":"2026-11-04T17:05:31Z","file":"cbecs_sf_per_worker.json","used_for":["verified jobs cap from commercial floor area"]},"HUD_MFI":{"label":"HUD FY2026 MFI (Atlanta-Sandy Springs-Roswell area, listed counties only)","vintage":"FY2026 (effective 2026-05-01; implementation 2026-06-15)","vintage_end":"2026-05-01","expires_on":"2027-11-01","expiry_rule":"vintage_end + 18 months (MAX_AGE_MONTHS HUD_MFI in revitascore_ref.py)","geography":"Only county FIPS listed in ga_hud_mfi.json","source":"pinned_reference.json HUD_MFI (Invest Atlanta 2026 MTSP chart; HUD primary file not re-fetched)","url":"https://www.investatlanta.com/assets/2026_all_limits-rents__zyeOYzz.pdf","retrieved_at":"2026-11-04T17:12:58Z","file":"ga_hud_mfi.json","used_for":["rent / affordability tier ceilings"]}},"input_checksums":{"ga_tract_indicators.csv":"3abf29d80d574b58b131d1919d7f10e28763c2bb9b5e82c7cef9bf0db3056ff8","co2025a.txt":"5d523b1ff172c886ee7f2bc770c82c8c5470b5aaaec5f63441a18c621c80b30e","b16.html":"f0e61ae1ee858f8c79852a3360e5df6f6cc810edbffc3e732455e123f5bcb4e4","pinned_reference.json":"7744ae031e42cb76a05819820aab31f6242f10f11145b87f53e88d8f9bb42e46"}}
+{
+  "title": "Project scorer data sources and freshness windows",
+  "formula_ported_from": "revitascore v0.4 (workspace revitascore_ref.py v0.2.2 + v03_worked_example.py alignment). No new scoring math except labeled [NEW-METHOD] parameters approved for this branch.",
+  "built_at": "2026-12-01",
+  "timezone_note": "Expiry dates are calendar dates in America/New_York for reporting; comparison is by ISO date.",
+  "max_age_months_from_pinned": {
+    "ACS5": 36,
+    "LODES": 36,
+    "QCEW": 18,
+    "BPS": 18,
+    "CBECS": 120,
+    "HUD_MFI": 18,
+    "PMMS": 0
+  },
+  "sources": {
+    "ACS5": {
+      "label": "ACS 5-year 2020-2024",
+      "vintage": "2020-2024",
+      "vintage_end": "2024-12-31",
+      "expires_on": "2027-12-31",
+      "expiry_rule": "vintage_end + 36 months (MAX_AGE_MONTHS ACS5 in revitascore_ref.py PARAMS, pinned_reference.json vintage_end 2024-12-31)",
+      "geography": "Georgia 2020 census tracts",
+      "source": "US Census Bureau, American Community Survey 5-Year Estimates, bulk summary files",
+      "url": "https://www.census.gov/data/developers/data-sets/acs-5year.html",
+      "retrieved_at": "2026-10-27T22:26:29Z",
+      "file": "ga_tract_indicators.json",
+      "used_for": [
+        "tract indicators",
+        "Need percentiles",
+        "same-county fallback aggregates"
+      ]
+    },
+    "LODES": {
+      "label": "LODES 2024",
+      "vintage": "2024",
+      "vintage_end": "2024-12-31",
+      "expires_on": "2027-12-31",
+      "expiry_rule": "Decision J / t891u option 2 (Daniel, Dec 1, 2026, 7:38 AM ET): switch to LODES 2024; expiry about Dec 2027. vintage_end 2024-12-31 + MAX_AGE_MONTHS 36 = 2027-12-31.",
+      "geography": "Georgia, 2020 tracts",
+      "source": "US Census Bureau LEHD LODES8 release 8.5, data vintage 20261014_0725, WAC+RAC S000/JT00, year 2024. Fields taken from nationwide build tract_indicators_v04.csv.gz and county_indicators_v04.csv.gz (downloaded Dec 1, 2026).",
+      "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ga/",
+      "retrieved_at": "2026-12-01",
+      "file": "ga_tract_indicators.json",
+      "used_for": [
+        "jobs",
+        "res_workers",
+        "jobs_per_worker",
+        "workers_per_unit"
+      ]
+    },
+    "QCEW": {
+      "label": "QCEW CY2025",
+      "vintage": "CY2025 annual",
+      "vintage_end": "2025-12-31",
+      "expires_on": "2027-06-30",
+      "expiry_rule": "Daniel decision 5 option 3: use 2027-06-30 unless pinned_reference.json says otherwise. pinned vintage_end 2025-12-31 + 18 months is also 2027-06-30.",
+      "geography": "Only Cherokee County (13057) is in the pinned QCEW slice, now including NAICS 445 and 31-33 (own_code 5) plus employment/establishment counts. Other counties are NOT filled from Cherokee.",
+      "source": "US Bureau of Labor Statistics QCEW open data",
+      "url": "https://data.bls.gov/cew/data/api/2025/a/area/13057.csv",
+      "retrieved_at": "2026-11-04T17:03:17Z",
+      "file": "ga_qcew_2025.json",
+      "used_for": [
+        "wage credit on commercial/industrial uses"
+      ]
+    },
+    "BPS": {
+      "label": "BPS 2025",
+      "vintage": "CY2025",
+      "vintage_end": "2025-12-31",
+      "expires_on": "2027-06-30",
+      "expiry_rule": "vintage_end + 18 months (MAX_AGE_MONTHS BPS)",
+      "geography": "Georgia counties present in Census co2025a.txt",
+      "source": "US Census Bureau Building Permits Survey, county annual",
+      "url": "https://www2.census.gov/econ/bps/County/co2025a.txt",
+      "retrieved_at": "2026-11-04T17:03:59Z",
+      "file": "ga_bps_2025.json",
+      "used_for": [
+        "residential valuation cap ($/unit)"
+      ]
+    },
+    "CBECS": {
+      "label": "CBECS 2018 Table B16",
+      "vintage": "2018",
+      "vintage_end": "2018-12-31",
+      "expires_on": "2028-12-31",
+      "expiry_rule": "vintage_end + 120 months (MAX_AGE_MONTHS CBECS)",
+      "geography": "United States",
+      "source": "US EIA Commercial Buildings Energy Consumption Survey 2018, Table B16, median square feet per worker",
+      "url": "https://www.eia.gov/consumption/commercial/data/2018/bc/html/b16.php",
+      "retrieved_at": "2026-11-04T17:05:31Z",
+      "file": "cbecs_sf_per_worker.json",
+      "used_for": [
+        "verified jobs cap from commercial floor area"
+      ]
+    },
+    "HUD_MFI": {
+      "label": "HUD FY2026 MFI (Atlanta-Sandy Springs-Roswell area, listed counties only)",
+      "vintage": "FY2026 (effective 2026-05-01; implementation 2026-06-15)",
+      "vintage_end": "2026-05-01",
+      "expires_on": "2027-11-01",
+      "expiry_rule": "vintage_end + 18 months (MAX_AGE_MONTHS HUD_MFI in revitascore_ref.py)",
+      "geography": "Only county FIPS listed in ga_hud_mfi.json",
+      "source": "pinned_reference.json HUD_MFI (Invest Atlanta 2026 MTSP chart; HUD primary file not re-fetched)",
+      "url": "https://www.investatlanta.com/assets/2026_all_limits-rents__zyeOYzz.pdf",
+      "retrieved_at": "2026-11-04T17:12:58Z",
+      "file": "ga_hud_mfi.json",
+      "used_for": [
+        "rent / affordability tier ceilings"
+      ]
+    },
+    "PMMS": {
+      "label": "Freddie Mac PMMS 2026-11-25",
+      "vintage": "2026-11-25",
+      "vintage_end": "2026-11-25",
+      "expires_on": "2026-12-05",
+      "expiry_rule": "Decision A / t892u: about a 10-day expiry from the PMMS rate date. 2026-11-25 + 10 days = 2026-12-05. Stale label: data outdated: Freddie Mac PMMS 2026-11-25. No live fetch in the request path.",
+      "geography": "United States (national series, applied to the project county)",
+      "source": "Freddie Mac Primary Mortgage Market Survey (PMMS), 30-year Fixed-Rate Mortgage, https://www.freddiemac.com/pmms (also FRED MORTGAGE30US)",
+      "url": "https://www.freddiemac.com/pmms",
+      "retrieved_at": "2026-12-01",
+      "file": "pmms_rate.json",
+      "used_for": [
+        "for-sale mortgage affordability interest rate"
+      ]
+    },
+    "ACS_TAX": {
+      "label": "ACS 5-year 2020-2024 county tax rates",
+      "vintage": "2020-2024",
+      "vintage_end": "2024-12-31",
+      "expires_on": "2027-12-31",
+      "expiry_rule": "Same 36-month window as ACS5: vintage_end + 36 months = 2027-12-31.",
+      "geography": "Georgia counties (official ACS county medians, SUMLEVEL 050). Quitman County 13239 has no usable medians and is omitted.",
+      "source": "US Census Bureau ACS 5-year 2020-2024, B25103_E001 (median real estate taxes paid) / B25077_E001 (median owner-occupied value). Files acsdt5y2024-b25103.dat (downloaded 2026-12-01 from Census FTP) and acsdt5y2024-b25077.dat.",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/",
+      "retrieved_at": "2026-12-01",
+      "file": "ga_county_tax_rates.json",
+      "used_for": [
+        "county effective property-tax rate"
+      ]
+    }
+  },
+  "input_checksums": {
+    "ga_tract_indicators.csv": "3abf29d80d574b58b131d1919d7f10e28763c2bb9b5e82c7cef9bf0db3056ff8",
+    "co2025a.txt": "5d523b1ff172c886ee7f2bc770c82c8c5470b5aaaec5f63441a18c621c80b30e",
+    "b16.html": "f0e61ae1ee858f8c79852a3360e5df6f6cc810edbffc3e732455e123f5bcb4e4",
+    "pinned_reference.json": "7744ae031e42cb76a05819820aab31f6242f10f11145b87f53e88d8f9bb42e46"
+  }
+}

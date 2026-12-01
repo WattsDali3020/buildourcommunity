@@ -11,3 +11,15 @@ Built 2026-12-01 from the workspace research copies of public Census / EIA / HUD
 
 These files are research extracts for this branch. They are not a nationwide dataset (pending a separate decision).
 - `ga_qcew_2025.json` — BLS QCEW CY2025 average annual pay, only for county FIPS present in the file (currently 13057). Other counties are not filled from Cherokee.
+- `ga_assessor_urls.json` — Georgia county FIPS → official county or qPublic assessor search URL (Decision 8). Built from the GA DOR Property Records Online list (retrieved 2026-12-01) plus the official qPublic GA assessors directory for White County (omitted from the DOR table). A sample was curl-checked. DeKalb and Paulding are left `url: null` with a note because their DOR-listed URLs failed verification; no replacement was guessed.
+
+## Added in the r2 backlog (Dec 1, 2026)
+
+- `ga_assessor_urls.json` — official county / qPublic assessor search URLs by FIPS (GA DOR, retrieved 2026-12-01). 157/159 have a URL; DeKalb 13089 and Paulding 13223 are null with a note.
+- `ga_county_tax_rates.json` — ACS 2020–2024 B25103/B25077 official county medians; effective rate = median taxes / median value. Quitman 13239 omitted.
+- `ga_housing_bands.json` — ACS B25075 / B25063 interval counts and B25002 vacancy, for demolition scarcity and premium-housing work.
+- `ga_premium_housing.json` — county 80th-percentile top bands and tract premium shares (cutoff is JUDGMENT).
+- `pmms_rate.json` — pinned Freddie Mac PMMS 30-year rate (no live request-path fetch). Refresh with `scripts/refresh_pmms.ts`.
+- `ga_tract_indicators.json` / `ga_county_indicators.json` — LODES fields only updated to 2024 (LEHD LODES8 8.5, vintage 20261014_0725). ACS 2020–2024 indicators unchanged.
+- `ga_qcew_2025.json` — Cherokee 13057 own_code 5 only, now including NAICS 445 and 31-33 with emp/estabs. Other counties are not filled from Cherokee.
+- `sources_manifest.json` — LODES 2024 expires 2027-12-31; PMMS expires 2026-12-05; ACS_TAX follows ACS5.
