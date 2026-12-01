@@ -105,13 +105,13 @@ export function FounderEconomicsPanel({
     <Card className={compact ? 'w-full border-l-4 border-l-amber-500' : 'w-full max-w-2xl'}>
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
-          <CardTitle className="text-lg">Founder Economics — 1% Impact-Gated Model</CardTitle>
+          <CardTitle className="text-lg">Proposed founder fee design</CardTitle>
           <Badge variant={isImpactEligible ? 'default' : 'secondary'} className="text-xs">
             {isImpactEligible ? 'ELIGIBLE' : 'IMPACT REVIEW PENDING'}
           </Badge>
         </div>
         <p className="text-xs text-muted-foreground">
-          Transparent platform sustainability fee • Gated by on-chain governance impact score (≥70)
+          Educational. Proposed design, not live, not an offer.
         </p>
       </CardHeader>
 
@@ -139,7 +139,7 @@ export function FounderEconomicsPanel({
           <div className="rounded-lg bg-muted/50 p-4">
             <div className="flex justify-between items-baseline">
               <div>
-                <div className="font-medium">Founder 1% Fee</div>
+                <div className="font-medium">Proposed founder fee</div>
                 <div className="text-xs text-muted-foreground">
                   {isImpactEligible ? 'Unlocked (impact ≥70)' : 'Locked until impact threshold met'}
                 </div>
@@ -156,14 +156,14 @@ export function FounderEconomicsPanel({
 
         {quarterlyState && (
           <div>
-            <div className="text-sm font-medium mb-2">Quarterly Distribution Layer</div>
-            <div className="text-xs text-muted-foreground mb-1">1% of actual rental / appreciation income</div>
+            <div className="text-sm font-medium mb-2">Proposed reporting</div>
+            <div className="text-xs text-muted-foreground mb-1">Educational. Proposed design, not live, not an offer. This is not a return, rental yield, or appreciation promise.</div>
             <div className="text-sm">
               Next distribution: <span className="font-mono">~{new Date(Number(quarterlyState[2]) * 1000).toLocaleDateString()}</span>
             </div>
             {Number(quarterlyState[1]) > 0 && (
               <div className="text-xs mt-1 text-emerald-600">
-                Pending income detected — founder share will be calculated automatically via Chainlink Automation.
+                Educational. Proposed design, not live, not an offer.
               </div>
             )}
           </div>
@@ -192,18 +192,17 @@ export function FounderEconomicsPanel({
           <p>
             <strong>Real Asset + Community Impact</strong><br />
             Each PropertyToken represents a fractional claim on a specific real estate asset held through a dedicated legal entity (LLC/SPV). 
-            The 1% platform sustainability fee only becomes available after the community approves an impact report (score ≥70/100) via on-chain governance.
+            In the proposed design, any founder fee would depend on a community-approved impact report. Educational. Proposed design, not live, not an offer.
           </p>
           
           <p>
             <strong>Performance-Tied, Not Upfront Extraction</strong><br />
-            The founder receives 1% of actual quarterly income (rental, appreciation, or other cash flow) only when real value has been created and verified by participants. 
-            If a project underperforms or impact thresholds are not met, the fee is not paid. This structure aligns platform sustainability with measurable community outcomes.
+            This page does not promise rental, appreciation, or other income to a founder or to anyone who takes part.
+            Educational. Proposed design, not live, not an offer.
           </p>
           
           <p className="text-[10px]">
-            All figures are read live from the Escrow and Governance contracts on Base. 
-            This design supports regulatory clarity by tying economics to real utility and verified impact rather than speculative value.
+            Educational. Proposed design, not live, not an offer.
           </p>
         </div>
       </CardContent>

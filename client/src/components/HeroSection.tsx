@@ -76,23 +76,23 @@ export function HeroSection() {
             <div className="text-center sm:text-left">
               <div className="flex items-center justify-center sm:justify-start gap-2 mb-2">
                 <Shield className="h-5 w-5 text-primary" />
-                <span className="text-2xl font-bold text-white" data-testid="stat-assets-tokenized">$12M+</span>
+                <span className="text-2xl font-bold text-white" data-testid="stat-assets-tokenized">Proposed</span>
               </div>
-              <p className="text-sm text-white/60">Assets Tokenized</p>
+              <p className="text-sm text-white/60">Not a live offering</p>
             </div>
             <div className="text-center sm:text-left">
               <div className="flex items-center justify-center sm:justify-start gap-2 mb-2">
                 <Users className="h-5 w-5 text-primary" />
-                <span className="text-2xl font-bold text-white" data-testid="stat-community-investors">2,400+</span>
+                <span className="text-2xl font-bold text-white" data-testid="stat-community-investors">Educational</span>
               </div>
               <p className="text-sm text-white/60">Community members</p>
             </div>
             <div className="text-center sm:text-left">
               <div className="flex items-center justify-center sm:justify-start gap-2 mb-2">
                 <TrendingUp className="h-5 w-5 text-primary" />
-                <span className="text-2xl font-bold text-white" data-testid="stat-avg-return">8.2%</span>
+                <span className="text-2xl font-bold text-white" data-testid="stat-avg-return">Not an offer</span>
               </div>
-              <p className="text-sm text-white/60">Avg. Annual Return</p>
+              <p className="text-sm text-white/60">No return is promised</p>
             </div>
           </div>
         </div>
