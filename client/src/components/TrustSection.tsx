@@ -4,12 +4,12 @@ const trustIndicators = [
   {
     icon: Award,
     title: "Smart contracts",
-    description: "Proposed design, not audited, not deployed. Educational. Proposed design, not live, not an offer.",
+    description: "Not audited, not deployed. Educational. Proposed design, not live, not an offer.",
   },
   {
     icon: Building2,
     title: "Real Property Ownership",
-    description: "Tokens backed by verified real estate assets",
+    description: "Proposed design: no assets are verified or tokenized today",
   },
   {
     icon: FileCheck,
