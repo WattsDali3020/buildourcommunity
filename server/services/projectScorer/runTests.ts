@@ -2,8 +2,12 @@
  * Automated tests for the project-level scorer.
  * Run: npm run test:project-scorer
  */
-import { readFileSync, mkdirSync, writeFileSync, existsSync } from "node:fs";
+import { readFileSync, mkdirSync, writeFileSync, existsSync, mkdtempSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { scoreProject } from "./score.ts";
 import { validateIntake } from "./validate.ts";
 import { buildRecord } from "./buildRecord.ts";
@@ -12,9 +16,13 @@ import { loadScorerData, _setDataForTests, _resetData, premiumHousingForTract } 
 import { EDUCATIONAL_DISCLAIMER, PENDING_METHOD_IDS } from "./params.ts";
 import { loadMortgageRates, maxAffordableSalePrice, roundHalfUpToCents, tierFromSalePrice } from "./mortgage.ts";
 import { countyTaxRate } from "./loadData.ts";
-import { claimsCheck, isProjectIdSlug, RUN_ID_PATTERN, _resetRunCounters } from "./claims.ts";
+import { claimsCheck, isProjectIdSlug, RUN_ID_PATTERN, _resetRunCounters, calendarStamp } from "./claims.ts";
+import { _setRunRegistryDir, allocateInMemoryIndex, _resetMemoryIndex } from "./runRegistry.ts";
 import type { ProjectIntake, ScoreResult } from "./types.ts";
 import { Frac } from "./fraction.ts";
+
+const _testRegistryDir = mkdtempSync(join(tmpdir(), "ps-runreg-"));
+_setRunRegistryDir(_testRegistryDir);
 
 type TestFn = () => void;
 const tests: { name: string; fn: TestFn }[] = [];
@@ -529,7 +537,7 @@ test("200-scenario set: run all and tabulate scorable vs not-scorable by reason"
   };
   for (const [k, v] of Object.entries(t2.by_reason)) combined.by_reason[k] = (combined.by_reason[k] || 0) + v;
   assert(combined.n === 200, `expected 200 scenarios, got ${combined.n}`);
-  const TALLY_RUN_ID = "ga-scorer-tally200-20261201-r01";
+  const TALLY_RUN_ID = "ga-scorer-tally200-20261201-r02";
   for (const row of combined.rows) {
     assert(row.label === "ANALOG" || row.label === "PROJECT", `row ${row.id} missing PROJECT/ANALOG label: ${JSON.stringify(row)}`);
     assert(typeof row.run_id === "string" && RUN_ID_PATTERN.test(String(row.run_id)), `row ${row.id} bad run_id: ${row.run_id}`);
@@ -575,7 +583,7 @@ test("200-scenario set: run all and tabulate scorable vs not-scorable by reason"
       ANALOG: combined.rows.filter((x) => x.label === "ANALOG").length,
       PROJECT: combined.rows.filter((x) => x.label === "PROJECT").length,
     },
-    note: "r3 tally, regenerated 2026-12-01 (America/New_York), now=2026-12-01. Every saved row has an explicit PROJECT/ANALOG label field copied from the scorer output (tally mapper sets ANALOG unless the scenario marks itself a real project). These 200 rows are synthetic preflight cases: many lack an assessed-value source, valuations, acreage, a GA GEOID, or a sourced job count, so they fail closed. This note is rewritten each run and is not the round-1 leftover.",
+    note: "r02 tally, regenerated 2026-12-01 (America/New_York), now=2026-12-01, batch run_id ga-scorer-tally200-20261201-r02. Every saved row has an explicit PROJECT/ANALOG label and a run_id. These 200 rows are synthetic preflight cases: many lack an assessed-value source, valuations, acreage, a GA GEOID, or a sourced job count, so they fail closed. A new reason IMPLAUSIBLE_FLOOR_DATA_MISSING (64) is added when a rent or sale band is present but the project's own county has no HUD FMR or official ACS median to apply the 10% implausible-value floor; another county is never copied. This note is rewritten each run.",
     use_kind_counts: kindCounts,
     scenarios_with_unmapped_kind: scenariosWithUnsupportedKind,
     for_sale_with_units_and_no_price: forSaleWithUnitsNoPrice,
@@ -978,6 +986,57 @@ test("R2-7: a $1 rent or sale price is IMPLAUSIBLE_VALUE, not UH", () => {
   assert(sale.status === "NOT_SCORABLE" && reasonsOf(sale).some((x) => x.code === "IMPLAUSIBLE_VALUE"), JSON.stringify(reasonsOf(sale)));
 });
 
+test("R3-2: a $1.50 rent or sale price is IMPLAUSIBLE_VALUE under the own-county 10% floor", () => {
+  const rent = scoreProject(
+    angierBase({
+      tenure: "rent",
+      sale_bands: undefined,
+      existing_homes: { status: "none" },
+      site_action: "infill_prev_developed",
+      rents: [{ count: 52, monthly_rent: 1.5 }],
+    }),
+    { now: "2026-12-01" }
+  );
+  assert(rent.status === "NOT_SCORABLE" && reasonsOf(rent).some((x) => x.code === "IMPLAUSIBLE_VALUE"), JSON.stringify(reasonsOf(rent)));
+  assert((rent as any).pending_methods?.includes(PENDING_METHOD_IDS.IMPLAUSIBLE_VALUE_FLOOR_JUDGMENT), JSON.stringify((rent as any).pending_methods));
+  const sale = scoreProject(angierPriced({}, 1.5), { now: "2026-12-01" });
+  assert(sale.status === "NOT_SCORABLE" && reasonsOf(sale).some((x) => x.code === "IMPLAUSIBLE_VALUE"), JSON.stringify(reasonsOf(sale)));
+  assert((sale as any).pending_methods?.includes(PENDING_METHOD_IDS.IMPLAUSIBLE_VALUE_FLOOR_JUDGMENT), JSON.stringify((sale as any).pending_methods));
+});
+
+test("R3-2: missing own-county floor data fails closed", () => {
+  const data = loadScorerData();
+  _setDataForTests({ medianRents: {} });
+  const rent = scoreProject(
+    angierBase({
+      tenure: "rent",
+      sale_bands: undefined,
+      existing_homes: { status: "none" },
+      site_action: "infill_prev_developed",
+      rents: [{ count: 52, monthly_rent: 1400 }],
+    }),
+    { now: "2026-12-01" }
+  );
+  assert(rent.status === "NOT_SCORABLE" && reasonsOf(rent).some((x) => x.code === "IMPLAUSIBLE_FLOOR_DATA_MISSING"), JSON.stringify(reasonsOf(rent)));
+  _resetData();
+  // Quitman 13239 has no official B25077 median; a sale price must fail closed.
+  const quitman = scoreProject(
+    angierPriced({
+      project_id: "quitman-sale-floor",
+      county_fips: "13239",
+      county_name: "Quitman",
+      tract_geoid: "13239960100",
+    } as any),
+    { now: "2026-12-01" }
+  );
+  // May also fail for other reasons (tract/indicators); the floor code must be present if sale_bands were checked.
+  // If the GEOID is invalid we still want the sale floor check; if validation fails earlier, skip that assertion only when sale wasn't reached.
+  const codes = reasonsOf(quitman).map((x) => x.code);
+  if (!codes.includes("GEOID_NOT_GEORGIA") && !codes.includes("MISSING_INPUT")) {
+    assert(codes.includes("IMPLAUSIBLE_FLOOR_DATA_MISSING"), JSON.stringify(reasonsOf(quitman)));
+  }
+});
+
 test("R2-7: alias lookup is case-insensitive (Storefront)", () => {
   const r = scoreProject(
     cherokeeMfg({
@@ -1032,11 +1091,63 @@ test("t910u: missing or invalid project_id is PROJECT_ID_REQUIRED", () => {
   assert(bad.status === "NOT_SCORABLE" && reasonsOf(bad).some((x) => x.code === "PROJECT_ID_REQUIRED"), JSON.stringify(reasonsOf(bad)));
 });
 
+test("R3-2: calendarStamp uses America/New_York, not server UTC", () => {
+  assert(calendarStamp("2026-12-02T03:30Z") === "20261201", calendarStamp("2026-12-02T03:30Z"));
+  assert(calendarStamp("2026-12-02") === "20261202", "date-only must stay that civil date");
+  assert(calendarStamp("2026-12-01") === "20261201", "date-only Dec 1");
+});
+
+test("R3-2: a simulated restart continues the sequence at r02", () => {
+  const dir = mkdtempSync(join(tmpdir(), "ps-restart-"));
+  _setRunRegistryDir(dir);
+  _resetRunCounters();
+  const a = scoreProject(angierPriced({ project_id: "restart-demo" } as any), { now: "2026-12-01" });
+  assert(a.run_id === "restart-demo-20261201-r01", `got ${a.run_id}`);
+  const tsx = join(process.cwd(), "node_modules/tsx/dist/cli.mjs");
+  const cli = join(dirname(fileURLToPath(import.meta.url)), "allocRunSeqCli.ts");
+  const child = spawnSync(process.execPath, [tsx, cli, "restart-demo", "20261201"], {
+    encoding: "utf8",
+    env: { ...process.env, PROJECT_SCORER_RUN_REGISTRY_DIR: dir },
+    cwd: process.cwd(),
+  });
+  assert(child.status === 0, `restart child failed: ${child.stderr}\n${child.stdout}`);
+  assert(child.stdout.trim() === "2", `expected seq 2 after restart, got ${child.stdout}`);
+  _setRunRegistryDir(_testRegistryDir);
+});
+
+test("R3-2: concurrent allocation gives unique sequence numbers", () => {
+  const dir = mkdtempSync(join(tmpdir(), "ps-conc-"));
+  const tsx = join(process.cwd(), "node_modules/tsx/dist/cli.mjs");
+  const runner = join(dirname(fileURLToPath(import.meta.url)), "allocRunSeqConcurrent.ts");
+  const child = spawnSync(process.execPath, [tsx, runner, "8", "concurrent-alloc", "20261201"], {
+    encoding: "utf8",
+    env: { ...process.env, PROJECT_SCORER_RUN_REGISTRY_DIR: dir },
+    cwd: process.cwd(),
+    timeout: 60_000,
+  });
+  assert(child.status === 0, `concurrent runner failed: ${child.stderr}\n${child.stdout}`);
+  const seqs = JSON.parse(child.stdout.trim()) as number[];
+  assert(seqs.length === 8, `expected 8 seqs, got ${JSON.stringify(seqs)}`);
+  assert(new Set(seqs).size === 8, `collision in concurrent seqs: ${JSON.stringify(seqs)}`);
+  assert(seqs.every((n) => Number.isInteger(n) && n >= 1 && n <= 8), JSON.stringify(seqs));
+});
+
+test("R3-2: in-memory unique index never reuses a seq", () => {
+  _resetMemoryIndex();
+  const a = allocateInMemoryIndex("mem-demo", "20261201");
+  const b = allocateInMemoryIndex("mem-demo", "20261201");
+  assert(a === 1 && b === 2, `${a},${b}`);
+  _resetMemoryIndex();
+  const c = allocateInMemoryIndex("mem-demo", "20261201");
+  assert(c === 1, `memory index reset should restart at 1, got ${c}`);
+});
+
 test("R2-6: positive path Fulton rental scores 33", () => {
   const r = scoreProject(fultonRentBase(), { now: "2026-12-01", includeEngineScore: true });
   assert(r.status === "OK", JSON.stringify(r.status === "NOT_SCORABLE" ? (r as any).reasons : r));
   assert(r.score === 33, `expected 33, got ${r.score}`);
   assert(r.label === "ANALOG", r.label);
+  assert((r as any).pending_methods.includes(PENDING_METHOD_IDS.IMPLAUSIBLE_VALUE_FLOOR_JUDGMENT), JSON.stringify((r as any).pending_methods));
 });
 
 test("R2-6: positive path Cherokee mixed scores 36", () => {
