@@ -90,7 +90,7 @@ for r in rows.values():
         r["note"] = "Not found in the official state directory; left null."
 out = DATA / "us/us_assessor_links.csv"
 with open(out, "w", newline="") as f:
-    w2 = csv.DictWriter(f, fieldnames=["county_fips", "state", "county_name", "url", "source", "note", "verification"])
+    w2 = csv.DictWriter(f, fieldnames=["county_fips", "state", "county_name", "url", "source", "note", "verification"], lineterminator="\n")
     w2.writeheader()
     for k in sorted(rows): w2.writerow(rows[k])
 print("unmatched", unmatched)

@@ -15,7 +15,7 @@ for r in csv.DictReader(open(raw), delimiter="|"):
     rows.append((g[9:], num(r["B25064_E001"]), num(r["B25064_M001"])))
 rows.sort()
 with open(data / "us/us_county_median_gross_rent.csv", "w", newline="") as f:
-    w = csv.writer(f); w.writerow(["county_fips", "median_gross_rent", "moe"]); w.writerows(rows)
+    w = csv.writer(f, lineterminator="\n"); w.writerow(["county_fips", "median_gross_rent", "moe"]); w.writerows(rows)
 ga = json.load(open(data / "ga_county_median_rents.json"))["counties"]
 d = {a: (b, c) for a, b, c in rows}
 mism = [k for k, v in ga.items() if d.get(k, (None,))[0] != v["median_gross_rent"]]
