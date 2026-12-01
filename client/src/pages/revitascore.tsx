@@ -30,7 +30,7 @@ const METRICS = [
   { name: "economicScore", range: "0–10,000", description: "Jobs + GDP impact weighted by county distress level (BEA RIMS II)", icon: TrendingUp },
   { name: "socialScore", range: "0–10,000", description: "Affordability + community benefit metrics (CDC SVI)", icon: Activity },
   { name: "leverageRank", range: "1–10", description: "Systemic impact rank based on Donella Meadows' Leverage Points framework", icon: Target },
-  { name: "projectedAnnualROI", range: "BPS", description: "Basis points ROI projection from revitalization investment", icon: BarChart3 },
+  { name: "scoreStatus", range: "—", description: "Score coming soon. Educational. Proposed design, not live, not an offer.", icon: BarChart3 },
   { name: "riskAdjustedScore", range: "0–100", description: "Combined risk-adjusted viability score across all factors", icon: Shield },
 ];
 
@@ -38,7 +38,7 @@ const USE_CASES = [
   { value: "cdfi", label: "CDFI" },
   { value: "city_planning", label: "City Planning" },
   { value: "bank_cra", label: "Bank CRA" },
-  { value: "impact_investor", label: "Impact Investor" },
+  { value: "impact_investor", label: "Community backer" },
   { value: "grant_writer", label: "Grant Writer" },
   { value: "other", label: "Other" },
 ];

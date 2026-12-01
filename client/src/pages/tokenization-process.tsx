@@ -192,7 +192,7 @@ function PlatformFlowDiagram() {
               <FlowNode
                 icon={<Wallet className="h-5 w-5 text-white" />}
                 label="Escrow"
-                sublabel=".sol — Funding + 3% APR"
+                sublabel=".sol — proposed funding design"
                 color="bg-chart-3"
                 testId="flow-node-escrow"
               />
@@ -336,7 +336,7 @@ export default function TokenizationProcess() {
       details: [
         "Create property-holding LLC or trust structure",
         "Define token parameters: total supply based on property value",
-        "Set phase pricing: $12.50 (County) to $37.50 (International)",
+        "Set who can take part first in the proposed design (county, then wider)",
         "Configure per-person token limits per phase (100 tokens in Phase 1)",
         "Establish 1-year funding deadline and 100% funding requirement",
       ],
@@ -350,7 +350,7 @@ export default function TokenizationProcess() {
       details: [
         "Deploy ERC-1155 multi-token contract with ERC-1400 security extensions",
         "Implement transfer restrictions for KYC/AML compliance",
-        "Configure dividend distribution mechanisms",
+        "Configure how community benefits would be shared in the proposed design",
         "Set up governance voting power multipliers by phase",
         "Smart contract security audit by third-party firm",
       ],
@@ -362,10 +362,10 @@ export default function TokenizationProcess() {
       icon: <Rocket className="h-6 w-6 text-white" />,
       color: "bg-primary",
       details: [
-        "Phase 1 (County): Local residents at $12.50/token, 100 tokens/person limit",
-        "Phase 2 (State): State residents at $18.75/token, 250 tokens/person limit",
-        "Phase 3 (National): US investors at $28.13/token, 500 tokens/person limit",
-        "Phase 4 (International): Global at $37.50/token, 1000 tokens/person limit",
+        "Phase 1 (County): Local residents can help fund or back a proposed project first",
+        "Phase 2 (State): State residents can take part next, in the proposed design",
+        "Phase 3 (National): Residents across the country can take part, in the proposed design",
+        "Phase 4 (International): A wider group can take part later, in the proposed design",
         "Voting power multipliers: County 1.5x, State 1.25x, National 1.0x, International 0.75x",
       ],
     },
@@ -378,8 +378,8 @@ export default function TokenizationProcess() {
       details: [
         "100% funding target must be reached for property acquisition",
         "If target met: proceed to property purchase and development",
-        "If target not met: trigger investor protection refund process",
-        "All investments held in USDC escrow during funding period",
+        "If the target is not met: the proposed design includes a way to request a refund",
+        "Contributions would be held during the funding period in the proposed design",
         "Final token allocation confirmed and locked",
       ],
     },
@@ -392,7 +392,7 @@ export default function TokenizationProcess() {
       details: [
         "USDC payments collected via Stripe and crypto wallets",
         "Funds held in smart contract escrow with multi-sig security",
-        "3% APR accrues on all deposits from day one",
+        "Educational. Proposed design, not live, not an offer.",
         "Real-time funding progress displayed on property page",
         "Chainlink Automation monitors funding milestones",
       ],
@@ -400,13 +400,13 @@ export default function TokenizationProcess() {
     {
       number: 7,
       title: "Issue",
-      description: "Token distribution to investors",
+      description: "Token distribution to residents who help fund a project, in the proposed design",
       icon: <Send className="h-6 w-6 text-white" />,
       color: "bg-primary",
       details: [
-        "Upon successful funding: tokens minted to investor wallets",
+        "Upon successful funding: tokens would be issued in the proposed design",
         "Voting power assigned based on purchase phase",
-        "Investors added to property DAO governance",
+        "Residents who help fund a project would take part in governance, in the proposed design",
         "Welcome email with portfolio access and next steps",
         "Property acquisition process initiated",
       ],
@@ -443,11 +443,11 @@ export default function TokenizationProcess() {
     {
       number: 10,
       title: "Trade",
-      description: "Token transfers between verified investors",
+      description: "Token transfers between verified residents, in the proposed design",
       icon: <ArrowLeftRight className="h-6 w-6 text-white" />,
       color: "bg-chart-3",
       details: [
-        "Investor-to-investor transfers with compliance checks",
+        "Resident-to-resident transfers with compliance checks, in the proposed design",
         "60%+ early exit option via share transfer if funding fails",
         "Automated tax documentation (1099-DIV, K-1)",
         "Transaction history and portfolio tracking",
@@ -469,13 +469,13 @@ export default function TokenizationProcess() {
     {
       number: 12,
       title: "Report",
-      description: "Financial reporting and dividend distribution",
+      description: "Financial reporting and community-benefit sharing, in the proposed design",
       icon: <FileText className="h-6 w-6 text-white" />,
       color: "bg-chart-3",
       details: [
         "Quarterly financial reports and property updates",
-        "Chainlink Automation triggers dividend calculations",
-        "Automated USDC dividend distribution to token holders",
+        "Automation would support reporting in the proposed design",
+        "Educational. Proposed design, not live, not an offer.",
         "Annual property revaluations via Chainlink oracles",
       ],
     },
@@ -489,7 +489,7 @@ export default function TokenizationProcess() {
       icon: <AlertTriangle className="h-6 w-6 text-white" />,
       color: "bg-chart-1",
       details: [
-        "DAO votes to sell property or wind down investment",
+        "A vote could wind down a proposed project",
         "Property listed for sale through traditional channels",
         "Tokens suspended from secondary trading",
         "Final valuation and sale proceeds calculated",
@@ -551,15 +551,15 @@ export default function TokenizationProcess() {
             <Card>
               <CardContent className="p-4 text-center">
                 <DollarSign className="h-8 w-8 text-primary mx-auto mb-2" />
-                <p className="text-2xl font-bold">$12.50</p>
-                <p className="text-sm text-muted-foreground">Minimum Investment</p>
+                <p className="text-2xl font-bold">—</p>
+                <p className="text-sm text-muted-foreground">Help fund (proposed)</p>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="p-4 text-center">
                 <Shield className="h-8 w-8 text-primary mx-auto mb-2" />
-                <p className="text-2xl font-bold">3% APR</p>
-                <p className="text-sm text-muted-foreground">Protected Returns</p>
+                <p className="text-2xl font-bold">—</p>
+                <p className="text-sm text-muted-foreground">Not a live offer</p>
               </CardContent>
             </Card>
           </div>
@@ -599,7 +599,7 @@ export default function TokenizationProcess() {
           <PhaseCard
             phase="Secondary Phase"
             title="Post-Issuance Management"
-            description="Once tokens are issued, this phase covers ongoing governance, trading, reporting, and dividend distribution."
+            description="Once tokens are issued, this phase would cover ongoing governance, reporting, and community decisions."
             steps={secondaryPhaseSteps}
             color="bg-chart-3"
           />
@@ -607,7 +607,7 @@ export default function TokenizationProcess() {
           <PhaseCard
             phase="Disposition Phase"
             title="End-of-Life Handling"
-            description="When a property is sold or the investment winds down, tokens are redeemed and burned."
+            description="When a property is sold or a project winds down, the proposed design redeems and retires tokens."
             steps={dispositionPhaseSteps}
             color="bg-chart-1"
           />
@@ -618,12 +618,12 @@ export default function TokenizationProcess() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Shield className="h-5 w-5 text-primary" />
-                Investor Protection Throughout
+                If a project does not go forward
               </CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-muted-foreground mb-4">
-                At every stage of the tokenization process, investor capital is protected:
+                The proposed design is educational only and is not a live offer:
               </p>
               <ul className="space-y-2">
                 <li className="flex items-start gap-2">
@@ -632,11 +632,11 @@ export default function TokenizationProcess() {
                 </li>
                 <li className="flex items-start gap-2">
                   <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
-                  <span><strong>Guaranteed Returns:</strong> If funding fails, investors receive full refund plus 3% APR interest</span>
+                  <span>If funding does not succeed, the proposed design includes a way to request a refund. Educational. Proposed design, not live, not an offer.</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
-                  <span><strong>Early Exit Option:</strong> 60%+ of investment recoverable via share transfer even if funding incomplete</span>
+                  <span>The proposed design may allow moving a holding to another project. This is not a promise of a recovery amount.</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />

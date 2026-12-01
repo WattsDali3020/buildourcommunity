@@ -169,7 +169,7 @@ export default function Tokenize() {
     zipCode: formData.zipCode,
     estimatedValue: formData.estimatedValue,
     fundingGoal: formData.fundingGoal,
-    expectedReturn: formData.projectedROI || null,
+    expectedReturn: null,
     communityBenefits: formData.communityBenefits.length > 0 ? formData.communityBenefits : null,
     ownershipConfirmed: formData.ownershipProof,
     termsAccepted: formData.termsAccepted,
@@ -582,8 +582,8 @@ export default function Tokenize() {
                     <div className="p-4 rounded-md bg-muted/50 flex gap-3">
                       <Info className="h-5 w-5 text-muted-foreground shrink-0 mt-0.5" />
                       <p className="text-sm text-muted-foreground">
-                        The county location determines which community gets first access to invest.
-                        County residents invest at $12.50/token before state, national, and international phases.
+                        The county location determines which community can take part first.
+                        County residents can help fund or back a proposed project first. Educational. Proposed design, not live, not an offer.
                       </p>
                     </div>
                   </>
@@ -640,20 +640,7 @@ export default function Tokenize() {
                       </p>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="projectedROI">Projected Annual ROI (%)</Label>
-                        <Input
-                          id="projectedROI"
-                          type="number"
-                          step="0.1"
-                          placeholder="e.g., 8.5"
-                          value={formData.projectedROI}
-                          onChange={(e) => updateField("projectedROI", e.target.value)}
-                          data-testid="input-projected-roi"
-                        />
-                      </div>
-                      <div className="space-y-2">
+                    <div className="space-y-2">
                         <Label htmlFor="projectedJobs">Projected Jobs Created</Label>
                         <Input
                           id="projectedJobs"
@@ -664,23 +651,12 @@ export default function Tokenize() {
                           data-testid="input-projected-jobs"
                         />
                       </div>
-                    </div>
 
                     <div className="p-4 rounded-md bg-primary/5 border border-primary/20">
-                      <h4 className="font-medium mb-2">Investor Protection</h4>
+                      <h4 className="font-medium mb-2">If a project does not go forward</h4>
                       <p className="text-sm text-muted-foreground">
-                        If 100% funding isn't reached within 1 year, investors can:
+                        The proposed design includes a way to request a refund or move a holding to another project. Educational. Proposed design, not live, not an offer.
                       </p>
-                      <ul className="text-sm text-muted-foreground mt-2 space-y-1">
-                        <li className="flex items-center gap-2">
-                          <CheckCircle2 className="h-4 w-4 text-chart-3" />
-                          Receive full refund plus 3% APR interest
-                        </li>
-                        <li className="flex items-center gap-2">
-                          <CheckCircle2 className="h-4 w-4 text-chart-3" />
-                          Transfer shares to another active project at equivalent value
-                        </li>
-                      </ul>
                     </div>
                   </>
                 )}
@@ -836,12 +812,7 @@ export default function Tokenize() {
                             <dt className="text-muted-foreground">Proposed Use:</dt>
                             <dd className="font-medium">{formData.proposedUse || "-"}</dd>
                           </div>
-                          <div className="flex justify-between">
-                            <dt className="text-muted-foreground">Projected ROI:</dt>
-                            <dd className="font-medium">
-                              {formData.projectedROI ? `${formData.projectedROI}%` : "-"}
-                            </dd>
-                          </div>
+
                         </dl>
                       </div>
 
@@ -895,7 +866,7 @@ export default function Tokenize() {
                           <div>
                             <p className="font-medium">I accept the platform terms and conditions</p>
                             <p className="text-sm text-muted-foreground">
-                              Including community governance, tokenization process, and investor protections
+                              Including community governance and the proposed process. Educational. Proposed design, not live, not an offer.
                             </p>
                           </div>
                         </div>
