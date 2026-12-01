@@ -3,8 +3,8 @@ import { Award, Building2, FileCheck } from "lucide-react";
 const trustIndicators = [
   {
     icon: Award,
-    title: "Audited Smart Contracts",
-    description: "Security verified by leading blockchain auditors",
+    title: "Smart contracts",
+    description: "Proposed design, not audited, not deployed. Educational. Proposed design, not live, not an offer.",
   },
   {
     icon: Building2,
@@ -14,7 +14,7 @@ const trustIndicators = [
   {
     icon: FileCheck,
     title: "3% APR Protection",
-    description: "Refund guarantee if funding goals aren't met",
+    description: "Educational. Proposed design, not live, not an offer. This is not a return, APR, or refund promise.",
   },
 ];
 

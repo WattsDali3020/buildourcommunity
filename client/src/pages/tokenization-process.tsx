@@ -31,7 +31,6 @@ import {
   Search,
   Vote,
   Landmark,
-  TrendingUp,
   Globe,
   Briefcase,
   Hammer,
@@ -200,7 +199,7 @@ function PlatformFlowDiagram() {
               <FlowNode
                 icon={<Rocket className="h-5 w-5 text-white" />}
                 label="PhaseManager"
-                sublabel=".sol — proposed design"
+                sublabel="PhaseManager.sol — proposed, not deployed"
                 color="bg-chart-3"
                 testId="flow-node-phase-manager"
               />
@@ -222,7 +221,7 @@ function PlatformFlowDiagram() {
               />
               <FlowArrow />
               <FlowNode
-                icon={<TrendingUp className="h-5 w-5 text-white" />}
+                icon={<Users className="h-5 w-5 text-white" />}
                 label="Token Holders"
                 sublabel="Help fund or back"
                 color="bg-primary"
