@@ -366,7 +366,7 @@ export default function TokenizationProcess() {
         "Phase 2 (State): State residents can take part next, in the proposed design",
         "Phase 3 (National): Residents across the country can take part, in the proposed design",
         "Phase 4 (International): A wider group can take part later, in the proposed design",
-        "Voting power multipliers: County 1.5x, State 1.25x, National 1.0x, International 0.75x",
+        "Proposed residency vote tiers: 1.5 for verified county residents, 1.0 for other in-state, 0.75 for other US. Educational. Proposed design, not live, not an offer.",
       ],
     },
     {

@@ -632,8 +632,8 @@ export default function PropertyDetail() {
                       </Badge>
                     </div>
                     <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Current Price</span>
-                      <span className="font-semibold text-chart-3">${currentPrice.toFixed(2)}</span>
+                      <span className="text-muted-foreground">Pricing</span>
+                      <span className="font-semibold">Educational. Not a live offer.</span>
                     </div>
                   </div>
                 </CardContent>
