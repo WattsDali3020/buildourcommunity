@@ -85,7 +85,7 @@ export default function Transfers() {
           <div className="mb-8">
             <h1 className="text-3xl font-semibold mb-2" data-testid="text-transfers-title">Share Transfers</h1>
             <p className="text-muted-foreground">
-              Transfer your property tokens to another investor. All transfers are off-chain records pending smart contract audit completion.
+              Transfer your property tokens to another resident. All transfers are off-chain records pending smart contract audit completion.
             </p>
           </div>
 
