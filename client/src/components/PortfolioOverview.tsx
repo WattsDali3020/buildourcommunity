@@ -55,7 +55,7 @@ export function PortfolioOverview() {
           <div className="text-center py-8 text-muted-foreground">
             <Wallet className="h-12 w-12 mx-auto mb-4 opacity-50" />
             <p>You don't have any token holdings yet.</p>
-            <p className="text-sm mt-2">Browse properties to start investing in your community.</p>
+            <p className="text-sm mt-2">Browse properties if you want to help fund or back a proposed project.</p>
           </div>
         </CardContent>
       </Card>
@@ -84,7 +84,7 @@ export function PortfolioOverview() {
           title="Properties"
           value={holdings.length.toString()}
           icon={Calendar}
-          description="Active investments"
+          description="Active projects"
         />
       </div>
 

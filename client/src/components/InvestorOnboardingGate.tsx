@@ -29,7 +29,7 @@ function getOnboardingSteps(user: User | null | undefined): OnboardingStep[] {
     {
       id: "auth",
       label: "Create Account",
-      description: "Sign in to access the investment platform",
+      description: "Sign in to take part in proposed projects",
       completed: isAuthenticated,
       actionLabel: "Sign In",
       actionHref: "/dashboard",
@@ -47,13 +47,13 @@ function getOnboardingSteps(user: User | null | undefined): OnboardingStep[] {
       label: "KYC Approved",
       description: user?.kycStatus === "submitted"
         ? "Your verification is under review (1-2 business days)"
-        : "Identity verification must be approved before investing",
+        : "Identity verification must be approved before you can help fund a project",
       completed: kycApproved,
     },
     {
       id: "risk-disclosure",
       label: "Acknowledge Risk Disclosure",
-      description: "Review and acknowledge the investment risk factors",
+      description: "Review and acknowledge the risk disclosure",
       completed: riskAcknowledged,
       actionLabel: "Review Risks",
       actionHref: "/risk-disclosure",
@@ -77,7 +77,7 @@ export function InvestorOnboardingGate({ user, children }: InvestorOnboardingGat
       <div className="flex items-start gap-2 p-3 bg-chart-4/10 rounded-md">
         <AlertTriangle className="h-5 w-5 text-chart-4 mt-0.5 flex-shrink-0" />
         <div className="text-sm">
-          <p className="font-medium">Complete Onboarding to Invest</p>
+          <p className="font-medium">Complete onboarding to help fund</p>
           <p className="text-muted-foreground">
             You must complete all verification steps before purchasing tokens.
           </p>
