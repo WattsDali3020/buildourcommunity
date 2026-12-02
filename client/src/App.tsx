@@ -36,6 +36,7 @@ import Professionals from "@/pages/professionals";
 import ProfessionalApply from "@/pages/professional-apply";
 import ProfessionalDashboard from "@/pages/professional-dashboard";
 import RevitaScore from "@/pages/revitascore";
+import CountyMapPage from "@/pages/county-map";
 import Litepaper from "@/pages/litepaper";
 import CherokeeCommandPage from "@/pages/cherokee-command";
 import NotFound from "@/pages/not-found";
@@ -75,6 +76,7 @@ function Router() {
       <Route path="/professionals/apply" component={ProfessionalApply} />
       <Route path="/dashboard/professional" component={ProfessionalDashboard} />
       <Route path="/revitascore" component={RevitaScore} />
+      <Route path="/map" component={CountyMapPage} />
 
       <Route path="/wishlist"><Redirect to="/community#wishlist" /></Route>
       <Route path="/impact"><Redirect to="/community#gdp-simulator" /></Route>
