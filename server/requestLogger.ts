@@ -10,9 +10,31 @@ export function maskEmail(email: string): string {
 /** Strip emails and long token-like strings from text before it is logged. */
 export function redactForLog(text: unknown): string {
   return String(text ?? "")
-    .replace(/[^\s@<>"']+@[^\s@<>"']+/g, "[email]")
+    // Only the address itself is replaced, so a path such as /api/x/a@b.co keeps its prefix.
+    .replace(/[A-Za-z0-9._%+\-]+(?:@|%40)[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/g, "[email]")
     .replace(/[A-Za-z0-9_\-]{24,}/g, "[token]")
     .slice(0, 200);
+}
+
+/**
+ * One safe line for an error: name, database code and a redacted message. Database errors from
+ * drizzle carry the SQL and every bound value ("Failed query: ... params: ..."), so everything from
+ * there on is dropped. Never log the error object itself.
+ */
+export function describeError(err: unknown): string {
+  if (err && typeof err === "object") {
+    const e = err as { name?: string; message?: unknown; code?: unknown; cause?: { code?: unknown } };
+    const code = e.cause?.code ?? e.code;
+    const raw = typeof e.message === "string" ? e.message : "";
+    const msg = raw.replace(/Failed query:[\s\S]*/i, "Failed query").replace(/\bparams:[\s\S]*/i, "");
+    return redactForLog(`${e.name ?? "Error"}${code ? ` [${String(code)}]` : ""}: ${msg}`);
+  }
+  return redactForLog(err);
+}
+
+/** console.error with the error reduced to describeError(). */
+export function logError(message: string, err?: unknown): void {
+  console.error(message, describeError(err));
 }
 
 /**

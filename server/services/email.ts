@@ -7,6 +7,12 @@ interface EmailOptions {
   html: string;
 }
 
+/** SMTP_TIMEOUT_MS overrides all three timeouts (used by tests); otherwise the default is used. */
+function smtpTimeout(defaultMs: number): number {
+  const v = parseInt(process.env.SMTP_TIMEOUT_MS || "", 10);
+  return Number.isFinite(v) && v > 0 ? v : defaultMs;
+}
+
 const EMAIL_ENABLED = !!(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
 
 const transporter = EMAIL_ENABLED
@@ -18,6 +24,10 @@ const transporter = EMAIL_ENABLED
         user: process.env.SMTP_USER,
         pass: process.env.SMTP_PASS,
       },
+      // A silent or stalled mail server must not hold a request open for minutes.
+      connectionTimeout: smtpTimeout(10000),
+      greetingTimeout: smtpTimeout(10000),
+      socketTimeout: smtpTimeout(15000),
     })
   : null;
 
