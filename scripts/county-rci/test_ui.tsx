@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import React from "react";
-import { BAR_NOTE_DISPLAY, COPY, GROWTH_BLANK_JUDGMENT, HOVER_BANNED, growthMissingText, safeHover, HOUSING_LABELS, HOUSING_TOOLTIP, METHOD_NOTES, runLabel, inputRows, detailValue, SUB_COPY, SECTOR_COPY, HOUSING_COPY, percentileText, bannedHits, colorFor, describe, fmt, isStale, sourceLine, type CountyRciData, type CountyRec } from "../../client/src/lib/countyRci";
+import { COPY, GROWTH_BLANK_JUDGMENT, HOVER_BANNED, growthMissingText, safeHover, HOUSING_LABELS, HOUSING_TOOLTIP, METHOD_NOTES, runLabel, inputRows, detailValue, SUB_COPY, SECTOR_COPY, HOUSING_COPY, percentileText, bannedHits, colorFor, describe, fmt, isStale, sourceLine, type CountyRciData, type CountyRec } from "../../client/src/lib/countyRci";
 
 (globalThis as any).React = React; // tsx compiles with the classic JSX runtime
 const { CountyBarsPanel, PageStatement } = await import("../../client/src/components/county-map/CountyBarsPanel");
@@ -167,13 +167,13 @@ t("Legal labels (pr2_pr3_page_wording sha 8e89d532, section 1): Housing group A/
 });
 
 t("Legal option B hover: no rendered text, title or aria-* contains low-income, idle, stress, underemployed, poor areas; override exact", () => {
-  assert.equal(BAR_NOTE_DISPLAY.labor_underemployed, "Surplus = workers in the county not matched to local jobs (model estimate).");
-    assert.equal(BAR_NOTE_DISPLAY.housing_underemployed, undefined, "engine notes without a Legal override are never shown");
+  // N-R6-a: BAR_NOTE_DISPLAY removed (labor bars are not displayed); no engine bar note is rendered anywhere.
   const attrs = (html: string) => Array.from(html.matchAll(/\s(?:title|aria-[a-z]+)="([^"]*)"/g)).map((m) => m[1]);
   const pages = [...allHtml, renderToStaticMarkup(React.createElement(CountyBarsPanel, { county: by.get("13057")!, meta: data.meta, detail: detail["13057"], today: new Date("2026-12-01") }))];
   let n2 = 0;
   for (const html of pages) for (const s of [text(html), ...attrs(html)]) { n2++; for (const r of HOVER_BANNED) assert.ok(!r.test(s), `${r} in: ${s.slice(0, 120)}`); }
   assert.ok(n2 > 100);
+  for (const html of pages) for (const b of Object.values(data.meta.bars) as { notes?: string }[]) if (b.notes) assert.ok(!html.includes(b.notes), `engine note rendered: ${b.notes}`);
   for (const w of ["low-income homes", "poor areas", "low-income", "idle", "stress", "underemployed"]) assert.ok(HOVER_BANNED.some((r) => r.test(`x ${w} y`)), w);
   assert.equal(safeHover("Surplus = idle/low-income labor (stress)."), undefined);
   assert.match(data.meta.bars.labor_underemployed.notes, /low-income/, "engine note unchanged in data (meta relabel deferred)");

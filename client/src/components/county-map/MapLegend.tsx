@@ -1,0 +1,22 @@
+// Always-on legend (UX pattern 2/5): what the colours mean at the current geography, with unit, comparison group and vintage.
+import { COPY, colorFor, type GroupKey } from "@/lib/countyRci";
+import { AREA_BAR_SHORT, TRACT_COPY, type Level } from "@/lib/tractRci";
+
+export function MapLegend({ level, bar, lodesLine }: { level: Level; bar: GroupKey; lodesLine?: string | null }) {
+  const county = level === "county";
+  return (
+    <div className="text-xs text-muted-foreground mt-2" role="region" aria-label="Legend" data-testid="map-legend">
+      <p className="font-medium text-foreground">{TRACT_COPY.legendTitle(level)}: {AREA_BAR_SHORT[bar]}</p>
+      <div className="flex flex-wrap items-center gap-2 mt-1">
+        <span>{county ? "below the typical county" : "below the typical neighborhood in this county"}</span>
+        {[20, 35, 50, 65, 80].map((v) => <span key={v} title={`${v} of 100`} role="img" aria-label={`${v} of 100`} style={{ background: colorFor(v), width: 28, height: 10, display: "inline-block", border: "1px solid #52525b" }} />)}
+        <span>{county ? "above" : "above"}</span>
+        <span role="img" aria-label="grey: Not scorable" style={{ background: colorFor(null), width: 28, height: 10, display: "inline-block", border: "1px solid #52525b" }} /><span>Not scorable</span>
+      </div>
+      <p className="mt-1">{county
+        ? "Scale: 0 to 100, 50 is the typical US county. County sources: Census County Business Patterns 2019 and 2023, ACS 2020-2024."
+        : `Scale: 0 to 100, 50 is the typical neighborhood among other neighborhoods in this county (other neighborhoods in the state if the county has fewer than 5). ${lodesLine ?? ""}`}</p>
+      <p>{COPY.perBar}</p>
+    </div>
+  );
+}
