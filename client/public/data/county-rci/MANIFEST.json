@@ -1,14 +1,14 @@
 {
  "builder": "scripts/data/county_rci/build_county_rci.py",
  "counts": {
-  "C": 3142,
+  "C": 3131,
   "I": 3077,
   "R": 3222,
   "counties": 3222,
-  "growth_null_C": 91,
+  "growth_null_C": 106,
   "growth_null_I": 173,
-  "job_center": 196,
-  "low_n_C": 219,
+  "job_center": 206,
+  "low_n_C": 304,
   "low_n_I": 880
  },
  "engine_sha256": "5b40dbf96120472ba31d2c29a58fbc12871c3e59a3bb3eac7009f8733140364d",
@@ -23,6 +23,7 @@
   "acsdt5y2024-b25034.dat": "806d6cb18e8e6c0855e065eca99164b07334cc32f521899aa45a4415ef7d380e",
   "acsdt5y2024-b25064.dat": "b36e6dc1fcef36b8b307d31b37517b64c80d8b9c70d48c9b1894242860f42eb0",
   "acsdt5y2024-c24010.dat": "7b2913369667e995ad79fb73dfceeb895dc5cefef0ae13e6a9feb93c6043da37",
+  "acsdt5y2024-c24070.dat": "e5b76758335e96ef50ab10c6614b559786c7e71bf949d543f4cab02f7e01b5d7",
   "cb_2024_us_county_20m.zip": "c9a54fd95422436b8822e0b070a45a9bc3de08eb13f943cdba66e7a9c2a135ff",
   "cbp19co.zip": "a75f31b5d0b76a0de3957d8289be0359cc4008015bbf492b40c664ccf6580966",
   "cbp23co.zip": "e9539e96ceb91608ad44ab1cfc651d7c1ff9b88bddfe7a8ff64134ccde6e9603"
@@ -33,8 +34,8 @@
    "sha256": "973269cd068e053fbe0c237b75dd9731a3a159b9bc3ac9188522023d98885db0"
   },
   "county_rci.json": {
-   "bytes": 1903209,
-   "sha256": "5d4d363d4ff6f23697f1436defd5df0c487285adb77cbc9bbc0121681dd9b3fc"
+   "bytes": 2082360,
+   "sha256": "9b767f90529bb53b76757235ccc793135c605b9bf2c99d3fc1ad8d9f1bf0e7af"
   },
   "county_rci_detail.json": {
    "bytes": 2048883,
