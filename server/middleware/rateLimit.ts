@@ -16,16 +16,35 @@ interface RateLimitOptions {
   skip?: (req: Request) => boolean;
   /** Do not count requests that end in a 4xx/5xx response (except this limiter's own 429). */
   skipFailedRequests?: boolean;
+  /** "path" (default): one bucket per IP and normalised path. "ip": one bucket per IP for every route using this limiter. */
+  keyBy?: "path" | "ip";
+}
+
+/**
+ * Normalise a request path into a rate-limit key so spelling variants share one bucket:
+ * lower case, repeated and trailing slashes removed, percent-escapes decoded, and id-like
+ * segments (any segment with a digit, or 20+ letters/digits) collapsed to ":id" so that
+ * changing the id in the path does not give a fresh bucket.
+ */
+export function normalizeRateLimitPath(rawPath: string): string {
+  let path = rawPath;
+  try { path = decodeURIComponent(path); } catch { /* keep the raw path */ }
+  const segments = path
+    .toLowerCase()
+    .split("/")
+    .filter(Boolean)
+    .map((seg) => (/\d/.test(seg) || /^[a-z0-9_-]{20,}$/.test(seg) ? ":id" : seg));
+  return "/" + segments.join("/");
 }
 
 export function rateLimit(options: RateLimitOptions) {
-  const { windowMs, maxRequests, message = "Too many requests, please try again later", skip, skipFailedRequests } = options;
+  const { windowMs, maxRequests, message = "Too many requests, please try again later", skip, skipFailedRequests, keyBy = "path" } = options;
   const rateLimitStore = new Map<string, RateLimitEntry>();
   rateLimitStores.push(rateLimitStore);
   
   return (req: Request, res: Response, next: NextFunction) => {
     if (skip && skip(req)) return next();
-    const key = `${req.ip}-${req.path}`;
+    const key = keyBy === "ip" ? `${req.ip}` : `${req.ip}-${normalizeRateLimitPath(req.path)}`;
     const now = Date.now();
     
     const entry = rateLimitStore.get(key);
@@ -69,6 +88,30 @@ export const authRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
   maxRequests: 5,
   message: "Too many authentication attempts, please try again later",
+});
+
+// Sign-in start and callback. Looser than authRateLimit because several people can share one IP.
+export const loginRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 40,
+  keyBy: "ip",
+  message: "Too many sign-in attempts, please try again later",
+});
+
+// Access-code and invite-code guessing on private offerings (every attempt counts, wrong or right).
+export const accessGuessRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 20,
+  keyBy: "ip",
+  message: "Too many access attempts, please try again later",
+});
+
+// RevitaScore key lookups: a per-IP ceiling on top of each key's own daily quota.
+export const apiKeyLookupRateLimit = rateLimit({
+  windowMs: 60 * 1000,
+  maxRequests: 60,
+  keyBy: "ip",
+  message: "Too many requests, please try again later",
 });
 
 // The purchase routes have their own limiter above; rejected purchase POSTs must not lock out a valid one.

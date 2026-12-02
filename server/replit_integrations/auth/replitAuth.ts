@@ -4,6 +4,7 @@ import connectPgSimple from "connect-pg-simple";
 import { pool } from "../../db";
 import { upsertUser, getUser } from "./storage";
 import * as client from "openid-client";
+import { loginRateLimit } from "../../middleware/rateLimit";
 
 if (!process.env.REPLIT_DEPLOYMENT && !process.env.ISSUER_URL) {
   console.warn("Running outside Replit - Auth will be disabled");
@@ -84,7 +85,7 @@ export async function setupAuth(app: Express): Promise<void> {
     return;
   }
 
-  app.get("/api/login", async (req, res) => {
+  app.get("/api/login", loginRateLimit, async (req, res) => {
     if (!oidcConfig) {
       return res.status(500).json({ error: "Auth not configured" });
     }
@@ -109,7 +110,7 @@ export async function setupAuth(app: Express): Promise<void> {
     res.redirect(authUrl.href);
   });
 
-  app.get("/api/callback", async (req, res) => {
+  app.get("/api/callback", loginRateLimit, async (req, res) => {
     if (!oidcConfig) {
       return res.redirect("/");
     }
