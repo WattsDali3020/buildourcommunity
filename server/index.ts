@@ -4,6 +4,12 @@ import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
 import { startScheduler, stopScheduler } from "./services/scheduler";
+import { apiErrorHandler } from "./securityGuards";
+
+// Log and keep serving; a stray rejection must not take the site down.
+process.on("unhandledRejection", (reason) => {
+  console.error("[process] unhandled rejection:", reason instanceof Error ? reason.message : reason);
+});
 
 const app = express();
 
@@ -105,13 +111,7 @@ app.use((req, res, next) => {
 (async () => {
   await registerRoutes(httpServer, app);
 
-  app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
-    const status = err.status || err.statusCode || 500;
-    const message = err.message || "Internal Server Error";
-
-    res.status(status).json({ message });
-    throw err;
-  });
+  app.use(apiErrorHandler);
 
   if (process.env.NODE_ENV === "production") {
     serveStatic(app);
