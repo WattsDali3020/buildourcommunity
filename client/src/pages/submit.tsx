@@ -159,7 +159,7 @@ export default function Submit() {
           <div className="mb-8">
             <h1 className="text-3xl font-semibold mb-2">Submit Your Property</h1>
             <p className="text-muted-foreground">
-              Tokenize your property and let the community invest in revitalization
+              Propose a property and let residents help fund or back revitalization
             </p>
           </div>
 
@@ -384,9 +384,9 @@ export default function Submit() {
                       <div>
                         <p className="text-sm font-medium">Why County Matters</p>
                         <p className="text-xs text-muted-foreground mt-1">
-                          The county you specify determines who can invest first. In Phase 1, only residents 
-                          of {formData.county || "this"} County will be able to purchase tokens at the base 
-                          price of $12.50 each (max 100 tokens per person).
+                          The county you specify determines who can take part first. In the proposed design, residents
+                          of {formData.county || "this"} County can help fund or back a project first.
+                          Educational. Proposed design, not live, not an offer.
                         </p>
                       </div>
                     </div>
@@ -420,18 +420,6 @@ export default function Submit() {
                       />
                     </div>
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="projectedROI">Projected Annual ROI (%)</Label>
-                    <Input
-                      id="projectedROI"
-                      type="number"
-                      step="0.1"
-                      placeholder="8.5"
-                      value={formData.projectedROI}
-                      onChange={(e) => updateField("projectedROI", e.target.value)}
-                      data-testid="input-projected-roi"
-                    />
-                  </div>
 
                   <div className="border rounded-md p-4 space-y-4">
                     <div className="flex items-center justify-between">
@@ -442,7 +430,7 @@ export default function Submit() {
                         <div>
                           <h4 className="font-medium">Offering Type</h4>
                           <p className="text-sm text-muted-foreground">
-                            {formData.isPrivateOffering ? "Private: Invite-only investors" : "Public: Community-first phases"}
+                            {formData.isPrivateOffering ? "Private: Invite-only" : "Public: Community-first phases"}
                           </p>
                         </div>
                       </div>
@@ -467,8 +455,8 @@ export default function Submit() {
                             <div>
                               <p className="text-sm font-medium">Private Offering Mode</p>
                               <p className="text-xs text-muted-foreground mt-1">
-                                Only people you invite or those with the access code can view and invest in this property. 
-                                Great for family investments, business partnerships, or trusted networks.
+                                Only people you invite or those with the access code can view this property.
+                                Educational. Proposed design, not live, not an offer.
                               </p>
                             </div>
                           </div>
@@ -487,7 +475,7 @@ export default function Submit() {
                             data-testid="input-access-code"
                           />
                           <p className="text-xs text-muted-foreground">
-                            Share this code with trusted investors. They can use it to access your offering directly.
+                            Share this code with people you trust so they can view the proposed offering.
                           </p>
                         </div>
 
@@ -563,7 +551,7 @@ export default function Submit() {
                             </Button>
                           </div>
                           <p className="text-xs text-muted-foreground">
-                            Invited investors will receive an email with a unique link to access your offering.
+                            Invited people will receive an email with a unique link to view the proposed offering.
                           </p>
                         </div>
                       </div>
@@ -577,28 +565,9 @@ export default function Submit() {
                         Based on your funding goal, here's how tokens will be distributed:
                       </p>
                       {formData.fundingGoal && (
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                          <div className="p-3 rounded-md bg-background">
-                            <p className="text-xs text-muted-foreground">Phase 1: County</p>
-                            <p className="font-semibold">$12.50/token</p>
-                            <p className="text-xs">Max 100/person</p>
-                          </div>
-                          <div className="p-3 rounded-md bg-background">
-                            <p className="text-xs text-muted-foreground">Phase 2: State</p>
-                            <p className="font-semibold">$18.75/token</p>
-                            <p className="text-xs">Max 250/person</p>
-                          </div>
-                          <div className="p-3 rounded-md bg-background">
-                            <p className="text-xs text-muted-foreground">Phase 3: National</p>
-                            <p className="font-semibold">$28.13/token</p>
-                            <p className="text-xs">Max 500/person</p>
-                          </div>
-                          <div className="p-3 rounded-md bg-background">
-                            <p className="text-xs text-muted-foreground">Phase 4: International</p>
-                            <p className="font-semibold">$37.50/token</p>
-                            <p className="text-xs">Max 1000/person</p>
-                          </div>
-                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          The proposed design starts with county residents, then widens. Educational. Proposed design, not live, not an offer.
+                        </p>
                       )}
                     </div>
                   )}
@@ -756,8 +725,6 @@ export default function Submit() {
                         <span>${Number(formData.estimatedValue || 0).toLocaleString()}</span>
                         <span className="text-muted-foreground">Funding Goal:</span>
                         <span>${Number(formData.fundingGoal || 0).toLocaleString()}</span>
-                        <span className="text-muted-foreground">Projected ROI:</span>
-                        <span>{formData.projectedROI || "0"}%</span>
                       </div>
                     </div>
 
@@ -779,9 +746,8 @@ export default function Submit() {
                     <div className="p-4 rounded-md bg-primary/5 border border-primary/20">
                       <h4 className="font-medium mb-2">5-Phase Community-First Offering</h4>
                       <p className="text-sm text-muted-foreground">
-                        Upon approval, your property will go through our 5-phase token offering, 
-                        starting with {formData.county || "your"} County residents at $12.50/token 
-                        before opening to broader audiences at higher prices.
+                        Upon approval, the proposed design starts with {formData.county || "your"} County residents,
+                        then may widen. Educational. Proposed design, not live, not an offer.
                       </p>
                     </div>
                   </div>
