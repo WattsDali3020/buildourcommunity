@@ -128,16 +128,16 @@ export default function CountyMapPage() {
 
   return (
     <MapShell>
-        <div className="mx-auto px-4 md:px-10 py-6 md:py-8" style={{ maxWidth: "1200px" }}>
-          <h1 className="font-serif text-2xl md:text-3xl tracking-tight mb-2">{COPY.header}</h1>
-          <p className="text-sm md:text-base text-muted-foreground max-w-3xl mb-4 md:mb-6">{COPY.subhead}</p>
+        <div className="mx-auto px-4 md:px-10 pt-4 pb-6 md:py-8" style={{ maxWidth: "1200px" }}>
+          <h1 className="font-serif text-2xl md:text-3xl tracking-tight mb-1 md:mb-2">{COPY.header}</h1>
+          <p className="text-sm md:text-base text-muted-foreground max-w-3xl mb-3 md:mb-6">{COPY.subhead}</p>
           {err && (
             <div role="alert" className="text-sm mb-4 border rounded p-3" data-testid="load-error">
               {PAGE_STATES.loadFailed} <button type="button" className="underline" onClick={() => { fileCache.clear(); loadBase(); }}>Try again</button>
             </div>
           )}
           {!err && !index && <p role="status" aria-live="polite" className="text-sm mb-4" data-testid="loading">{PAGE_STATES.loading}</p>}
-          <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-row sm:flex-wrap sm:items-end sm:gap-4 mb-4">
+          <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:flex sm:flex-row sm:flex-wrap sm:items-end sm:gap-4 mb-3 sm:mb-4">
             <label className="text-sm min-w-0" htmlFor="state-picker">State
               <select id="state-picker" className="block w-full sm:w-auto min-h-[44px] text-base md:text-sm border rounded px-2 py-2 bg-background" value={st} onChange={(e) => { setSt(e.target.value); pickCounty(null); }} data-testid="state-picker" disabled={!index}>
                 <option value="">Choose a state</option>

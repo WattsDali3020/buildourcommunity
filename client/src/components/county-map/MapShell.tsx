@@ -11,7 +11,7 @@ export function MapShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col" data-testid="map-shell">
       <header className="border-b">
-        <div className="mx-auto px-5 md:px-10 py-3" style={{ maxWidth: "1200px" }}>
+        <div className="mx-auto px-5 md:px-10 py-2 md:py-3" style={{ maxWidth: "1200px" }}>
           <span className="font-serif text-lg">{SHELL_COPY.site}</span>
         </div>
       </header>

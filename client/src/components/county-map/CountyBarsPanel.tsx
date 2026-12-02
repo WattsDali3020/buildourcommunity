@@ -22,11 +22,11 @@ export function CountyBarsPanel({
 }: { county: CountyRec; meta: CountyRciMeta; detail?: Record<string, [number | null, number | null]> | null; detailError?: boolean; today?: Date }) {
   return (
     <section aria-labelledby="county-title" data-testid="county-panel">
-      <h2 id="county-title" className="font-serif text-2xl mb-1">{county.n}, {county.s}</h2>
-      <p className="text-sm text-muted-foreground mb-4">{COPY.countyIntro}</p>
+      <h2 id="county-title" className="font-serif text-xl md:text-2xl mb-1">{county.n}, {county.s}</h2>
+      <p className="text-xs md:text-sm text-muted-foreground mb-2 md:mb-4">{COPY.countyIntro}</p>
       {/* S23 first screen: the three summary bars sit together; the housing groups, sub-bars, sector notes, sources and
           input tables are inside each figure's existing disclosure below the three bars (same text, same values). */}
-      <div className="space-y-3" data-testid="summary-bars">
+      <div className="space-y-2 md:space-y-3" data-testid="summary-bars">
         {BAR_ORDER.map((k: GroupKey) => {
           const v = groupValue(county, k);
           const why = reasonText(county, k, meta);
