@@ -1,5 +1,5 @@
 import nodemailer from "nodemailer";
-import { maskEmail, redactForLog } from "../requestLogger";
+import { maskEmail, logError } from "../requestLogger";
 
 interface EmailOptions {
   to: string;
@@ -31,6 +31,20 @@ const transporter = EMAIL_ENABLED
     })
   : null;
 
+// How long recent sends took. A request that skips its send (notice cooldown) waits about this long, so
+// its response time looks like a request that sent one.
+const recentSendMs: number[] = [];
+function recordSendDuration(ms: number): void {
+  recentSendMs.push(ms);
+  if (recentSendMs.length > 50) recentSendMs.shift();
+}
+/** Median of the recent successful send times, or null when there is none yet. */
+export function typicalSendMs(): number | null {
+  if (recentSendMs.length === 0) return null;
+  const sorted = [...recentSendMs].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)];
+}
+
 export function isEmailEnabled(): boolean {
   return EMAIL_ENABLED && !!transporter;
 }
@@ -43,16 +57,18 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
   
   try {
     console.log(`[Email] Sending email to ${maskEmail(options.to)}: ${options.subject}`);
+    const startedAt = Date.now();
     await transporter.sendMail({
       from: `"RevitaHub" <${process.env.SMTP_USER}>`,
       to: options.to,
       subject: options.subject,
       html: options.html,
     });
+    recordSendDuration(Date.now() - startedAt);
     console.log(`[Email] Successfully sent to ${maskEmail(options.to)}`);
     return true;
   } catch (error) {
-    console.error("[Email] Failed to send email:", redactForLog((error as Error)?.message));
+    logError("[Email] Failed to send email:", error);
     return false;
   }
 }
@@ -158,18 +174,22 @@ export async function sendPhaseAdvancementNotification(
   });
 }
 
+/** Longest name and organization accepted by the registration form (they are put into an email). */
+export const REVITASCORE_NAME_MAX = 100;
+export const REVITASCORE_ORGANIZATION_MAX = 200;
+
 export async function sendRevitaScoreApiKey(
   email: string,
   name: string,
   apiKey: string,
   organization?: string,
 ): Promise<boolean> {
-  const orgLine = organization ? `<p><strong>Organization:</strong> ${escapeHtml(organization)}</p>` : "";
+  const orgLine = organization ? `<p><strong>Organization:</strong> ${escapeHtml(organization.slice(0, REVITASCORE_ORGANIZATION_MAX))}</p>` : "";
   return sendEmail({
     to: email,
     subject: "Your RevitaScore API Key",
     html: `
-      <h1>Welcome to RevitaScore, ${escapeHtml(name)}!</h1>
+      <h1>Welcome to RevitaScore, ${escapeHtml(name.slice(0, REVITASCORE_NAME_MAX))}!</h1>
       <p>Your free API key is ready to use.</p>
       ${orgLine}
       <div style="background: #f4f4f5; border-radius: 8px; padding: 16px; margin: 16px 0; font-family: monospace; word-break: break-all;">
@@ -207,7 +227,7 @@ export async function sendRevitaScoreExistingKeyNotice(email: string, name: stri
     subject: "Your RevitaScore API Key",
     html: `
       <h1>RevitaScore API key request</h1>
-      <p>Hello ${escapeHtml(name)}, we received a request for a free RevitaScore API key for this email address.</p>
+      <p>Hello ${escapeHtml(name.slice(0, REVITASCORE_NAME_MAX))}, we received a request for a free RevitaScore API key for this email address.</p>
       <p>A key was already issued for this address, so no new key was created. Please check your earlier email from us, or contact us if you need help with it.</p>
       <p style="color: #888; font-size: 12px;">If you did not make this request, you can ignore this message.</p>
     `,

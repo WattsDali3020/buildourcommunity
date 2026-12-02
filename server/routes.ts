@@ -23,7 +23,8 @@ import {
 } from "./services/tokenizationOrchestrator";
 import { getExplorerUrl } from "./services/blockchain";
 import { logAuditEvent } from "./services/auditLog";
-import { sendRevitaScoreApiKey, sendRevitaScoreExistingKeyNotice, isEmailEnabled } from "./services/email";
+import { sendRevitaScoreApiKey, sendRevitaScoreExistingKeyNotice, isEmailEnabled, typicalSendMs, REVITASCORE_NAME_MAX, REVITASCORE_ORGANIZATION_MAX } from "./services/email";
+import { claimNotice, releaseNotice } from "./services/noticeCooldown";
 import { 
   calculateImpactMetrics as revitascoreCalculate, 
   getCountyByName as revitascoreGetCounty, 
@@ -49,7 +50,7 @@ import {
   installAsyncErrorHandling,
 } from "./securityGuards";
 import { randomBytes } from "crypto";
-import { maskEmail, redactForLog, logError, dbErrorCode } from "./requestLogger";
+import { maskEmail, logError, dbErrorCode } from "./requestLogger";
 import { submissionStatusEnum, nominationStatusEnum, type PropertySubmission, type PropertyNomination } from "@shared/schema";
 
 export async function registerRoutes(
@@ -314,7 +315,7 @@ export async function registerRoutes(
           }
         }
       } catch (emailErr) {
-        console.error("[Email] Failed to send proposal notifications:", redactForLog((emailErr as Error)?.message));
+        logError("[Email] Failed to send proposal notifications:", emailErr);
       }
 
       res.status(201).json(proposal);
@@ -885,7 +886,7 @@ export async function registerRoutes(
         }
       }
     } catch (emailErr) {
-      console.error("[Email] Failed to send phase advancement notifications:", redactForLog((emailErr as Error)?.message));
+      logError("[Email] Failed to send phase advancement notifications:", emailErr);
     }
     
     res.json(result);
@@ -921,7 +922,7 @@ export async function registerRoutes(
         }
       }
     } catch (emailErr) {
-      console.error("[Email] Failed to send refund notifications:", redactForLog((emailErr as Error)?.message));
+      logError("[Email] Failed to send refund notifications:", emailErr);
     }
     
     res.json(result);
@@ -1595,7 +1596,7 @@ export async function registerRoutes(
         }
       }
     } catch (emailErr) {
-      console.error("[Email] Failed to send purchase confirmation:", redactForLog((emailErr as Error)?.message));
+      logError("[Email] Failed to send purchase confirmation:", emailErr);
     }
 
     res.json({ success: true, message: "Purchase confirmed and holdings updated" });
@@ -2854,6 +2855,17 @@ export async function registerRoutes(
         return res.status(400).json({ error: "name, email, and use_case are required." });
       }
 
+      if (typeof ownerName !== "string" || typeof rawEmail !== "string" || typeof use_case !== "string" || (organization != null && typeof organization !== "string")) {
+        return res.status(400).json({ error: "name, email, organization and use_case must be text." });
+      }
+      // The name and organization go into an email, so their size is bounded.
+      if (!ownerName.trim() || ownerName.trim().length > REVITASCORE_NAME_MAX) {
+        return res.status(400).json({ error: `name must be 1 to ${REVITASCORE_NAME_MAX} characters.` });
+      }
+      if (organization && organization.trim().length > REVITASCORE_ORGANIZATION_MAX) {
+        return res.status(400).json({ error: `organization must be at most ${REVITASCORE_ORGANIZATION_MAX} characters.` });
+      }
+
       const email = rawEmail.trim().toLowerCase();
 
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -2871,8 +2883,18 @@ export async function registerRoutes(
       // New and existing addresses get the same answer and the same work (one mail), so neither the
       // response nor its timing shows whether an address already has a key.
       const alreadyRegistered = async () => {
-        const noticed = await sendRevitaScoreExistingKeyNotice(email, ownerName);
-        if (!noticed) return res.status(502).json({ error: "We could not send the email. Please try again later." });
+        if (claimNotice(email)) {
+          const noticed = await sendRevitaScoreExistingKeyNotice(email, ownerName);
+          if (!noticed) {
+            releaseNotice(email);
+            return res.status(502).json({ error: "We could not send the email. Please try again later." });
+          }
+        } else {
+          // A notice went to this address a moment ago: send nothing, but take about as long as a send
+          // does, so the answer cannot be told apart by its timing.
+          const typical = typicalSendMs() ?? 150;
+          await new Promise((resolve) => setTimeout(resolve, Math.round(typical * (0.9 + Math.random() * 0.2))));
+        }
         return res.status(201).json({ emailed: true, ownerEmail: email, tier: "free" });
       };
       if (existing) return alreadyRegistered();
