@@ -1,4 +1,5 @@
 import { storage } from "../storage";
+import { logError } from "../requestLogger";
 
 const VOTING_MULTIPLIERS: Record<string, number> = {
   county: 1.5,
@@ -105,7 +106,7 @@ export function startScheduler(intervalMs: number = 60000): void {
       await checkPhaseAdvancement();
       await updateProposalStatuses();
     } catch (error) {
-      console.error("[Scheduler] Error running scheduled tasks:", error);
+      logError("[Scheduler] Error running scheduled tasks:", error);
     }
   }, intervalMs);
   
