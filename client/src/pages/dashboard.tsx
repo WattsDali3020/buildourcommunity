@@ -12,7 +12,6 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Settings, Bell, Wallet, TrendingUp, Vote, DollarSign, Award, Target, Users, Zap, Shield, Star, Lock, CheckCircle, Trophy, Hammer, Crown, ArrowRight, RefreshCw, ArrowRightLeft } from "lucide-react";
 import { useAccount } from "wagmi";
-import { WalletButton } from "@/components/WalletButton";
 import { Link } from "wouter";
 import type { User, TokenHolding, TokenRefund } from "@shared/schema";
 import { calculateRefundWithInterest } from "@shared/schema";
@@ -40,7 +39,7 @@ function getAchievements(holdings: TokenHolding[], totalTokens: number, totalVot
     {
       id: "first-investment",
       title: "First project backed",
-      description: "Make your first token purchase",
+      description: "Help fund or back a proposed project",
       icon: DollarSign,
       category: "investment",
       earned: hasInvestment,
@@ -477,12 +476,10 @@ export default function Dashboard() {
                 </div>
                 <div>
                   <p className="text-sm text-muted-foreground">Wallet</p>
-                  {isConnected ? (
+                  {isConnected && (
                     <p className="text-sm font-mono" data-testid="text-wallet-address">
                       {address?.slice(0, 6)}...{address?.slice(-4)}
                     </p>
-                  ) : (
-                    <WalletButton />
                   )}
                 </div>
               </CardContent>
