@@ -8,7 +8,7 @@ import {
 function Bar({ value, label }: { value: number | null; label: string }) {
   const half = value == null ? 0 : Math.min(50, Math.abs(value - 50));
   return (
-    <div role="img" aria-label={`${label}: ${fmt(value)} out of 100, 50 is the typical county`} className="relative h-3 rounded-full bg-muted overflow-hidden">
+    <div role="img" aria-label={`${label}: ${fmt(value)} out of 100, 50 is the typical county`} className="relative h-3 md:h-3.5 rounded-full bg-muted overflow-hidden">
       <div className="absolute inset-y-0 left-1/2 w-px bg-foreground/40" />
       {value != null && (
         <div className="absolute inset-y-0" style={{ background: value < 50 ? "#2563eb" : "#d97706", width: `${half}%`, left: value < 50 ? `${50 - half}%` : "50%" }} />
@@ -22,22 +22,23 @@ export function CountyBarsPanel({
 }: { county: CountyRec; meta: CountyRciMeta; detail?: Record<string, [number | null, number | null]> | null; detailError?: boolean; today?: Date }) {
   return (
     <section aria-labelledby="county-title" data-testid="county-panel">
-      <h2 id="county-title" className="font-serif text-xl md:text-2xl mb-1">{county.n}, {county.s}</h2>
-      <p className="text-xs md:text-sm text-muted-foreground mb-2 md:mb-4">{COPY.countyIntro}</p>
+      <h2 id="county-title" className="font-serif text-lg leading-tight md:text-2xl mb-0.5 md:mb-1">{county.n}, {county.s}</h2>
+      <p className="text-[11px] leading-snug md:text-xs text-muted-foreground mb-1.5 md:mb-4">{COPY.countyIntro}</p>
       {/* S23 first screen: the three summary bars sit together; the housing groups, sub-bars, sector notes, sources and
           input tables are inside each figure's existing disclosure below the three bars (same text, same values). */}
-      <div className="space-y-2 md:space-y-3" data-testid="summary-bars">
+      <div className="space-y-2 md:space-y-4" data-testid="summary-bars">
         {BAR_ORDER.map((k: GroupKey) => {
           const v = groupValue(county, k);
           const why = reasonText(county, k, meta);
           return (
             <div key={k} data-testid={`bar-${k}`}>
-              <div className="flex items-baseline justify-between gap-3">
-                <h3 className="text-sm font-semibold">{COPY.barLabels[k]}</h3>
-                <p className="text-sm tabular-nums">{v == null ? "Not scorable" : `${fmt(v)} \u00b7 ${describe(v)}`}</p>
+              {/* The number and the bar are the visual; the per-bar method label stays on every bar, quieter (same colour, smaller). */}
+              <div className="flex items-end justify-between gap-3">
+                <h3 className="text-sm font-semibold leading-tight">{COPY.barLabels[k]}</h3>
+                <p className="tabular-nums whitespace-nowrap leading-none">{v == null ? <span className="text-sm">Not scorable</span> : <><span className="text-xl md:text-2xl font-semibold">{fmt(v)}</span><span className="sr-only"> {"\u00b7"} </span></>}</p>
               </div>
-              <Bar value={v} label={COPY.barLabels[k]} />
-              <p className="text-xs text-muted-foreground mt-1">{COPY.perBar}</p>
+              <div className="mt-1"><Bar value={v} label={COPY.barLabels[k]} /></div>
+              <p className="text-[11px] leading-tight mt-1">{v != null && <span className="font-medium">{describe(v)}<span className="text-muted-foreground"> {"\u00b7"} </span></span>}<span className="text-muted-foreground">{COPY.perBar}</span></p>
               {why && <p className="text-xs" data-testid={`reason-${k}`}>{COPY.missing} <span className="text-muted-foreground">({why})</span></p>}
               {k === "I" && county.su ? <p className="text-xs text-muted-foreground" data-testid="split-undefined">{meta.reason_codes.SPLIT_UNDEFINED}</p> : null}
               {k === "C" && county.job_center && county.C != null && county.I != null && <p className="text-xs font-medium mt-1" data-testid="job-center" title={SUB_COPY.jobCenterRule}>{SUB_COPY.jobCenter}</p>}
@@ -149,8 +150,8 @@ export function CountyBarsPanel({
           );
         })}
       </div>
-      <p className="text-xs text-muted-foreground mt-4">{COPY.barNote}</p>
-      <p className="text-xs text-muted-foreground mt-1">{METHOD_NOTES.scale}</p>
+      <p className="text-[11px] leading-snug text-muted-foreground mt-4">{COPY.barNote}</p>
+      <p className="text-[11px] leading-snug text-muted-foreground mt-1">{METHOD_NOTES.scale}</p>
     </section>
   );
 }

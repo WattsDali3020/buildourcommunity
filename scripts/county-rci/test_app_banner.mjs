@@ -32,8 +32,8 @@ try {
   const other = render("/terms");
   assert.ok(other.includes("button-join-waitlist-banner"), "control: the banner still renders on other routes");
   console.log("ok - control: /terms still shows the site banner");
-  assert.equal(bannerHiddenFor("/map"), true); assert.equal(bannerHiddenFor("/mapping"), false); assert.equal(bannerHiddenFor("/"), false);
-  console.log("ok - bannerHiddenFor matches /map only");
+  assert.equal(bannerHiddenFor("/map"), true); assert.equal(bannerHiddenFor("/mapping"), false); assert.equal(bannerHiddenFor("/"), true);
+  console.log("ok - bannerHiddenFor matches / and /map only (not /mapping)");
   console.log(`\n4 tests passed (network calls blocked: ${netCalls})`);
   code = 0;
 } catch (e) { console.error(e); } finally { await vite.close(); process.exit(code); }

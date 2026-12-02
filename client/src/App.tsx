@@ -89,8 +89,9 @@ function Router() {
   );
 }
 
-// The site-wide Beta/waitlist banner is not shown on the educational county map (Auditor R2-1, hub pick Dec 1, 2026).
-export const BANNER_HIDDEN_PATHS = ["/map"];
+// The site-wide Beta/waitlist banner is not shown on the educational county map (Auditor R2-1, hub pick Dec 1, 2026),
+// at /map and at / (which renders the same map page on this branch; Hub 11:50 AM ET Dec 2, 2026).
+export const BANNER_HIDDEN_PATHS = ["/map", "/"];
 export function bannerHiddenFor(path: string): boolean {
   const p = path.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
   return BANNER_HIDDEN_PATHS.some((h) => p === h || p.startsWith(h + "/"));

@@ -111,5 +111,5 @@ export function CountyMap({ geojson, byGeoid, bar, selected, onSelect, areas, pi
     if (initialView && !restored.current) { restored.current = true; map.current.setView(initialView.ll, initialView.z); }
   }, [selected, geojson]);
 
-  return <div ref={el} className="h-[420px] md:h-[560px] w-full rounded-lg border" data-testid="county-map" role="application" aria-label="Map of U.S. counties coloured by the selected early-estimate bar; zoom in on a county to see its census tracts or block groups" />;
+  return <div ref={el} className="h-[190px] sm:h-[420px] md:h-[560px] w-full rounded-lg border" data-testid="county-map" role="application" aria-label="Map of U.S. counties coloured by the selected early-estimate bar; zoom in on a county to see its census tracts or block groups" />;
 }

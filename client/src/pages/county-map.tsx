@@ -130,7 +130,7 @@ export default function CountyMapPage() {
     <MapShell>
         <div className="mx-auto px-4 md:px-10 pt-4 pb-6 md:py-8" style={{ maxWidth: "1200px" }}>
           <h1 className="font-serif text-2xl md:text-3xl tracking-tight mb-1 md:mb-2">{COPY.header}</h1>
-          <p className="text-sm md:text-base text-muted-foreground max-w-3xl mb-3 md:mb-6">{COPY.subhead}</p>
+          <p className="text-xs leading-snug md:text-base text-muted-foreground max-w-3xl mb-3 md:mb-6">{COPY.subhead}</p>
           {err && (
             <div role="alert" className="text-sm mb-4 border rounded p-3" data-testid="load-error">
               {PAGE_STATES.loadFailed} <button type="button" className="underline" onClick={() => { fileCache.clear(); loadBase(); }}>Try again</button>
@@ -138,34 +138,37 @@ export default function CountyMapPage() {
           )}
           {!err && !index && <p role="status" aria-live="polite" className="text-sm mb-4" data-testid="loading">{PAGE_STATES.loading}</p>}
           <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:flex sm:flex-row sm:flex-wrap sm:items-end sm:gap-4 mb-3 sm:mb-4">
-            <label className="text-sm min-w-0" htmlFor="state-picker">State
+            <label className="text-xs sm:text-sm min-w-0" htmlFor="state-picker">State
               <select id="state-picker" className="block w-full sm:w-auto min-h-[44px] text-base md:text-sm border rounded px-2 py-2 bg-background" value={st} onChange={(e) => { setSt(e.target.value); pickCounty(null); }} data-testid="state-picker" disabled={!index}>
                 <option value="">Choose a state</option>
                 {states.map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
             </label>
-            <label className="text-sm min-w-0" htmlFor="county-picker">County
+            <label className="text-xs sm:text-sm min-w-0" htmlFor="county-picker">County
               <select id="county-picker" className="block w-full sm:w-auto min-h-[44px] text-base md:text-sm border rounded px-2 py-2 bg-background sm:min-w-[14rem]" value={sel ?? ""} onChange={(e) => pickCounty(e.target.value || null)} disabled={!st} data-testid="county-picker">
                 <option value="">Choose a county</option>
                 {inState.map((c) => <option key={c.g} value={c.g}>{c.n}</option>)}
               </select>
             </label>
-            <fieldset className="text-sm col-span-2">
-              <legend className="mb-1">Colour the map by</legend>
-              <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap" role="radiogroup" aria-label="Colour the map by">
+            <fieldset className="text-sm col-span-2 min-w-0">
+              <legend className="mb-0.5 sm:mb-1 text-xs sm:text-sm">Color the map by</legend>
+              {/* One row on the phone: no wrapping; the row scrolls sideways if the three labels are wider than the screen. */}
+              <div className="flex gap-2 overflow-x-auto whitespace-nowrap -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap sm:overflow-visible" role="radiogroup" aria-label="Color the map by">
                 {BAR_ORDER.map((k) => (
                   <button key={k} type="button" role="radio" aria-checked={bar === k} onClick={() => setBar(k)}
-                    className={`min-h-[44px] px-2 sm:px-3 py-1 sm:py-2 rounded border text-xs sm:text-sm leading-tight ${bar === k ? "bg-[#1f2937] text-white border-[#1f2937]" : "bg-background"}`} data-testid={`map-bar-${k}`}>
+                    className={`shrink-0 min-h-[44px] px-3 py-2 rounded-full border text-xs sm:text-sm leading-none ${bar === k ? "bg-[#1f2937] text-white border-[#1f2937]" : "bg-background"}`} data-testid={`map-bar-${k}`}>
                     {COPY.barLabels[k].split(" (")[0]}
                   </button>
                 ))}
               </div>
             </fieldset>
           </div>
-          <div className="grid lg:grid-cols-[1fr_380px] gap-6">
-            <div className="min-w-0 order-2 lg:order-none">
-              <MapLegend level={level} bar={bar} lodesLine={tidx && stEntry ? sourceLineTract(tidx, stFips) : null} />
-              <div className="relative mt-2">
+          <div className="grid lg:grid-cols-[1fr_380px] gap-2 lg:gap-6">
+            {/* Phone (below lg) after a county pick: the map is the hero, directly followed by the three summary bars; the legend,
+                geography controls, address search and layers follow. Before a pick the legend stays first, then the map. Desktop unchanged. */}
+            <div className="contents lg:block min-w-0">
+              <div className={`${sel ? "order-3" : "order-1"} lg:order-none min-w-0`}><MapLegend level={level} bar={bar} lodesLine={tidx && stEntry ? sourceLineTract(tidx, stFips) : null} /></div>
+              <div className={`relative lg:mt-2 ${sel ? "order-1" : "order-2"} lg:order-none min-w-0`}>
                 <CountyMap geojson={geo} byGeoid={byGeoid} bar={bar} selected={sel} onSelect={pickCounty} areas={areas} pins={pins} onArea={onArea} onZoom={setZoom} basemap={basemap} demand={demandOn} topPins={topPins}
                   initialView={URL0.z && URL0.ll ? { z: URL0.z, ll: URL0.ll } : null} onMove={(z, ll) => setView({ z, ll })} />
                 {sel && zoom >= PARCEL_LAYER_STUB.minZoom && (
@@ -173,7 +176,7 @@ export default function CountyMapPage() {
                 )}
               </div>
               {sel && (
-                <div className="flex flex-wrap items-center gap-3 mt-2 text-xs" data-testid="geo-controls">
+                <div className="flex flex-wrap items-center gap-3 lg:mt-2 text-xs order-4 lg:order-none min-w-0" data-testid="geo-controls">
                   <span>Showing: <strong>{level === "county" ? "counties" : level === "tract" ? "census tracts in this county" : "block groups in this county"}</strong></span>
                   <label>Geography
                     <select className="ml-1 min-h-[44px] text-base md:text-xs border rounded px-1 py-1 bg-background" value={lock ?? "auto"} onChange={(e) => setLock(e.target.value === "auto" ? null : (e.target.value as Level))} data-testid="geo-lock" aria-label={TRACT_COPY.lock}>
@@ -196,9 +199,9 @@ export default function CountyMapPage() {
             </div>
             <div className="contents lg:block lg:sticky lg:top-4 lg:self-start lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto min-w-0" data-testid="pinned-panel">
               {/* S23 order (SPRINT.md L2): R/C/I bars right after the county pick, then tract zoom, then the "Empty or worn-out buildings" layer.
-                  Below lg the panel is display:contents so its two blocks become grid items: once a county is picked, bars above the map;
-                  tract pins, layers and the vacancy panel below it. Before a pick the map stays first. */}
-              <div className={`${sel ? "order-1" : "order-2"} lg:order-none min-w-0`} aria-live="polite">
+                  Below lg the panel is display:contents so its two blocks become grid items: once a county is picked, map, then bars, then
+                  legend and geography controls, then tract pins, layers and the vacancy panel. Before a pick the legend and map come first. */}
+              <div className={`${sel ? "order-2" : "order-3"} lg:order-none min-w-0`} aria-live="polite">
                 {!sel && <p className="text-sm" data-testid="no-county">{PAGE_STATES.noCounty}</p>}
                 {sel && !liteCur && index && <p role="alert" className="text-sm" data-testid="unknown-county">{PAGE_STATES.unknownCounty}</p>}
                 {sel && liteCur && !cur && !dataErr && <p role="status" className="text-sm">{PAGE_STATES.loadingCounty}</p>}
@@ -208,7 +211,7 @@ export default function CountyMapPage() {
                 <div className="mt-6 max-w-xl"><AddressLookup onCounty={onAddress} findPlace={(t) => findCountyByName(t, index ?? [])} /></div>
                 {lookupNote && <p role="alert" className="text-sm mt-2" data-testid="lookup-note">{lookupNote}</p>}
               </div>
-              <div className="order-3 lg:order-none min-w-0 space-y-4" aria-live="polite">
+              <div className="order-5 lg:order-none min-w-0 space-y-4" aria-live="polite">
                 {areas && liteCur && <TractPanel pins={pins} byG={areas.byG} idx={areas.idx} county={liteCur.n} state={stateName(stFips, liteCur.s)} note={pinNote} onClear={() => setPins([])} />}
                 <LayerPanel demand={demandOn} onDemand={setDemandOn} pins={pinsOn} onPins={setPinsOn} basemaps={BASEMAP_CHOICES} basemap={basemap} onBasemap={setBasemap} vacancy={vacOn} onVacancy={setVacOn} />
                 {vacOn && (
