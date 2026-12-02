@@ -17,7 +17,6 @@ import {
   Shield,
   Target,
   Key,
-  Copy,
   CheckCircle,
   Globe,
   ArrowRight,
@@ -44,7 +43,6 @@ const USE_CASES = [
 ];
 
 interface RegistrationResult {
-  key: string;
   ownerEmail: string;
   tier: string;
 }
@@ -53,7 +51,6 @@ export default function RevitaScorePage() {
   const { toast } = useToast();
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<RegistrationResult | null>(null);
-  const [copied, setCopied] = useState(false);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -82,19 +79,11 @@ export default function RevitaScorePage() {
       });
       const data = await res.json();
       setResult(data);
-      toast({ title: "API key created", description: "Your free API key has been generated and emailed to you." });
+      toast({ title: "Check your email", description: "Your free API key has been emailed to you." });
     } catch (err: any) {
       toast({ title: "Registration failed", description: err.message || "Something went wrong.", variant: "destructive" });
     } finally {
       setSubmitting(false);
-    }
-  };
-
-  const copyKey = () => {
-    if (result?.key) {
-      navigator.clipboard.writeText(result.key);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
     }
   };
 
@@ -232,23 +221,17 @@ export default function RevitaScorePage() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-primary">
                   <CheckCircle className="h-5 w-5" />
-                  Your API Key is Ready
+                  Check Your Email
                 </CardTitle>
                 <CardDescription>
-                  A copy has also been sent to {result.ownerEmail}
+                  We sent your API key to {result.ownerEmail}. It is not shown on this page.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="space-y-2">
-                  <Label className="text-xs text-muted-foreground">API Key</Label>
-                  <div className="flex items-center gap-2">
-                    <code className="flex-1 p-3 bg-muted rounded-lg text-xs font-mono break-all" data-testid="text-api-key">
-                      {result.key}
-                    </code>
-                    <Button variant="outline" size="icon" onClick={copyKey} data-testid="button-copy-key">
-                      {copied ? <CheckCircle className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
-                    </Button>
-                  </div>
+                  <p className="text-sm text-muted-foreground" data-testid="text-key-emailed">
+                    Open the email titled "Your RevitaScore API Key". If it does not arrive in a few minutes, check your spam folder.
+                  </p>
                 </div>
 
                 <Separator />

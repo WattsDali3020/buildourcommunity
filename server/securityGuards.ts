@@ -121,6 +121,7 @@ export function toPublicProfessional<T extends Record<string, any>>(profile: T) 
 
 // ---- async error handling (M1) ----
 import type { Express, ErrorRequestHandler, RequestHandler } from "express";
+import { describeError } from "./requestLogger";
 
 export function isOneOf(value: unknown, allowed: readonly string[]): boolean {
   return typeof value === "string" && allowed.includes(value);
@@ -134,7 +135,12 @@ function wrapHandler(fn: unknown): unknown {
     // Pass control on at most once, even if the handler both calls next() and then fails.
     let passed = false;
     const once: typeof next = (arg?: any) => {
-      if (passed) return;
+      if (passed) {
+        // An error that arrives after control already moved on cannot change the response,
+        // but it should not vanish: log it with emails and tokens removed.
+        if (arg) console.error("[error after next()]", describeError(arg));
+        return;
+      }
       passed = true;
       next(arg);
     };
@@ -171,7 +177,7 @@ export const apiErrorHandler: ErrorRequestHandler = (err, _req, res, next) => {
   if (res.headersSent) return next(err);
   const status = Number(err?.status || err?.statusCode) || 500;
   const safeStatus = status >= 400 && status < 600 ? status : 500;
-  if (safeStatus >= 500) console.error("[error]", err?.message ?? err);
+  if (safeStatus >= 500) console.error("[error]", describeError(err));
   // Only errors that mark themselves safe to show (err.expose, e.g. body-parser) keep their text.
   const message = safeStatus >= 500 ? "Internal Server Error" : err?.expose === true && err?.message ? err.message : "Request failed";
   res.status(safeStatus).json({ message });

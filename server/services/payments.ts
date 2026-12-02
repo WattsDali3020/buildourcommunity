@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import { logError } from "../requestLogger";
 
 const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
 
@@ -67,7 +68,7 @@ export async function createPaymentIntent(
       status: paymentIntent.status,
     };
   } catch (error) {
-    console.error("[Payments] Error creating payment intent:", error);
+    logError("[Payments] Error creating payment intent:", error);
     return null;
   }
 }
@@ -102,7 +103,7 @@ export async function confirmPaymentIntent(paymentIntentId: string): Promise<Pay
     
     return { success: false, error: `Payment status: ${paymentIntent.status}` };
   } catch (error) {
-    console.error("[Payments] Error confirming payment:", error);
+    logError("[Payments] Error confirming payment:", error);
     return { success: false, error: "Failed to confirm payment" };
   }
 }
@@ -144,7 +145,7 @@ export async function verifyPaymentAndGetMetadata(paymentIntentId: string, expec
       amount: paymentIntent.amount / 100,
     };
   } catch (error) {
-    console.error("[Payments] Error verifying payment:", error);
+    logError("[Payments] Error verifying payment:", error);
     return { success: false, error: "Failed to verify payment" };
   }
 }
@@ -166,7 +167,7 @@ export async function processRefund(
 
     return { success: refund.status === "succeeded", paymentIntentId };
   } catch (error) {
-    console.error("[Payments] Error processing refund:", error);
+    logError("[Payments] Error processing refund:", error);
     return { success: false, error: "Failed to process refund" };
   }
 }
@@ -209,7 +210,7 @@ export function constructWebhookEvent(
   try {
     return stripe.webhooks.constructEvent(payload, signature, webhookSecret) as unknown as WebhookPayload;
   } catch (error) {
-    console.error("[Payments] Webhook signature verification failed:", error);
+    logError("[Payments] Webhook signature verification failed:", error);
     return null;
   }
 }

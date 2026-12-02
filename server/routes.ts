@@ -23,7 +23,8 @@ import {
 } from "./services/tokenizationOrchestrator";
 import { getExplorerUrl } from "./services/blockchain";
 import { logAuditEvent } from "./services/auditLog";
-import { sendRevitaScoreApiKey } from "./services/email";
+import { sendRevitaScoreApiKey, sendRevitaScoreExistingKeyNotice, isEmailEnabled, typicalSendMs, REVITASCORE_NAME_MAX, REVITASCORE_ORGANIZATION_MAX } from "./services/email";
+import { claimNotice, releaseNotice } from "./services/noticeCooldown";
 import { 
   calculateImpactMetrics as revitascoreCalculate, 
   getCountyByName as revitascoreGetCounty, 
@@ -49,6 +50,7 @@ import {
   installAsyncErrorHandling,
 } from "./securityGuards";
 import { randomBytes } from "crypto";
+import { maskEmail, logError, dbErrorCode } from "./requestLogger";
 import { submissionStatusEnum, nominationStatusEnum, type PropertySubmission, type PropertyNomination } from "@shared/schema";
 
 export async function registerRoutes(
@@ -157,7 +159,7 @@ export async function registerRoutes(
       const sanitized = offerings.map(({ accessCode, ...rest }) => rest);
       res.json(sanitized);
     } catch (error) {
-      console.error("Failed to fetch offerings:", error);
+      logError("Failed to fetch offerings:", error);
       res.status(500).json({ error: "Failed to fetch offerings" });
     }
   });
@@ -313,12 +315,12 @@ export async function registerRoutes(
           }
         }
       } catch (emailErr) {
-        console.error("[Email] Failed to send proposal notifications:", emailErr);
+        logError("[Email] Failed to send proposal notifications:", emailErr);
       }
 
       res.status(201).json(proposal);
     } catch (error) {
-      console.error("Error creating proposal:", error);
+      logError("Error creating proposal:", error);
       res.status(500).json({ error: "Failed to create proposal" });
     }
   });
@@ -884,7 +886,7 @@ export async function registerRoutes(
         }
       }
     } catch (emailErr) {
-      console.error("[Email] Failed to send phase advancement notifications:", emailErr);
+      logError("[Email] Failed to send phase advancement notifications:", emailErr);
     }
     
     res.json(result);
@@ -920,7 +922,7 @@ export async function registerRoutes(
         }
       }
     } catch (emailErr) {
-      console.error("[Email] Failed to send refund notifications:", emailErr);
+      logError("[Email] Failed to send refund notifications:", emailErr);
     }
     
     res.json(result);
@@ -1149,7 +1151,7 @@ export async function registerRoutes(
 
       res.json(purchasesWithDetails);
     } catch (error) {
-      console.error("[Reconciliation] Error fetching stuck purchases:", error);
+      logError("[Reconciliation] Error fetching stuck purchases:", error);
       res.status(500).json({ error: "Failed to fetch stuck purchases" });
     }
   });
@@ -1173,7 +1175,7 @@ export async function registerRoutes(
 
       res.json(purchasesWithDetails);
     } catch (error) {
-      console.error("[Reconciliation] Error fetching purchases:", error);
+      logError("[Reconciliation] Error fetching purchases:", error);
       res.status(500).json({ error: "Failed to fetch purchases" });
     }
   });
@@ -1204,7 +1206,7 @@ export async function registerRoutes(
 
       res.json({ success: true, message: "Purchase marked for retry" });
     } catch (error) {
-      console.error("[Reconciliation] Error retrying purchase:", error);
+      logError("[Reconciliation] Error retrying purchase:", error);
       res.status(500).json({ error: "Failed to retry purchase" });
     }
   });
@@ -1239,7 +1241,7 @@ export async function registerRoutes(
           await processStripeRefund(purchase.paymentIntentId, parseFloat(purchase.totalAmount));
           await storage.updatePurchaseStatus(purchaseId, "refunded");
         } catch (refundErr) {
-          console.error("[Reconciliation] Stripe refund failed:", refundErr);
+          logError("[Reconciliation] Stripe refund failed:", refundErr);
           return res.status(500).json({ error: "Stripe refund failed — purchase flagged for manual review" });
         }
       } else {
@@ -1248,7 +1250,7 @@ export async function registerRoutes(
 
       res.json({ success: true, message: "Refund processed for failed purchase" });
     } catch (error) {
-      console.error("[Reconciliation] Error initiating refund:", error);
+      logError("[Reconciliation] Error initiating refund:", error);
       res.status(500).json({ error: "Failed to initiate refund" });
     }
   });
@@ -1570,7 +1572,7 @@ export async function registerRoutes(
         });
       }
     } catch (mintError) {
-      console.error("[Purchase] Minting/holding update failed after payment:", mintError);
+      logError("[Purchase] Minting/holding update failed after payment:", mintError);
       if (existingPurchase) {
         await storage.updatePurchaseReconciliationStatus(existingPurchase.id, "failed_mint");
         await logAuditEvent({
@@ -1594,7 +1596,7 @@ export async function registerRoutes(
         }
       }
     } catch (emailErr) {
-      console.error("[Email] Failed to send purchase confirmation:", emailErr);
+      logError("[Email] Failed to send purchase confirmation:", emailErr);
     }
 
     res.json({ success: true, message: "Purchase confirmed and holdings updated" });
@@ -1650,7 +1652,7 @@ export async function registerRoutes(
 
       res.status(201).json(invite);
     } catch (error) {
-      console.error("Error creating invite:", error);
+      logError("Error creating invite:", error);
       res.status(500).json({ error: "Failed to create invite" });
     }
   });
@@ -1665,7 +1667,7 @@ export async function registerRoutes(
       const invites = await storage.getPrivateOfferingInvitesByOffering(offeringId);
       res.json(invites);
     } catch (error) {
-      console.error("Error fetching invites:", error);
+      logError("Error fetching invites:", error);
       res.status(500).json({ error: "Failed to fetch invites" });
     }
   });
@@ -1703,7 +1705,7 @@ export async function registerRoutes(
 
       return res.status(400).json({ error: "Either accessCode or inviteCode is required" });
     } catch (error) {
-      console.error("Error validating access:", error);
+      logError("Error validating access:", error);
       res.status(500).json({ error: "Failed to validate access" });
     }
   });
@@ -1730,7 +1732,7 @@ export async function registerRoutes(
       const updated = await storage.updatePrivateOfferingInviteStatus(inviteId, "accepted");
       res.json(updated);
     } catch (error) {
-      console.error("Error accepting invite:", error);
+      logError("Error accepting invite:", error);
       res.status(500).json({ error: "Failed to accept invite" });
     }
   });
@@ -1799,7 +1801,7 @@ export async function registerRoutes(
         inviteDetails
       });
     } catch (error) {
-      console.error("Error fetching offering with access:", error);
+      logError("Error fetching offering with access:", error);
       res.status(500).json({ error: "Failed to fetch offering" });
     }
   });
@@ -1810,7 +1812,7 @@ export async function registerRoutes(
       const grants = await storage.getPropertyGrantsByProperty(req.params.propertyId);
       res.json(grants);
     } catch (error) {
-      console.error("Error fetching grants:", error);
+      logError("Error fetching grants:", error);
       res.status(500).json({ error: "Failed to fetch grants" });
     }
   });
@@ -1820,7 +1822,7 @@ export async function registerRoutes(
       const summary = await storage.getCapitalStackSummary(req.params.propertyId);
       res.json(summary);
     } catch (error) {
-      console.error("Error fetching capital stack:", error);
+      logError("Error fetching capital stack:", error);
       res.status(500).json({ error: "Failed to fetch capital stack" });
     }
   });
@@ -1837,7 +1839,7 @@ export async function registerRoutes(
       if (error instanceof z.ZodError) {
         return res.status(400).json({ error: "Invalid grant data", details: error.errors });
       }
-      console.error("Error creating grant:", error);
+      logError("Error creating grant:", error);
       res.status(500).json({ error: "Failed to create grant" });
     }
   });
@@ -1850,7 +1852,7 @@ export async function registerRoutes(
       }
       res.json(grant);
     } catch (error) {
-      console.error("Error updating grant:", error);
+      logError("Error updating grant:", error);
       res.status(500).json({ error: "Failed to update grant" });
     }
   });
@@ -1863,7 +1865,7 @@ export async function registerRoutes(
       }
       res.status(204).send();
     } catch (error) {
-      console.error("Error deleting grant:", error);
+      logError("Error deleting grant:", error);
       res.status(500).json({ error: "Failed to delete grant" });
     }
   });
@@ -1975,7 +1977,7 @@ export async function registerRoutes(
 
       res.status(200).json({ received: true, processed: true });
     } catch (error) {
-      console.error("[Webhook] Error processing webhook:", error);
+      logError("[Webhook] Error processing webhook:", error);
       res.status(500).json({ error: "Webhook processing failed" });
     }
   });
@@ -2016,15 +2018,15 @@ export async function registerRoutes(
       try {
         const emailSent = await sendWaitlistNotification(email, role, sanitizedMessage);
         if (!emailSent) {
-          console.log(`[Waitlist] Admin notification email not sent for ${email}`);
+          console.log(`[Waitlist] Admin notification email not sent for ${maskEmail(String(email))}`);
         }
       } catch (emailError) {
-        console.error("[Waitlist] Failed to send admin notification:", emailError);
+        logError("[Waitlist] Failed to send admin notification:", emailError);
       }
       
       res.status(201).json({ success: true, message: "Successfully joined the waitlist!", id: entry.id });
     } catch (error) {
-      console.error("Waitlist signup error:", error);
+      logError("Waitlist signup error:", error);
       res.status(500).json({ error: "Failed to join waitlist" });
     }
   });
@@ -2038,7 +2040,7 @@ export async function registerRoutes(
       // Public list: no email or other private fields.
       res.json(allWishes.map(toPublicWish));
     } catch (error) {
-      console.error("Failed to fetch wishes:", error);
+      logError("Failed to fetch wishes:", error);
       res.status(500).json({ error: "Failed to fetch wishes" });
     }
   });
@@ -2052,7 +2054,7 @@ export async function registerRoutes(
       if (error instanceof z.ZodError) {
         return res.status(400).json({ error: "Invalid wish data", details: error.errors });
       }
-      console.error("Failed to create wish:", error);
+      logError("Failed to create wish:", error);
       res.status(500).json({ error: "Failed to create wish" });
     }
   });
@@ -2065,7 +2067,7 @@ export async function registerRoutes(
       }
       res.json(toPublicWish(wish));
     } catch (error) {
-      console.error("Failed to upvote wish:", error);
+      logError("Failed to upvote wish:", error);
       res.status(500).json({ error: "Failed to upvote wish" });
     }
   });
@@ -2080,7 +2082,7 @@ export async function registerRoutes(
       // Bidder contact emails are for admins only.
       res.json((await isAdminRequest(req)) ? bids : bids.map(toPublicServiceBid));
     } catch (error) {
-      console.error("Failed to fetch service bids:", error);
+      logError("Failed to fetch service bids:", error);
       res.status(500).json({ error: "Failed to fetch service bids" });
     }
   });
@@ -2094,7 +2096,7 @@ export async function registerRoutes(
       if (error instanceof z.ZodError) {
         return res.status(400).json({ error: "Invalid service bid data", details: error.errors });
       }
-      console.error("Failed to create service bid:", error);
+      logError("Failed to create service bid:", error);
       res.status(500).json({ error: "Failed to create service bid" });
     }
   });
@@ -2111,7 +2113,7 @@ export async function registerRoutes(
       }
       res.json(bid);
     } catch (error) {
-      console.error("Failed to update service bid status:", error);
+      logError("Failed to update service bid status:", error);
       res.status(500).json({ error: "Failed to update service bid status" });
     }
   });
@@ -2139,7 +2141,7 @@ export async function registerRoutes(
       });
       res.status(201).json(profile);
     } catch (error) {
-      console.error("Failed to create professional profile:", error);
+      logError("Failed to create professional profile:", error);
       res.status(500).json({ error: "Failed to create professional profile" });
     }
   });
@@ -2156,7 +2158,7 @@ export async function registerRoutes(
       const verified = profiles.filter(p => p.isLicenseVerified);
       res.json(verified.map(toPublicProfessional));
     } catch (error) {
-      console.error("Failed to fetch professionals:", error);
+      logError("Failed to fetch professionals:", error);
       res.status(500).json({ error: "Failed to fetch professionals" });
     }
   });
@@ -2166,7 +2168,7 @@ export async function registerRoutes(
       const profiles = await storage.getProfessionalsByCounty(req.params.county);
       res.json(profiles.map(toPublicProfessional));
     } catch (error) {
-      console.error("Failed to fetch professionals by county:", error);
+      logError("Failed to fetch professionals by county:", error);
       res.status(500).json({ error: "Failed to fetch professionals" });
     }
   });
@@ -2197,7 +2199,7 @@ export async function registerRoutes(
       }
       res.json(results);
     } catch (error) {
-      console.error("Failed to fetch opportunities:", error);
+      logError("Failed to fetch opportunities:", error);
       res.status(500).json({ error: "Failed to fetch opportunities" });
     }
   });
@@ -2223,7 +2225,7 @@ export async function registerRoutes(
       await storage.updateProjectMatchStatus(match.id, "interested");
       res.json(match);
     } catch (error) {
-      console.error("Failed to express interest:", error);
+      logError("Failed to express interest:", error);
       res.status(500).json({ error: "Failed to express interest" });
     }
   });
@@ -2243,7 +2245,7 @@ export async function registerRoutes(
       }
       res.json({ ...(privileged ? profile : toPublicProfessional(profile)), endorsementCount });
     } catch (error) {
-      console.error("Failed to fetch professional:", error);
+      logError("Failed to fetch professional:", error);
       res.status(500).json({ error: "Failed to fetch professional" });
     }
   });
@@ -2261,7 +2263,7 @@ export async function registerRoutes(
       const updated = await storage.updateProfessionalProfile(req.params.id, safeUpdate);
       res.json(updated);
     } catch (error) {
-      console.error("Failed to update professional profile:", error);
+      logError("Failed to update professional profile:", error);
       res.status(500).json({ error: "Failed to update professional profile" });
     }
   });
@@ -2285,7 +2287,7 @@ export async function registerRoutes(
       });
       res.status(201).json(endorsement);
     } catch (error) {
-      console.error("Failed to create endorsement:", error);
+      logError("Failed to create endorsement:", error);
       res.status(500).json({ error: "Failed to create endorsement" });
     }
   });
@@ -2295,7 +2297,7 @@ export async function registerRoutes(
       const endorsements = await storage.getEndorsementsByProfessional(req.params.id);
       res.json(endorsements);
     } catch (error) {
-      console.error("Failed to fetch endorsements:", error);
+      logError("Failed to fetch endorsements:", error);
       res.status(500).json({ error: "Failed to fetch endorsements" });
     }
   });
@@ -2317,7 +2319,7 @@ export async function registerRoutes(
       }));
       res.json(enriched);
     } catch (error) {
-      console.error("Failed to fetch matches:", error);
+      logError("Failed to fetch matches:", error);
       res.status(500).json({ error: "Failed to fetch matches" });
     }
   });
@@ -2329,7 +2331,7 @@ export async function registerRoutes(
       const pending = profiles.filter(p => !p.isLicenseVerified);
       res.json(pending);
     } catch (error) {
-      console.error("Failed to fetch pending professionals:", error);
+      logError("Failed to fetch pending professionals:", error);
       res.status(500).json({ error: "Failed to fetch pending professionals" });
     }
   });
@@ -2351,7 +2353,7 @@ export async function registerRoutes(
       });
       res.json(updated);
     } catch (error) {
-      console.error("Failed to verify professional:", error);
+      logError("Failed to verify professional:", error);
       res.status(500).json({ error: "Failed to verify professional" });
     }
   });
@@ -2373,7 +2375,7 @@ export async function registerRoutes(
       });
       res.json(updated);
     } catch (error) {
-      console.error("Failed to reject professional:", error);
+      logError("Failed to reject professional:", error);
       res.status(500).json({ error: "Failed to reject professional" });
     }
   });
@@ -2395,7 +2397,7 @@ export async function registerRoutes(
       });
       res.json(updated);
     } catch (error) {
-      console.error("Failed to suspend professional:", error);
+      logError("Failed to suspend professional:", error);
       res.status(500).json({ error: "Failed to suspend professional" });
     }
   });
@@ -2406,7 +2408,7 @@ export async function registerRoutes(
       const matches = await storage.getMatchesByOffering(req.params.offeringId);
       res.json(matches);
     } catch (error) {
-      console.error("Failed to fetch offering professionals:", error);
+      logError("Failed to fetch offering professionals:", error);
       res.status(500).json({ error: "Failed to fetch offering professionals" });
     }
   });
@@ -2436,7 +2438,7 @@ export async function registerRoutes(
       });
       res.status(201).json(match);
     } catch (error) {
-      console.error("Failed to invite professional:", error);
+      logError("Failed to invite professional:", error);
       res.status(500).json({ error: "Failed to invite professional" });
     }
   });
@@ -2461,7 +2463,7 @@ export async function registerRoutes(
       } as any);
       res.json(updated);
     } catch (error) {
-      console.error("Failed to respond to match:", error);
+      logError("Failed to respond to match:", error);
       res.status(500).json({ error: "Failed to respond to match" });
     }
   });
@@ -2493,7 +2495,7 @@ export async function registerRoutes(
       });
       res.json(updated);
     } catch (error) {
-      console.error("Failed to select professional:", error);
+      logError("Failed to select professional:", error);
       res.status(500).json({ error: "Failed to select professional" });
     }
   });
@@ -2514,7 +2516,7 @@ export async function registerRoutes(
       });
       res.status(201).json(area);
     } catch (error) {
-      console.error("Failed to add service area:", error);
+      logError("Failed to add service area:", error);
       res.status(500).json({ error: "Failed to add service area" });
     }
   });
@@ -2539,7 +2541,7 @@ export async function registerRoutes(
       }
       res.json({ success: true });
     } catch (error) {
-      console.error("Failed to delete service area:", error);
+      logError("Failed to delete service area:", error);
       res.status(500).json({ error: "Failed to delete service area" });
     }
   });
@@ -2551,7 +2553,7 @@ export async function registerRoutes(
       const tasks = await storage.getAgentTasks(status);
       res.json(tasks);
     } catch (error) {
-      console.error("Failed to fetch agent tasks:", error);
+      logError("Failed to fetch agent tasks:", error);
       res.status(500).json({ error: "Failed to fetch agent tasks" });
     }
   });
@@ -2586,7 +2588,7 @@ export async function registerRoutes(
       });
       res.status(201).json(task);
     } catch (error) {
-      console.error("Failed to create agent task:", error);
+      logError("Failed to create agent task:", error);
       res.status(500).json({ error: "Failed to create agent task" });
     }
   });
@@ -2608,7 +2610,7 @@ export async function registerRoutes(
       }
       res.json(updated);
     } catch (error) {
-      console.error("Failed to update agent task status:", error);
+      logError("Failed to update agent task status:", error);
       res.status(500).json({ error: "Failed to update agent task status" });
     }
   });
@@ -2623,7 +2625,7 @@ export async function registerRoutes(
       const transfers = await storage.getUserShareTransfers(userId);
       res.json(transfers);
     } catch (error) {
-      console.error("Failed to fetch transfers:", error);
+      logError("Failed to fetch transfers:", error);
       res.status(500).json({ error: "Failed to fetch transfers" });
     }
   });
@@ -2669,7 +2671,7 @@ export async function registerRoutes(
 
       res.status(201).json(transfer);
     } catch (error) {
-      console.error("Failed to create transfer:", error);
+      logError("Failed to create transfer:", error);
       res.status(500).json({ error: "Failed to create transfer request" });
     }
   });
@@ -2684,7 +2686,7 @@ export async function registerRoutes(
       const refunds = await storage.getUserRefunds(userId);
       res.json(refunds);
     } catch (error) {
-      console.error("Failed to fetch refunds:", error);
+      logError("Failed to fetch refunds:", error);
       res.status(500).json({ error: "Failed to fetch refunds" });
     }
   });
@@ -2727,7 +2729,7 @@ export async function registerRoutes(
 
       res.status(201).json(refund);
     } catch (error) {
-      console.error("Failed to create refund request:", error);
+      logError("Failed to create refund request:", error);
       res.status(500).json({ error: "Failed to create refund request" });
     }
   });
@@ -2831,13 +2833,18 @@ export async function registerRoutes(
         timestamp: new Date().toISOString(),
       });
     } catch (error) {
-      console.error("[RevitaScore] Query error:", error);
+      logError("[RevitaScore] Query error:", error);
       res.status(500).json({ error: "Internal server error" });
     }
   });
 
   app.post("/api/revitascore/register", async (req: Request, res: Response) => {
     try {
+      // The key is only ever delivered by email, never in this response. Without working
+      // email delivery nobody could receive it, so refuse before creating anything.
+      if (!isEmailEnabled()) {
+        return res.status(503).json({ error: "API key registration is temporarily unavailable. Please contact us for a key." });
+      }
       const { revitascoreApiKeys } = await import("@shared/schema");
       const { db } = await import("./db");
       const { eq } = await import("drizzle-orm");
@@ -2846,6 +2853,17 @@ export async function registerRoutes(
       const { name: ownerName, email: rawEmail, organization, use_case } = req.body;
       if (!ownerName || !rawEmail || !use_case) {
         return res.status(400).json({ error: "name, email, and use_case are required." });
+      }
+
+      if (typeof ownerName !== "string" || typeof rawEmail !== "string" || typeof use_case !== "string" || (organization != null && typeof organization !== "string")) {
+        return res.status(400).json({ error: "name, email, organization and use_case must be text." });
+      }
+      // The name and organization go into an email, so their size is bounded.
+      if (!ownerName.trim() || ownerName.trim().length > REVITASCORE_NAME_MAX) {
+        return res.status(400).json({ error: `name must be 1 to ${REVITASCORE_NAME_MAX} characters.` });
+      }
+      if (organization && organization.trim().length > REVITASCORE_ORGANIZATION_MAX) {
+        return res.status(400).json({ error: `organization must be at most ${REVITASCORE_ORGANIZATION_MAX} characters.` });
       }
 
       const email = rawEmail.trim().toLowerCase();
@@ -2862,9 +2880,24 @@ export async function registerRoutes(
 
       const { sql } = await import("drizzle-orm");
       const [existing] = await db.select().from(revitascoreApiKeys).where(sql`LOWER(${revitascoreApiKeys.ownerEmail}) = ${email}`).limit(1);
-      if (existing) {
-        return res.status(409).json({ error: "An API key already exists for this email. Check your inbox or contact us for support." });
-      }
+      // New and existing addresses get the same answer and the same work (one mail), so neither the
+      // response nor its timing shows whether an address already has a key.
+      const alreadyRegistered = async () => {
+        if (claimNotice(email)) {
+          const noticed = await sendRevitaScoreExistingKeyNotice(email, ownerName);
+          if (!noticed) {
+            releaseNotice(email);
+            return res.status(502).json({ error: "We could not send the email. Please try again later." });
+          }
+        } else {
+          // A notice went to this address a moment ago: send nothing, but take about as long as a send
+          // does, so the answer cannot be told apart by its timing.
+          const typical = typicalSendMs() ?? 150;
+          await new Promise((resolve) => setTimeout(resolve, Math.round(typical * (0.9 + Math.random() * 0.2))));
+        }
+        return res.status(201).json({ emailed: true, ownerEmail: email, tier: "free" });
+      };
+      if (existing) return alreadyRegistered();
 
       const key = randomUUID().replace(/-/g, "") + randomUUID().replace(/-/g, "").slice(0, 32);
 
@@ -2880,13 +2913,18 @@ export async function registerRoutes(
           dailyLimit: 3,
         }).returning();
       } catch (insertErr: any) {
-        if (insertErr.code === "23505") {
-          return res.status(409).json({ error: "An API key already exists for this email. Check your inbox or contact us for support." });
+        if (dbErrorCode(insertErr) === "23505") {
+          return alreadyRegistered();
         }
         throw insertErr;
       }
 
-      await sendRevitaScoreApiKey(email, ownerName, created.key, organization);
+      const sent = await sendRevitaScoreApiKey(email, ownerName, created.key, organization);
+      if (!sent) {
+        // The key never reached the owner and is not returned here, so remove it and let them retry.
+        await db.delete(revitascoreApiKeys).where(eq(revitascoreApiKeys.id, created.id));
+        return res.status(502).json({ error: "We could not send the email. Please try again later." });
+      }
 
       await logAuditEvent({
         action: "revitascore_self_registration",
@@ -2897,12 +2935,12 @@ export async function registerRoutes(
       });
 
       res.status(201).json({
-        key: created.key,
+        emailed: true,
         ownerEmail: created.ownerEmail,
         tier: created.tier,
       });
     } catch (error) {
-      console.error("[RevitaScore] Registration error:", error);
+      logError("[RevitaScore] Registration error:", error);
       res.status(500).json({ error: "Failed to register API key" });
     }
   });
@@ -2927,7 +2965,7 @@ export async function registerRoutes(
 
       res.json({ keys, count: keys.length });
     } catch (error) {
-      console.error("[RevitaScore] Admin list error:", error);
+      logError("[RevitaScore] Admin list error:", error);
       res.status(500).json({ error: "Failed to list API keys" });
     }
   });
@@ -2976,7 +3014,7 @@ export async function registerRoutes(
         createdAt: created.createdAt,
       });
     } catch (error) {
-      console.error("[RevitaScore] Key creation error:", error);
+      logError("[RevitaScore] Key creation error:", error);
       res.status(500).json({ error: "Failed to create API key" });
     }
   });

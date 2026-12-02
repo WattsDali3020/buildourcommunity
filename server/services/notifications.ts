@@ -6,6 +6,7 @@
  */
 
 import { OwnerOutreach } from "./ownerDetection";
+import { maskEmail } from "../requestLogger";
 
 export interface NotificationResult {
   success: boolean;
@@ -27,7 +28,7 @@ export async function sendEmailNotification(
   subject: string,
   body: string
 ): Promise<NotificationResult> {
-  console.log(`[Notifications] Sending email to: ${to}`);
+  console.log(`[Notifications] Sending email to: ${maskEmail(to)}`);
   console.log(`[Notifications] Subject: ${subject}`);
   
   // Simulate email sending delay

@@ -1,6 +1,7 @@
 import { db } from "../db";
 import { auditLog } from "@shared/schema";
 import type { Request } from "express";
+import { logError } from "../requestLogger";
 
 interface AuditEventParams {
   userId?: string | null;
@@ -30,6 +31,6 @@ export async function logAuditEvent({
       ipAddress,
     });
   } catch (error) {
-    console.error("[AuditLog] Failed to log event:", error);
+    logError("[AuditLog] Failed to log event:", error);
   }
 }

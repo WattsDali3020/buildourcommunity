@@ -1,9 +1,16 @@
 import nodemailer from "nodemailer";
+import { maskEmail, logError } from "../requestLogger";
 
 interface EmailOptions {
   to: string;
   subject: string;
   html: string;
+}
+
+/** SMTP_TIMEOUT_MS overrides all three timeouts (used by tests); otherwise the default is used. */
+function smtpTimeout(defaultMs: number): number {
+  const v = parseInt(process.env.SMTP_TIMEOUT_MS || "", 10);
+  return Number.isFinite(v) && v > 0 ? v : defaultMs;
 }
 
 const EMAIL_ENABLED = !!(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
@@ -17,27 +24,51 @@ const transporter = EMAIL_ENABLED
         user: process.env.SMTP_USER,
         pass: process.env.SMTP_PASS,
       },
+      // A silent or stalled mail server must not hold a request open for minutes.
+      connectionTimeout: smtpTimeout(10000),
+      greetingTimeout: smtpTimeout(10000),
+      socketTimeout: smtpTimeout(15000),
     })
   : null;
 
+// How long recent sends took. A request that skips its send (notice cooldown) waits about this long, so
+// its response time looks like a request that sent one.
+const recentSendMs: number[] = [];
+function recordSendDuration(ms: number): void {
+  recentSendMs.push(ms);
+  if (recentSendMs.length > 50) recentSendMs.shift();
+}
+/** Median of the recent successful send times, or null when there is none yet. */
+export function typicalSendMs(): number | null {
+  if (recentSendMs.length === 0) return null;
+  const sorted = [...recentSendMs].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)];
+}
+
+export function isEmailEnabled(): boolean {
+  return EMAIL_ENABLED && !!transporter;
+}
+
 export async function sendEmail(options: EmailOptions): Promise<boolean> {
   if (!EMAIL_ENABLED || !transporter) {
-    console.log(`[Email] Would send email to ${options.to}: ${options.subject}`);
+    console.log(`[Email] Would send email to ${maskEmail(options.to)}: ${options.subject}`);
     return true;
   }
   
   try {
-    console.log(`[Email] Sending email to ${options.to}: ${options.subject}`);
+    console.log(`[Email] Sending email to ${maskEmail(options.to)}: ${options.subject}`);
+    const startedAt = Date.now();
     await transporter.sendMail({
       from: `"RevitaHub" <${process.env.SMTP_USER}>`,
       to: options.to,
       subject: options.subject,
       html: options.html,
     });
-    console.log(`[Email] Successfully sent to ${options.to}`);
+    recordSendDuration(Date.now() - startedAt);
+    console.log(`[Email] Successfully sent to ${maskEmail(options.to)}`);
     return true;
   } catch (error) {
-    console.error("[Email] Failed to send email:", error);
+    logError("[Email] Failed to send email:", error);
     return false;
   }
 }
@@ -143,18 +174,22 @@ export async function sendPhaseAdvancementNotification(
   });
 }
 
+/** Longest name and organization accepted by the registration form (they are put into an email). */
+export const REVITASCORE_NAME_MAX = 100;
+export const REVITASCORE_ORGANIZATION_MAX = 200;
+
 export async function sendRevitaScoreApiKey(
   email: string,
   name: string,
   apiKey: string,
   organization?: string,
 ): Promise<boolean> {
-  const orgLine = organization ? `<p><strong>Organization:</strong> ${organization}</p>` : "";
+  const orgLine = organization ? `<p><strong>Organization:</strong> ${escapeHtml(organization.slice(0, REVITASCORE_ORGANIZATION_MAX))}</p>` : "";
   return sendEmail({
     to: email,
     subject: "Your RevitaScore API Key",
     html: `
-      <h1>Welcome to RevitaScore, ${name}!</h1>
+      <h1>Welcome to RevitaScore, ${escapeHtml(name.slice(0, REVITASCORE_NAME_MAX))}!</h1>
       <p>Your free API key is ready to use.</p>
       ${orgLine}
       <div style="background: #f4f4f5; border-radius: 8px; padding: 16px; margin: 16px 0; font-family: monospace; word-break: break-all;">
@@ -177,6 +212,24 @@ export async function sendRevitaScoreApiKey(
       <p style="color: #888; font-size: 12px; margin-top: 24px;">
         This key is linked to ${email}. Keep it secure and do not share publicly.
       </p>
+    `,
+  });
+}
+
+/**
+ * Sent instead of a key when a key already exists for the address. The registration form answers
+ * the same way for new and existing addresses, and both do the same work (one mail is sent), so
+ * the response and its timing do not reveal which addresses have a key. No key is included.
+ */
+export async function sendRevitaScoreExistingKeyNotice(email: string, name: string): Promise<boolean> {
+  return sendEmail({
+    to: email,
+    subject: "Your RevitaScore API Key",
+    html: `
+      <h1>RevitaScore API key request</h1>
+      <p>Hello ${escapeHtml(name.slice(0, REVITASCORE_NAME_MAX))}, we received a request for a free RevitaScore API key for this email address.</p>
+      <p>A key was already issued for this address, so no new key was created. Please check your earlier email from us, or contact us if you need help with it.</p>
+      <p style="color: #888; font-size: 12px;">If you did not make this request, you can ignore this message.</p>
     `,
   });
 }
@@ -215,7 +268,7 @@ export async function sendWaitlistNotification(
     html: `
       <h1>New Waitlist Signup</h1>
       <p>Someone just joined the RevitaHub beta waitlist!</p>
-      <p><strong>Email:</strong> ${subscriberEmail}</p>
+      <p><strong>Email:</strong> ${escapeHtml(subscriberEmail)}</p>
       <p><strong>Interest:</strong> ${roleLabels[role] || role}</p>
       ${messageSection}
       <p><strong>Time:</strong> ${new Date().toLocaleString()}</p>

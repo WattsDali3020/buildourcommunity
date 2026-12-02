@@ -4,6 +4,7 @@ import connectPgSimple from "connect-pg-simple";
 import { pool } from "../../db";
 import { upsertUser, getUser } from "./storage";
 import * as client from "openid-client";
+import { logError } from "../../requestLogger";
 
 if (!process.env.REPLIT_DEPLOYMENT && !process.env.ISSUER_URL) {
   console.warn("Running outside Replit - Auth will be disabled");
@@ -80,7 +81,7 @@ export async function setupAuth(app: Express): Promise<void> {
   try {
     oidcConfig = await client.discovery(new URL(issuerUrl), clientId, clientSecret);
   } catch (error) {
-    console.error("Failed to discover OIDC configuration:", error);
+    logError("Failed to discover OIDC configuration:", error);
     return;
   }
 
@@ -155,7 +156,7 @@ export async function setupAuth(app: Express): Promise<void> {
 
       res.redirect("/");
     } catch (error) {
-      console.error("Auth callback error:", error);
+      logError("Auth callback error:", error);
       res.redirect("/");
     }
   });
@@ -163,7 +164,7 @@ export async function setupAuth(app: Express): Promise<void> {
   app.get("/api/logout", (req, res) => {
     req.session.destroy((err) => {
       if (err) {
-        console.error("Logout error:", err);
+        logError("Logout error:", err);
       }
       res.redirect("/");
     });
