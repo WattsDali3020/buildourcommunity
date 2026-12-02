@@ -1,5 +1,5 @@
 {
- "run_id": "DV-e8eb718-20261201",
+ "run_id": "DV-e8eb718-20261201-r01",
  "run_kind": "COUNTY RUN",
  "source": "U.S. Census Bureau, American Community Survey 5-year, 2020-2024",
  "tables": {
@@ -10,20 +10,20 @@
  "spec": "distress_vacancy_feed.md FROZEN PR3 / v1.3-r02 (Modeler)",
  "files": {
   "us_counties.json": {
-   "sha256": "fc083e4ead618467254ddee1d9011195992310a0c93670c121075d01555ab8ea",
-   "bytes": 302004
+   "sha256": "2c62785a2ff4b655318a2b505f5dc92d8132a19b4ddd2ef6faef1f26f8ba6096",
+   "bytes": 302008
   },
   "13_tract.json": {
-   "sha256": "cd2f7b71c17f1e880f575a5e40276ebe694231bee4e9bccce2b1e2873b7abafd",
-   "bytes": 247365
+   "sha256": "f41ba02b3c627683743c36d387584a468c01233c17a92f13116326b4c5846a7c",
+   "bytes": 247369
   },
   "26_tract.json": {
-   "sha256": "9b2e64db2519aa3cf1a915672bcea87291b8eaba0823aa6f64225c44a5089e25",
-   "bytes": 266756
+   "sha256": "c587b12779f1f8cd87cbf7f80aaea073db6d4d1818b8d7b1c30fd0636ca8b41f",
+   "bytes": 266760
   },
   "54_tract.json": {
-   "sha256": "60e433a84cc677289c2c8ee5d09171916809da0b6872aea8a7e9eabe3473be49",
-   "bytes": 54506
+   "sha256": "96dee1a70ec72ed098a0b9ce0db45633feb67944766277f5751eef09012fe394",
+   "bytes": 54510
   }
  },
  "states": {

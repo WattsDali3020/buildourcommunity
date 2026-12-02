@@ -38,7 +38,7 @@ try {
   check("county_card", /Empty or worn-out buildings in this county: Wayne County/.test(txt));
   check("tract_card", /Empty or worn-out buildings in this census tract/.test(txt));
   check("tooltip_text", txt.includes("strictly lower rate"));
-  check("run_label", txt.includes("Run label: COUNTY RUN, DV-e8eb718-20261201"));
+  check("run_label", txt.includes("Run label: COUNTY RUN, DV-e8eb718-20261201-r01"));
   check("no_banned", !/blighted|slum|distress|invest|\$\d/i.test(txt));
   res.layer_files_fetched = fetched.filter((u) => u.includes("/data/vacancy/"));
   check("only_expected_layer_files", res.layer_files_fetched.every((u) => /\/data\/vacancy\/(us_counties|26_tract)\.json$/.test(u)) && res.layer_files_fetched.length === 2, res.layer_files_fetched);

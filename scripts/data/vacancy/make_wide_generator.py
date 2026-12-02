@@ -41,7 +41,7 @@ for _g, _r in counties.items():
                "other_vacant_pctile": None if _rr else pct(srt_cty["other_vacant_rate"], _r["other_vacant_rate"]),
                "pre1960_pctile": None if _rr else pct(srt_cty["pre1960"], _r["pre1960"]),
                "reason": _rr, "raw": {k: _r[k] for k in ("other_vacant_units", "units", "pre1960_units", "yearbuilt_units")}}
-json.dump({"run_id": "DV-e8eb718-20261201", "peer_n": len(pool_cty), "counties": _us}, open(f"{HERE}/us_counties.json", "w"), indent=0)
+json.dump({"run_id": "DV-e8eb718-20261201", "peer_n": len(pool_cty), "counties": _us}, open(f"{HERE}/us_counties.json", "w"), indent=0)  # Modeler bare ID on the intermediate dump only; build_vacancy_layer.py ships DV-e8eb718-20261201-r01 (Auditor R1-1)
 # tests
 def acs_n(cty):''')
 sys.stdout.write(src)

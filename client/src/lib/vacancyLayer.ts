@@ -1,13 +1,13 @@
 // PR3: "Empty or worn-out buildings" layer (ACS only). Pure TypeScript (no React, no DOM).
 // Educational. Proposed design, not live, not an offer.
 // Data: client/public/data/vacancy/{us_counties,13_tract,26_tract,54_tract}.json, built by scripts/data/vacancy/build_vacancy_layer.py
-// from the Modeler's run DV-e8eb718-20261201 (distress_check.py, FROZEN PR3, ACS 2020-2024 5-year; widened to every county in
+// from the Modeler's run DV-e8eb718-20261201 (distress_check.py, FROZEN PR3), shipped and shown as DV-e8eb718-20261201-r01 (Auditor R1-1); widened to every county in
 // GA/MI/WV by a path-and-export-only patch). Percentile = share of peers strictly below (bisect_left/n), not mid-rank.
 // This layer does NOT change the demand bars (AP-15) and there is no composite (AP-16): two readings, shown separately.
 // Wording: Legal pr2_pr3_page_wording_20261201.md sec. 3 (sha 8e89d532), verbatim where marked LEGAL; percentile tooltip
 // verbatim from the Modeler's distress_vacancy_feed.md sec. 5 (FactChecker v6); lines marked BUILDER are flagged for Legal.
 
-export const VACANCY_RUN_ID = "DV-e8eb718-20261201";
+export const VACANCY_RUN_ID = "DV-e8eb718-20261201-r01";  // Auditor R1-1: displayed/shipped label; Modeler files keep the bare ID
 export const VACANCY_RUN_KIND = "COUNTY RUN";
 export const VACANCY_STATES = ["13", "26", "54"] as const;
 
@@ -53,7 +53,7 @@ export const VACANCY_COPY = {
   groupCounty: "census tracts in this county with population of at least 300 and at least 50 housing units",
   groupState: (state: string) => `census tracts in ${state} with population of at least 300 and at least 50 housing units; this county has too few to compare internally`,
   pctLine: (p: number, group: string) => `Percentile: ${p.toFixed(1)}, compared with ${group}.`,
-  runLabel: `Run label: COUNTY RUN, DV-e8eb718-20261201 \u2014 December 1, 2026 (America/New_York).`,
+  runLabel: `Run label: COUNTY RUN, DV-e8eb718-20261201-r01 \u2014 December 1, 2026 (America/New_York).`,
   source: "U.S. Census Bureau \u2014 American Community Survey 5-year, tables B25004, B25001 and B25034 \u2014 2020-2024 \u2014 used for: Empty or worn-out buildings.",
   /** LEGAL pr23 check (95a5e604) optional line, next to the source notes. */
   moeNote: "ACS figures are survey estimates with margins of error; small areas can swing year to year.",

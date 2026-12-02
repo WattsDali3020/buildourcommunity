@@ -60,7 +60,8 @@ t("Legal 12:41 AM ET Dec 2 (pr23_vacancy_strings_check_20261202.md, sha 95a5e604
 t("percentile tooltip verbatim from the Modeler's feed (FactChecker v6); run label COUNTY RUN + DV run ID", () => {
   assert.equal(V.pctTooltip, "The percentile is the share of other areas in the same comparison group with a strictly lower rate. It is not a score and not a label for any home or owner.");
   if (need(FEED)) assert.ok(fs.readFileSync(FEED, "utf8").includes("`" + V.pctTooltip + "`"));
-  assert.equal(V.runLabel, "Run label: COUNTY RUN, DV-e8eb718-20261201 \u2014 December 1, 2026 (America/New_York).");
+  assert.equal(V.runLabel, "Run label: COUNTY RUN, DV-e8eb718-20261201-r01 \u2014 December 1, 2026 (America/New_York).");  // Auditor R1-1
+  assert.equal(VACANCY_RUN_ID, "DV-e8eb718-20261201-r01");
   assert.equal(US.run_id, VACANCY_RUN_ID); assert.equal(US.run_kind, "COUNTY RUN"); for (const f of Object.values(TR)) assert.equal(f.run_id, VACANCY_RUN_ID);
 });
 

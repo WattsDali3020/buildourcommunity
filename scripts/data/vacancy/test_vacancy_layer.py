@@ -38,7 +38,7 @@ def shipped(name): return json.load(open(os.path.join(OUT, name)))
 class Shipped(unittest.TestCase):
     def test_index_hashes_and_run(self):
         idx = json.load(open(os.path.join(OUT, "index.json")))
-        self.assertEqual(idx["run_id"], "DV-e8eb718-20261201"); self.assertEqual(idx["run_kind"], "COUNTY RUN")
+        self.assertEqual(idx["run_id"], "DV-e8eb718-20261201-r01"); self.assertEqual(idx["run_kind"], "COUNTY RUN")
         self.assertEqual(sorted(idx["files"]), ["13_tract.json", "26_tract.json", "54_tract.json", "us_counties.json"])
         for f, e in idx["files"].items():
             b = open(os.path.join(OUT, f), "rb").read()

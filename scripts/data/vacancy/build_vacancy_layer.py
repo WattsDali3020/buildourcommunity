@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """PR3: "Empty or worn-out buildings" layer (ACS only). Builds client/public/data/vacancy/ from the Modeler's distress
-generator output (run DV-e8eb718-20261201, distress_check.py, FROZEN PR3), widened to every county in GA/MI/WV plus all US
+generator output (Modeler run DV-e8eb718-20261201, distress_check.py, FROZEN PR3; shipped label DV-e8eb718-20261201-r01, Auditor R1-1), widened to every county in GA/MI/WV plus all US
 county rows by a path-and-export-only patch (make_wide_generator.py). Rates, floors, peer sets and percentiles are the
 Modeler's, copied, never recomputed or filled from a neighbor (AP-30/31). Percentile = share of peers strictly below
 (bisect_left/n), not mid-rank.
@@ -19,7 +19,7 @@ units (fewer than 50 housing units), pop (population under 300), small (count un
 import argparse, gzip, hashlib, io, json, os, tarfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-RUN_ID = "DV-e8eb718-20261201"
+RUN_ID = "DV-e8eb718-20261201-r01"  # Auditor R1-1: shipped/displayed label; the Modeler's JSON keeps the bare ID
 RUN_KIND = "COUNTY RUN"   # AP-73: display label, same rule as the bars (hub R1-2); the Modeler's own JSON keeps its internal label
 STATES = ("13", "26", "54")
 MIN_COUNT = 5
