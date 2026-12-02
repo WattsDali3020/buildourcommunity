@@ -11,4 +11,8 @@ if (!process.env.DATABASE_URL) {
 }
 
 export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+// An idle client error (for example a dropped connection) must not crash the process.
+pool.on("error", (err) => {
+  console.error("[db] idle client error:", err.message);
+});
 export const db = drizzle(pool, { schema });

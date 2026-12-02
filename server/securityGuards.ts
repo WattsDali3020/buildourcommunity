@@ -100,3 +100,52 @@ export function toPublicWish(wish: Record<string, any>) {
   const { id, title, description, category, location, zipCode, votes, createdAt } = wish;
   return { id, title, description, category, location, zipCode, votes, createdAt };
 }
+
+// ---- async error handling (M1) ----
+import type { Express, ErrorRequestHandler, RequestHandler } from "express";
+
+export function isOneOf(value: unknown, allowed: readonly string[]): boolean {
+  return typeof value === "string" && allowed.includes(value);
+}
+
+function wrapHandler(fn: unknown): unknown {
+  if (Array.isArray(fn)) return fn.map(wrapHandler);
+  // Skip non-functions and 4-argument error handlers.
+  if (typeof fn !== "function" || fn.length >= 4) return fn;
+  const wrapped: RequestHandler = (req, res, next) => {
+    try {
+      const result = (fn as RequestHandler)(req, res, next) as unknown;
+      if (result && typeof (result as Promise<unknown>).catch === "function") {
+        (result as Promise<unknown>).catch(next);
+      }
+    } catch (err) {
+      next(err);
+    }
+  };
+  return wrapped;
+}
+
+/**
+ * Express 4 does not catch rejected promises from async handlers. Wrap the route
+ * registration methods so a rejection is passed to next(err) and answered with a 500.
+ * Call before any routes are registered.
+ */
+export function installAsyncErrorHandling(app: Express): void {
+  for (const method of ["get", "post", "put", "patch", "delete", "all"] as const) {
+    const original = (app as any)[method].bind(app);
+    (app as any)[method] = (...args: unknown[]) => {
+      // app.get("setting") with a single string argument is the settings getter.
+      if (method === "get" && args.length === 1) return original(...args);
+      return original(...args.map(wrapHandler));
+    };
+  }
+}
+
+// Final error handler: log the error, answer with a safe message, never rethrow.
+export const apiErrorHandler: ErrorRequestHandler = (err, _req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status = Number(err?.status || err?.statusCode) || 500;
+  const safeStatus = status >= 400 && status < 600 ? status : 500;
+  if (safeStatus >= 500) console.error("[error]", err?.message ?? err);
+  res.status(safeStatus).json({ message: safeStatus >= 500 ? "Internal Server Error" : err?.message || "Request failed" });
+};

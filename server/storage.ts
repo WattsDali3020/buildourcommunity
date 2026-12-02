@@ -73,7 +73,7 @@ export interface IStorage {
     paymentMethod: string;
     phase: string;
     votingPower?: number;
-    status: string;
+    status: TokenPurchase["status"];
     paymentIntentId?: string;
   }): Promise<TokenPurchase>;
   updatePurchaseStatus(id: string, status: TokenPurchase["status"]): Promise<TokenPurchase | undefined>;
@@ -581,7 +581,7 @@ export class MemStorage implements IStorage {
     paymentMethod: string;
     phase: string;
     votingPower?: number;
-    status: string;
+    status: TokenPurchase["status"];
     paymentIntentId?: string;
   }): Promise<TokenPurchase> {
     const id = randomUUID();
