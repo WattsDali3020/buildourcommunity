@@ -4,7 +4,6 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { PortfolioOverview } from "@/components/PortfolioOverview";
 import { TransactionHistory } from "@/components/TransactionHistory";
-import { KYCVerification } from "@/components/KYCVerification";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -72,7 +71,7 @@ function getAchievements(holdings: TokenHolding[], totalTokens: number, totalVot
     {
       id: "community-champion",
       title: "Community Champion",
-      description: "Accumulate 100 tokens across all properties",
+      description: "Help fund or back a proposed project",
       icon: Users,
       category: "community",
       earned: totalTokens >= 100,
@@ -94,7 +93,7 @@ function getAchievements(holdings: TokenHolding[], totalTokens: number, totalVot
     {
       id: "diamond-hands",
       title: "Diamond Hands",
-      description: "Hold tokens for 30+ days",
+      description: "Help fund or back a proposed project",
       icon: Shield,
       category: "milestone",
       earned: false,
@@ -104,7 +103,7 @@ function getAchievements(holdings: TokenHolding[], totalTokens: number, totalVot
     {
       id: "whale-investor",
       title: "Community backer",
-      description: "Own 500+ tokens total",
+      description: "Help fund or back a proposed project",
       icon: Star,
       category: "milestone",
       earned: totalTokens >= 500,
@@ -168,7 +167,7 @@ function AchievementCard({ achievement }: { achievement: Achievement }) {
           )}
         </div>
         <p className="text-xs text-muted-foreground mt-0.5">{achievement.description}</p>
-        {!achievement.earned && achievement.maxProgress > 1 && (
+        {!achievement.earned && achievement.maxProgress > 1 && !["community-champion", "diamond-hands", "whale-investor"].includes(achievement.id) && (
           <div className="mt-2">
             <Progress value={progressPercent} className="h-1.5" />
             <p className="text-xs text-muted-foreground mt-1">
@@ -520,8 +519,6 @@ export default function Dashboard() {
             </div>
 
             <div className="space-y-6">
-              <KYCVerification user={user} />
-
               <Card>
                 <CardHeader>
                   <CardTitle className="text-lg">If a project does not go forward</CardTitle>
@@ -605,7 +602,6 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
-          <RefundRequestSection holdings={holdings} user={user} />
 
           <BuilderLeagueCard
             holdings={holdings}

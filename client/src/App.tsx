@@ -23,7 +23,6 @@ import Grants from "@/pages/grants";
 import DemandDashboard from "@/pages/demand-dashboard";
 import FounderDashboard from "@/pages/founder-dashboard";
 import Treasury from "@/pages/treasury";
-import Transfers from "@/pages/transfers";
 import Terms from "@/pages/terms";
 import Privacy from "@/pages/privacy";
 import RiskDisclosure from "@/pages/risk-disclosure";
@@ -56,7 +55,6 @@ function Router() {
       <Route path="/command" component={CherokeeCommandPage} />
       <Route path="/founder" component={FounderDashboard} />
       <Route path="/treasury" component={Treasury} />
-      <Route path="/transfers" component={Transfers} />
       <Route path="/terms" component={Terms} />
       <Route path="/privacy" component={Privacy} />
       <Route path="/risk-disclosure" component={RiskDisclosure} />

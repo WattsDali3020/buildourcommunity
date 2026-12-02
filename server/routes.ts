@@ -172,6 +172,7 @@ export async function registerRoutes(
       "/api/purchase",
       "/api/purchase/confirm",
       "/api/webhooks/stripe",
+      "/api/user/kyc",
     ],
     (_req: Request, res: Response) => {
       res.status(404).json({ error: "Not found" });
