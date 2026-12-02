@@ -6,11 +6,11 @@ import { ArrowRight, CheckCircle2, Shield, DollarSign, Vote } from "lucide-react
 const keyPoints = [
   {
     icon: DollarSign,
-    text: "Start investing with just $12.50",
+    text: "Help fund or back a proposed project",
   },
   {
     icon: Shield,
-    text: "3% APR investor protection guarantee",
+    text: "Educational. Proposed design, not live, not an offer.",
   },
   {
     icon: Vote,
@@ -27,11 +27,11 @@ export function SummaryPanel() {
             <div className="flex flex-col lg:flex-row items-center gap-8">
               <div className="flex-1">
                 <h2 className="text-2xl lg:text-3xl font-semibold mb-4">
-                  Ready to own a piece of real estate?
+                  Ready to help fund a neighboring-community project?
                 </h2>
                 <p className="text-muted-foreground mb-6">
-                  Join 2,400+ community investors who are earning returns while revitalizing 
-                  neighborhoods across America. Here's what you get:
+                  Residents can help fund or back proposed projects that support homes, shops, and jobs.
+                  Educational. Proposed design, not live, not an offer.
                 </p>
                 <div className="space-y-3 mb-6">
                   {keyPoints.map((point) => (
@@ -47,7 +47,7 @@ export function SummaryPanel() {
               <div className="flex flex-col items-center lg:items-end gap-4 w-full lg:w-auto">
                 <Link href="/properties">
                   <Button size="lg" className="w-full lg:w-auto" data-testid="button-summary-invest">
-                    Start Investing Now
+                    Explore projects
                     <ArrowRight className="ml-2 h-5 w-5" />
                   </Button>
                 </Link>
