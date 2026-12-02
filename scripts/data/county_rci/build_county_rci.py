@@ -34,6 +34,7 @@ import argparse, csv, hashlib, importlib.util, io, json, math, os, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ENGINE_PATH = os.path.join(HERE, "engine", "forrester.py")
+RUN_ID = "county-rci-20261201-r01"   # <project_id>-<YYYYMMDD>-r<NN>; no general run registry on the box (AUTO_PICK)
 SPEC_SHA256 = "afd33e438973b13fc3345dec298affb07bf540d16202c77ccaa672d605f1f952"   # equation_spec.md v1.2
 ENGINE_SHA256 = "5b40dbf96120472ba31d2c29a58fbc12871c3e59a3bb3eac7009f8733140364d"
 ACS_TABLES = ["b01003", "b19301", "c24010", "b25024", "b25034", "b25001", "b25002", "b23025", "b17001", "b25064"]
@@ -165,7 +166,8 @@ def compute(D, cbp, C7):
         u = {"total": E("b25024", g, 1), "1_detached": E("b25024", g, 2), "1_attached": E("b25024", g, 3), "2_units": E("b25024", g, 4),
              "3_4_units": E("b25024", g, 5), "5_9_units": E("b25024", g, 6), "mobile_home": E("b25024", g, 10)}
         yb = E("b25034", g, 1)
-        pre60 = sum(E("b25034", g, i) or 0 for i in (9, 10, 11)); post00 = sum(E("b25034", g, i) or 0 for i in (2, 3, 4))
+        l60 = [E("b25034", g, i) for i in (9, 10, 11)]; l00 = [E("b25034", g, i) for i in (2, 3, 4)]
+        pre60 = None if None in l60 else sum(l60); post00 = None if None in l00 else sum(l00)   # fail closed (no `or 0` fill)
         c = cbp.get(g)
         acs = {"population": pop, "per_capita_income": E("b19301", g, 1),
                "pct_mgmt_prof_occ": ratio(mg, occ), "pct_service_occ": ratio(sv, occ), "pct_sales_office_occ": ratio(so, occ),
@@ -273,7 +275,9 @@ def build(acs_dir, cbp_zip, bnd_zip, out_dir, cbp19_zip, c24070_path):
             rec["wj"] = [int(round(raw["W_total"])), int(raw["J_total"])]   # private-universe resident workers, all CBP jobs
             if raw["dc"]: rec["dc"] = raw["dc"]
             if raw["J_total"] and raw["W_total"] / raw["J_total"] < JC_CUT: rec["job_center"] = True
-        if gcounts: rec["Cd"] = gcounts["driver"]["C"]; rec["Id"] = gcounts["driver"]["I"]   # [naics2, job change, net change, CBP 2023 noise flag]
+        if gcounts:
+            rec["Cj"] = list(gcounts["C"]); rec["Ij"] = list(gcounts["I"])   # [jobs 2019, jobs 2023], same sector split
+            rec["Cd"] = gcounts["driver"]["C"]; rec["Id"] = gcounts["driver"]["I"]   # [naics2, job change, net change, CBP 2023 noise flag]
         flags = []
         if raw and raw["J_C"] < LOW_N: flags.append("C")
         if raw and raw["J_I"] < LOW_N: flags.append("I")
@@ -304,6 +308,7 @@ def build(acs_dir, cbp_zip, bnd_zip, out_dir, cbp19_zip, c24070_path):
     fstats = res["feature_stats"]
     meta = {
         "title": "County R/C/I demand bars (static, precomputed)",
+        "run_id": RUN_ID, "run_kind": "ANALOG", "run_date": "2026-12-01",
         "label": "ANALOG-none (no project). Model reading from Daniel's nine-bar Forrester engine; peer-relative; not a forecast. Educational. Proposed design, not live, not an offer.",
         "spec": "Forrester Systems Modeler equation_spec.md v1.2 (sha256 %s) sections 3-4, run RCI-e8eb718-20261201" % SPEC_SHA256,
         "national_private_workers_per_job": round(NAT_WJ, 4), "job_center_cut": round(JC_CUT, 4),
@@ -318,8 +323,8 @@ def build(acs_dir, cbp_zip, bnd_zip, out_dir, cbp19_zip, c24070_path):
             "low_n": "flag when a job count (2023, or 2019 or 2023 for growth) is below %d; the number is not changed" % LOW_N},
         "scale": "0 to 100. 50 = the typical U.S. county. Above 50: more resident workers of that kind than local jobs of that kind (C, I) or housing indicators above the typical county (R). Two standard deviations from typical saturate at 0 or 100.",
         "mapping": {"R": {"group": "Housing", "bars": ["housing_premium", "housing_worker", "housing_underemployed"]},
-                    "C": {"group": "Business", "bars": ["business_new_enterprise", "business_mature", "business_declining_industry"]},
-                    "I": {"group": "Labor", "bars": ["labor_managerial", "labor_labor", "labor_underemployed"]}},
+                    "C": {"group": "Workers and jobs (not engine bars)", "bars": []},
+                    "I": {"group": "Workers and jobs (not engine bars)", "bars": []}},
         "bars": {k: {"label": eng.BARS[k]["label"], "group": eng.BARS[k]["group"], "polarity": eng.BARS[k]["polarity"],
                      "components": [{"feature": f, "weight": w, "sign": s} for f, w, s in eng.BARS[k]["components"]], "notes": eng.BARS[k]["notes"]} for k in BARS9},
         "features": {k: {"formula": ("no nationwide public source; null for every county" if k == "commercial_tax_rate" else eng.FEATURES[k][2]), "peer_mean": fstats[k]["mean"], "peer_sd": fstats[k]["sd"], "peer_n": fstats[k]["n"]} for k in DETAIL_FEATURES},

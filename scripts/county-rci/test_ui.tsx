@@ -4,10 +4,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import React from "react";
-import { COPY, METHOD_NOTES, SUB_COPY, SECTOR_COPY, HOUSING_COPY, percentileText, bannedHits, colorFor, describe, fmt, isStale, sourceLine, type CountyRciData, type CountyRec } from "../../client/src/lib/countyRci";
+import { COPY, METHOD_NOTES, runLabel, inputRows, detailValue, SUB_COPY, SECTOR_COPY, HOUSING_COPY, percentileText, bannedHits, colorFor, describe, fmt, isStale, sourceLine, type CountyRciData, type CountyRec } from "../../client/src/lib/countyRci";
 
 (globalThis as any).React = React; // tsx compiles with the classic JSX runtime
 const { CountyBarsPanel, PageStatement } = await import("../../client/src/components/county-map/CountyBarsPanel");
+const { MapShell, SHELL_COPY } = await import("../../client/src/components/county-map/MapShell");
 const data: CountyRciData = JSON.parse(fs.readFileSync("client/public/data/county-rci/county_rci.json", "utf8"));
 const detail = JSON.parse(fs.readFileSync("client/public/data/county-rci/county_rci_detail.json", "utf8"));
 const by = new Map<string, CountyRec>(data.counties.map((c) => [c.g, c]));
@@ -19,7 +20,8 @@ t("required Legal copy is present verbatim", () => {
   assert.equal(COPY.header, "County early estimates");
   assert.ok(COPY.subhead.endsWith("Educational. Proposed design, not live, not an offer."));
   assert.equal(COPY.perBar, "Early estimate \u2014 model output, not an appraisal, not a valuation, not advice.");
-  assert.equal(COPY.missing, "Not scorable. We only use that county\u2019s own data. We do not show a guessed number.");
+  assert.equal(COPY.missing, "Not scorable. We never fill this county's figures with another county's data, and we do not show a guessed number. Other counties' data are used only as the comparison group.");
+  assert.equal(COPY.whatItIs, "Early, automated estimates for educational use. Uses this county's own public data, compared with all US counties. Each bar shows how this county ranks against all US counties; it is not a count or dollar amount of demand.");
 });
 
 const allHtml: string[] = [];
@@ -68,8 +70,50 @@ t("v1.2: homes shows its three housing readings; sector lists shown for C and I"
   assert.ok(text(allHtml[0]).includes("Factories, warehouses & trucking"));
 });
 t("hub pick: 'only that county' sentence replaced exactly; Builder peer note dropped", () => {
-  assert.ok(COPY.whatItIs.includes("Uses this county\u2019s own public data, compared with all US counties.")); assert.ok(!/only for that county/.test(COPY.whatItIs));
+  assert.ok(COPY.whatItIs.includes("Uses this county's own public data, compared with all US counties.")); assert.ok(!/only for that county/.test(COPY.whatItIs));
   assert.ok(!("peer" in METHOD_NOTES));
+});
+t("Auditor 1: run label carries the run ID, ANALOG, date and comparison group", () => {
+  assert.equal(data.meta.run_id, "county-rci-20261201-r01"); assert.ok(/^county-rci-\d{8}-r\d{2}$/.test(data.meta.run_id));
+  const rl = runLabel(data.meta);
+  assert.equal(rl, "ANALOG \u2014 run ID county-rci-20261201-r01 \u2014 Dec 1, 2026 (America/New_York). Comparison group: all US counties, American Community Survey 2020-2024 and County Business Patterns 2019 and 2023.");
+  const html = renderToStaticMarkup(React.createElement(PageStatement, { meta: data.meta })); assert.ok(text(html).includes("run ID county-rci-20261201-r01"));
+});
+t("Auditor 2: /map uses the minimal shell (no site Header/Footer); full page copy has no banned words", () => {
+  const src = fs.readFileSync("client/src/pages/county-map.tsx", "utf8");
+  assert.ok(!/components\/Header|components\/Footer|<Header|<Footer/.test(src)); assert.ok(src.includes("<MapShell>"));
+  const literals = (src.match(/>[^<>{}]+</g) ?? []).map((x) => x.slice(1, -1)).filter((x) => !/[;=()\[\]]/.test(x)).concat(src.match(/"[^"\n]{4,}"/g) ?? []);
+  for (const l of literals) assert.deepEqual(bannedHits(l), [], l);
+  const c = by.get("13121")!;
+  const page = renderToStaticMarkup(React.createElement(MapShell, null,
+    React.createElement(CountyBarsPanel, { county: c, meta: data.meta, detail: detail["13121"], today: new Date("2026-12-01") }),
+    React.createElement(PageStatement, { meta: data.meta })));
+  const tx = text(page); assert.deepEqual(bannedHits(tx), [], tx.slice(0, 300));
+  for (const w of ["Invest", "Token", "SPV", "escrow", "Cherokee County alpha"]) assert.ok(!tx.includes(w), w);
+  assert.ok(tx.includes(SHELL_COPY.footer));
+});
+t("Auditor 4: nine-bar detail only under homes; storefronts and industrial list their real inputs incl. driver and noise flag", () => {
+  const html = allHtml[0];
+  assert.equal((html.match(/Nine-bar detail behind this figure/g) ?? []).length, 1); assert.ok(html.includes('data-testid="nine-bar-R"'));
+  assert.ok(html.includes('data-testid="inputs-C"') && html.includes('data-testid="inputs-I"'));
+  const rows = inputRows(by.get("13057")!, "C").map((r) => r.label + ": " + r.value).join(" | ");
+  assert.ok(rows.includes("Resident workers of this kind: 89,686") && rows.includes("Local jobs of this kind, 2023: 50,845") && rows.includes("Workers per local job (ratio): 1.76"), rows);
+  assert.ok(rows.includes("Largest sector change: health care and social assistance (NAICS 62), +2,445 jobs, 2019 to 2023 (Census noise flag H: moderate noise)."), rows);
+  assert.deepEqual(data.meta.mapping.C.bars, []); assert.deepEqual(data.meta.mapping.I.bars, []);
+});
+t("Auditor 5: corrections paragraph with a visible TODO contact for Daniel", () => {
+  const tx = text(renderToStaticMarkup(React.createElement(PageStatement, { meta: data.meta })));
+  assert.ok(tx.includes("Corrections: If you own property in the area shown") && tx.includes("[TODO for Daniel: form or email]"));
+});
+t("Auditor 6 + nits: scale says 50 is typical; rent shows $ and source label; detail-load failure is stated", () => {
+  assert.ok(METHOD_NOTES.scale.includes("50 is the typical county") && !/0 is the typical county\)/.test(JSON.stringify(METHOD_NOTES)));
+  assert.equal(detailValue("median_gross_rent", 1799), "$1,799 (ACS 2020\u201324, county, estimate)"); assert.deepEqual(bannedHits(detailValue("median_gross_rent", 1799)), []);
+  assert.ok(text(allHtml[0]).includes("(ACS 2020\u201324, county, estimate)"));
+  const html = renderToStaticMarkup(React.createElement(CountyBarsPanel, { county: by.get("13057")!, meta: data.meta, detail: null, detailError: true }));
+  assert.ok(html.includes('data-testid="detail-error"'));
+});
+t("Legal: never fill from another county: every null bar says Not scorable with a reason (all 3,222)", () => {
+  for (const c of data.counties) for (const k of ["R", "C", "I"] as const) if (c[k] == null) assert.ok(c.x?.[k], c.g + k);
 });
 t("sub-bar copy is clean; percentile text", () => {
   for (const s of [SECTOR_COPY.C, SECTOR_COPY.I, HOUSING_COPY.heading, HOUSING_COPY.note]) assert.deepEqual(bannedHits(s), [], s);
@@ -86,7 +130,7 @@ t("page statement: no banned words, sources with vintage, run label, judgment li
   assert.ok(!/angier/i.test(tx));
 });
 t("method notes and header copy are clean", () => {
-  for (const s of [COPY.header, COPY.subhead, COPY.whatItIs, COPY.whatItIsNot, COPY.countyIntro, COPY.barNote, COPY.runLabel, ...Object.values(COPY.barLabels), ...Object.values(METHOD_NOTES)]) assert.deepEqual(bannedHits(s), [], s);
+  for (const s of [COPY.header, COPY.subhead, COPY.whatItIs, COPY.whatItIsNot, COPY.countyIntro, COPY.barNote, COPY.corrections, ...Object.values(COPY.barLabels), ...Object.values(METHOD_NOTES)]) assert.deepEqual(bannedHits(s), [], s);
 });
 t("banned-word checker catches the words Legal lists", () => {
   for (const w of ["invest", "returns", "ROI", "APR", "yield", "dividend", "price", "token", "raise", "profit", "gain", "appreciation", "guaranteed", "coming soon", "waitlist", "blighted", "pocket of blight", "slum", "distressed", "Angier", "$12.50", "sign up", "appraisal"]) assert.ok(bannedHits(`x ${w} y`).length > 0, w);
