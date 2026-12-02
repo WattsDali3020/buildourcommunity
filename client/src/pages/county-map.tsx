@@ -128,35 +128,35 @@ export default function CountyMapPage() {
 
   return (
     <MapShell>
-        <div className="mx-auto px-4 md:px-10 pt-4 pb-6 md:py-8" style={{ maxWidth: "1200px" }}>
-          <h1 className="font-serif text-2xl md:text-3xl tracking-tight mb-1 md:mb-2">{COPY.header}</h1>
-          <p className="text-xs leading-snug md:text-base text-muted-foreground max-w-3xl mb-3 md:mb-6">{COPY.subhead}</p>
+        <div className="mx-auto px-4 md:px-10 pt-3 pb-6 md:py-8" style={{ maxWidth: "1200px" }}>
+          <h1 className="font-serif text-xl md:text-3xl tracking-tight mb-0.5 md:mb-2">{COPY.header}</h1>
+          <p className="text-[11px] leading-snug md:text-base text-muted-foreground max-w-3xl mb-2 md:mb-6">{COPY.subhead}</p>
           {err && (
             <div role="alert" className="text-sm mb-4 border rounded p-3" data-testid="load-error">
               {PAGE_STATES.loadFailed} <button type="button" className="underline" onClick={() => { fileCache.clear(); loadBase(); }}>Try again</button>
             </div>
           )}
           {!err && !index && <p role="status" aria-live="polite" className="text-sm mb-4" data-testid="loading">{PAGE_STATES.loading}</p>}
-          <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:flex sm:flex-row sm:flex-wrap sm:items-end sm:gap-4 mb-3 sm:mb-4">
-            <label className="text-xs sm:text-sm min-w-0" htmlFor="state-picker">State
-              <select id="state-picker" className="block w-full sm:w-auto min-h-[44px] text-base md:text-sm border rounded px-2 py-2 bg-background" value={st} onChange={(e) => { setSt(e.target.value); pickCounty(null); }} data-testid="state-picker" disabled={!index}>
+          <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 sm:flex sm:flex-row sm:flex-wrap sm:items-end sm:gap-4 mb-2 sm:mb-4">
+            <label className="flex items-center gap-1.5 sm:block text-xs sm:text-sm min-w-0" htmlFor="state-picker">State
+              <select id="state-picker" className={`block ${st ? "w-[4.5rem]" : "w-[8.5rem]"} sm:w-auto min-h-[44px] text-base md:text-sm border rounded px-2 py-2 bg-background`} value={st} onChange={(e) => { setSt(e.target.value); pickCounty(null); }} data-testid="state-picker" disabled={!index}>
                 <option value="">Choose a state</option>
                 {states.map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
             </label>
-            <label className="text-xs sm:text-sm min-w-0" htmlFor="county-picker">County
-              <select id="county-picker" className="block w-full sm:w-auto min-h-[44px] text-base md:text-sm border rounded px-2 py-2 bg-background sm:min-w-[14rem]" value={sel ?? ""} onChange={(e) => pickCounty(e.target.value || null)} disabled={!st} data-testid="county-picker">
+            <label className="flex items-center gap-1.5 sm:block text-xs sm:text-sm min-w-0" htmlFor="county-picker">County
+              <select id="county-picker" className="block w-full min-w-0 sm:w-auto min-h-[44px] text-base md:text-sm border rounded px-2 py-2 bg-background sm:min-w-[14rem]" value={sel ?? ""} onChange={(e) => pickCounty(e.target.value || null)} disabled={!st} data-testid="county-picker">
                 <option value="">Choose a county</option>
                 {inState.map((c) => <option key={c.g} value={c.g}>{c.n}</option>)}
               </select>
             </label>
             <fieldset className="text-sm col-span-2 min-w-0">
-              <legend className="mb-0.5 sm:mb-1 text-xs sm:text-sm">Color the map by</legend>
-              {/* One row on the phone: no wrapping; the row scrolls sideways if the three labels are wider than the screen. */}
-              <div className="flex gap-2 overflow-x-auto whitespace-nowrap -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap sm:overflow-visible" role="radiogroup" aria-label="Color the map by">
+              <legend className="mb-0.5 sm:mb-1 text-[11px] sm:text-sm">Color the map by</legend>
+              {/* One row of three on the phone, nothing clipped: a long label breaks onto two lines inside its own 44px button. */}
+              <div className="grid grid-cols-[auto_1fr_1fr] gap-1.5 sm:flex sm:flex-wrap sm:gap-2" role="radiogroup" aria-label="Color the map by">
                 {BAR_ORDER.map((k) => (
                   <button key={k} type="button" role="radio" aria-checked={bar === k} onClick={() => setBar(k)}
-                    className={`shrink-0 min-h-[44px] px-3 py-2 rounded-full border text-xs sm:text-sm leading-none ${bar === k ? "bg-[#1f2937] text-white border-[#1f2937]" : "bg-background"}`} data-testid={`map-bar-${k}`}>
+                    className={`min-w-0 min-h-[44px] px-2 sm:px-3 py-1 sm:py-2 rounded-2xl sm:rounded-full border text-xs sm:text-sm leading-tight sm:leading-none sm:whitespace-nowrap ${bar === k ? "bg-[#1f2937] text-white border-[#1f2937]" : "bg-background"}`} data-testid={`map-bar-${k}`}>
                     {COPY.barLabels[k].split(" (")[0]}
                   </button>
                 ))}
@@ -167,7 +167,7 @@ export default function CountyMapPage() {
             {/* Phone (below lg) after a county pick: the map is the hero, directly followed by the three summary bars; the legend,
                 geography controls, address search and layers follow. Before a pick the legend stays first, then the map. Desktop unchanged. */}
             <div className="contents lg:block min-w-0">
-              <div className={`${sel ? "order-3" : "order-1"} lg:order-none min-w-0`}><MapLegend level={level} bar={bar} lodesLine={tidx && stEntry ? sourceLineTract(tidx, stFips) : null} /></div>
+              <div className={`${sel ? "order-3" : "order-1"} lg:order-none min-w-0`}><MapLegend level={level} bar={bar} lodesLine={tidx && stEntry ? sourceLineTract(tidx, stFips) : null} showPerBar={!sel} /></div>
               <div className={`relative lg:mt-2 ${sel ? "order-1" : "order-2"} lg:order-none min-w-0`}>
                 <CountyMap geojson={geo} byGeoid={byGeoid} bar={bar} selected={sel} onSelect={pickCounty} areas={areas} pins={pins} onArea={onArea} onZoom={setZoom} basemap={basemap} demand={demandOn} topPins={topPins}
                   initialView={URL0.z && URL0.ll ? { z: URL0.z, ll: URL0.ll } : null} onMove={(z, ll) => setView({ z, ll })} />

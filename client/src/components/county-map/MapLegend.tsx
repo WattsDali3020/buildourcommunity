@@ -2,7 +2,8 @@
 import { COPY, colorFor, type GroupKey } from "@/lib/countyRci";
 import { AREA_BAR_SHORT, TRACT_COPY, type Level } from "@/lib/tractRci";
 
-export function MapLegend({ level, bar, lodesLine }: { level: Level; bar: GroupKey; lodesLine?: string | null }) {
+// showPerBar: false once a county is picked, because the bars panel then shows the early-estimate label (once per first screen).
+export function MapLegend({ level, bar, lodesLine, showPerBar = true }: { level: Level; bar: GroupKey; lodesLine?: string | null; showPerBar?: boolean }) {
   const county = level === "county";
   return (
     <div className="text-xs text-muted-foreground mt-2" role="region" aria-label="Legend" data-testid="map-legend">
@@ -13,10 +14,10 @@ export function MapLegend({ level, bar, lodesLine }: { level: Level; bar: GroupK
         <span>{county ? "above" : "above"}</span>
         <span role="img" aria-label="grey: Not scorable" style={{ background: colorFor(null), width: 28, height: 10, display: "inline-block", border: "1px solid #52525b" }} /><span>Not scorable</span>
       </div>
-      <p className="mt-1">{county
+      <p className="mt-1 text-[11px] leading-snug">{county
         ? "Scale: 0 to 100, 50 is the typical US county. County sources: Census County Business Patterns 2019 and 2023, ACS 2020-2024."
         : `Scale: 0 to 100, 50 is the typical neighborhood among other neighborhoods in this county (other neighborhoods in the state if the county has fewer than 5). ${lodesLine ?? ""}`}</p>
-      <p>{COPY.perBar}</p>
+      {showPerBar && <p className="text-[11px] leading-snug">{COPY.perBar}</p>}
     </div>
   );
 }

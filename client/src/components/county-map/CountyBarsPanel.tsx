@@ -32,13 +32,13 @@ export function CountyBarsPanel({
           const why = reasonText(county, k, meta);
           return (
             <div key={k} data-testid={`bar-${k}`}>
-              {/* The number and the bar are the visual; the per-bar method label stays on every bar, quieter (same colour, smaller). */}
+              {/* The number and the bar are the visual; under each bar only the plain reading. The early-estimate label is shown once, after the three bars. */}
               <div className="flex items-end justify-between gap-3">
                 <h3 className="text-sm font-semibold leading-tight">{COPY.barLabels[k]}</h3>
                 <p className="tabular-nums whitespace-nowrap leading-none">{v == null ? <span className="text-sm">Not scorable</span> : <><span className="text-xl md:text-2xl font-semibold">{fmt(v)}</span><span className="sr-only"> {"\u00b7"} </span></>}</p>
               </div>
               <div className="mt-1"><Bar value={v} label={COPY.barLabels[k]} /></div>
-              <p className="text-[11px] leading-tight mt-1">{v != null && <span className="font-medium">{describe(v)}<span className="text-muted-foreground"> {"\u00b7"} </span></span>}<span className="text-muted-foreground">{COPY.perBar}</span></p>
+              {v != null && <p className="text-[11px] leading-tight mt-0.5 md:mt-1 font-medium">{describe(v)}</p>}
               {why && <p className="text-xs" data-testid={`reason-${k}`}>{COPY.missing} <span className="text-muted-foreground">({why})</span></p>}
               {k === "I" && county.su ? <p className="text-xs text-muted-foreground" data-testid="split-undefined">{meta.reason_codes.SPLIT_UNDEFINED}</p> : null}
               {k === "C" && county.job_center && county.C != null && county.I != null && <p className="text-xs font-medium mt-1" data-testid="job-center" title={SUB_COPY.jobCenterRule}>{SUB_COPY.jobCenter}</p>}
@@ -46,6 +46,7 @@ export function CountyBarsPanel({
             </div>
           );
         })}
+        <p className="text-[11px] leading-snug text-muted-foreground" data-testid="early-estimate">{COPY.perBar}</p>
       </div>
       <div className="mt-4 space-y-3">
         {BAR_ORDER.map((k: GroupKey) => {

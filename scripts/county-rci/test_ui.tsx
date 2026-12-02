@@ -29,11 +29,11 @@ for (const fips of ["13057", "13121", "26163", "54047", "72001", "15005", "48269
   const c = by.get(fips)!; assert.ok(c, fips);
   const html = renderToStaticMarkup(React.createElement(CountyBarsPanel, { county: c, meta: data.meta, detail: detail[fips] ?? null, today: new Date("2026-12-01") }));
   allHtml.push(html);
-  t(`${fips} ${c.n}: no banned words, three bars, per-bar label and sources`, () => {
+  t(`${fips} ${c.n}: no banned words, three bars, early-estimate label once for the three bars, and sources`, () => {
     const tx = text(html);
     assert.deepEqual(bannedHits(tx), [], tx.slice(0, 200));
     for (const k of ["R", "C", "I"]) assert.ok(html.includes(`data-testid="bar-${k}"`));
-    assert.equal((tx.match(/Early estimate \u2014 model output, not an appraisal, not a valuation, not advice\./g) ?? []).length, 3);
+    assert.equal((tx.match(/Early estimate \u2014 model output, not an appraisal, not a valuation, not advice\./g) ?? []).length, 1);
     assert.ok(!tx.includes("Educational. Proposed design, not live, not an offer."), "disclaimer is page-level, once");
     assert.ok(/Sources: .*2020-2024/.test(tx));
   });
