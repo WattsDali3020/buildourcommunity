@@ -65,13 +65,15 @@ await t("our URL: the hash written after a lookup carries only county + tract FI
 await t("static grep: the address path has no storage, console, analytics, beacon, fetch/XHR or error-reporting calls", () => {
   const files = ["client/src/lib/censusGeocoder.ts", "client/src/components/county-map/AddressLookup.tsx", "client/src/lib/mapLoad.ts", "client/src/pages/county-map.tsx"];
   const bad = /localStorage|sessionStorage|indexedDB|document\.cookie|console\.|sendBeacon|gtag|dataLayer|analytics|posthog|mixpanel|segment|Sentry|\bfetch\(|XMLHttpRequest|reportError|onerror\s*=\s*\(?\s*\w*\s*\)?\s*=>\s*\{?[^}]*console/;
-  // The page's one fetch() is the static data-file loader getOnce; every call to it is BASE/TBASE + a file name (never user text).
+  // The page's one fetch() is the static data-file loader getOnce; every call to it is BASE/TBASE/VBASE + a file name (never user text).
   const DATA_LOADER = 'fetch(url).then((r) => { if (!r.ok) throw new Error(url + " " + r.status); return r.json(); })';
   for (const f of files) { const src = fs.readFileSync(f, "utf8").replace(/^\s*\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "").split(DATA_LOADER).join("DATA_LOADER"); const m = src.match(bad); assert.ok(!m, `${f}: ${m?.[0]}`); }
   const pg = fs.readFileSync("client/src/pages/county-map.tsx", "utf8");
   assert.equal(pg.split(DATA_LOADER).length, 2, "exactly one data loader");
   const calls = pg.match(/getOnce<\w+(?:\.\w+)?>\([^)]*\)/g) ?? []; assert.ok(calls.length >= 5);
-  for (const c of calls) assert.ok(/\((BASE|TBASE) \+ ("[\w.]+"|f)\)$/.test(c), c);
+  // PR3 adds VBASE (layer files); stFips is the first two digits of the picked county's FIPS, never typed text.
+  for (const c of calls) assert.ok(/\((BASE|TBASE|VBASE) \+ ("[\w.]+"|f|stFips \+ "_tract\.json")\)$/.test(c), c);
+  assert.ok(/const stFips = sel\?\.slice\(0, 2\) \?\? "";/.test(pg), "stFips comes from the county FIPS");
   const al = fs.readFileSync("client/src/components/county-map/AddressLookup.tsx", "utf8");
   const uses = al.match(/input\.value[^;)]*/g) ?? []; assert.deepEqual(uses.map((s) => s.trim()), ["input.value, { findPlace, transport }", "input.value = \"\""], "input value only goes to submitLookup or is cleared");
   const page = fs.readFileSync("client/src/pages/county-map.tsx", "utf8");

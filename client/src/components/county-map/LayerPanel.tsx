@@ -2,10 +2,12 @@
 // zoning, infrastructure, environmental and ownership are disabled with "Data not connected yet" (no data is loaded for them).
 import type { Basemap } from "@/lib/mapTiles";
 import { LAYER_COPY, PIN_TYPES } from "@/lib/tractRci";
+import { VACANCY_COPY } from "@/lib/vacancyLayer";
 import type { GroupKey } from "@/lib/countyRci";
 
-export function LayerPanel({ demand, onDemand, pins, onPins, basemaps, basemap, onBasemap }: {
+export function LayerPanel({ demand, onDemand, pins, onPins, basemaps, basemap, onBasemap, vacancy, onVacancy }: {
   demand: boolean; onDemand: (v: boolean) => void; pins: boolean; onPins: (v: boolean) => void;
+  vacancy?: boolean; onVacancy?: (v: boolean) => void;
   basemaps: Basemap[]; basemap: Basemap; onBasemap: (b: Basemap) => void;
 }) {
   const bmLabel = (b: Basemap) => (b.id === "usgs" ? "Streets and topography (USGS)" : b.id === "usgs-imagery" ? "Satellite imagery (USGS)" : "OpenStreetMap (development only)");
@@ -19,6 +21,9 @@ export function LayerPanel({ demand, onDemand, pins, onPins, basemaps, basemap, 
           <li key={k} className="flex items-center gap-2"><span aria-hidden="true" style={{ background: PIN_TYPES[k].color, width: 10, height: 10, borderRadius: 9999, display: "inline-block" }} />{PIN_TYPES[k].label} ({PIN_TYPES[k].type})</li>
         ))}
       </ul>
+      {onVacancy && (
+        <label className="flex items-center gap-2 py-1"><input type="checkbox" checked={!!vacancy} onChange={(e) => onVacancy(e.target.checked)} data-testid="layer-vacancy" />{VACANCY_COPY.layerName}</label>
+      )}
       {LAYER_COPY.unconnected.map((l) => (
         <label key={l} className="flex items-center gap-2 py-1 text-muted-foreground" data-testid={`layer-${l.toLowerCase()}`}>
           <input type="checkbox" disabled aria-describedby={`nc-${l}`} />{l} <span id={`nc-${l}`} className="text-xs">({LAYER_COPY.notConnected})</span>
