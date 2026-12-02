@@ -3,7 +3,7 @@
 // tract v1.3 values (comparison group: other neighborhoods in this county; own-state if the county has fewer than 5). Never filled from a neighbour.
 import { HOUSING_LABELS, HOUSING_TOOLTIP } from "@/lib/countyRci";
 import {
-  LEGAL_PR2, S0_NOTE, STATE_NAMES, fallbackText, JOB_CENTER_TRACT, LOW_N_TRACT, DATA_CENTER_NOTE, lodesYearText, runLabelTract, TRACT_COPY, areaBars, areaName, rankLine, type AreaRec, type ShadeLevel, type TractIndex,
+  LEGAL_PR2, S0_NOTE, STATE_NAMES, fallbackText, JOB_CENTER_TRACT, LOW_N_TRACT, DATA_CENTER_NOTE, lodesYearText, runLabelTract, TRACT_CHANGELOG, TRACT_COPY, areaBars, areaName, rankLine, type AreaRec, type ShadeLevel, type TractIndex,
 } from "@/lib/tractRci";
 
 const RUN_DATE = "December 1, 2026 (America/New_York)";
@@ -75,6 +75,7 @@ export function AreaCard({ area, idx, county, state }: { area: AreaRec; idx: Tra
       {area.f?.length ? <p className="text-[11px] text-muted-foreground" data-testid="parent-fallback">{fallbackText(area.f)}</p> : null}
       <p className="text-[11px] text-muted-foreground mt-2" data-testid="area-run-label">{runLabelTract(idx.run_id)}</p>
       <p className="text-[11px] text-muted-foreground" data-testid="area-run-detail">{RUN_DATE}. Comparison group: {group}, {vint}.</p>
+      <p className="text-[11px] text-muted-foreground" data-testid="tract-label-changelog">{TRACT_CHANGELOG}</p>
       <div className="text-[11px] text-muted-foreground" data-testid="area-sources"><span>Sources:</span>{sourceLines(idx, st).map((l) => <p key={l}>{l}</p>)}</div>
     </section>
   );

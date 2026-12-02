@@ -106,7 +106,7 @@ export function runLabel(meta: Pick<CountyRciMeta, "run_id" | "run_kind" | "run_
 export const METHOD_NOTES = {
   // Changelog (hub R1-2): declares the label-only change on the page.
   changelog:
-    "Label change, December 1, 2026: county figures are now labeled COUNTY RUN instead of ANALOG (run ID county-rci-20261201-r02); neighborhood figures use run ID RCI-TRACT-e8eb718-20261201-r01, also COUNTY RUN. This is a label change only; no figure changed.",
+    "Label change, December 1, 2026: county figures are now labeled COUNTY RUN instead of ANALOG (run ID county-rci-20261201-r02). This is a label change only; no figure changed.",
   scale:
     "Scale: 0 to 100, 50 is the typical county. Two standard deviations from typical reach 0 or 100. For storefronts and industrial sites the headline blends two readings equally: resident workers of that kind compared with local jobs of that kind, and local job growth from 2019 to 2023. It is not a forecast.",
   engine:

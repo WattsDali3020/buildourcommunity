@@ -107,7 +107,7 @@ def apply(all_scored, data_dir, states=("13", "26", "54")):
             e.update(LODES[st]); e["data_center_limitation"] = DATA_CENTER_LIMIT
             report["%s_%s" % (st, lv)] = e["counts"][lv]
     index.update({"run_id": RUN_ID, "label": RUN_KIND, "data_center_limitation": DATA_CENTER_LIMIT,
-                  "spec": "equation_spec_tract.md v1.3-r02 (tract freeze); page text from equation_spec.md v1.3-r04 (sha256 87f2e921...); numbers pinned to county v1.3-r02 (ea1f4855...)",
+                  "spec": "equation_spec_tract.md v1.3-r02 (tract freeze); page text from equation_spec.md v1.3-r04, restamped 11:24 PM ET Dec 1, 2026 (sha256 ce619dc2...); numbers pinned to county v1.3-r02 (ea1f4855...)",
                   "rules": {"floor_null_below": 50, "low_n_below": 150, "peers": "same-county areas with population >= 300 (own state when fewer than 5)",
                             "job_center": "workers living here / jobs here below 0.8 x the county ratio, with at least 50 of each", "neighbor_fill": False},
                   "modeler_values": {"script": "tract_bars_recompute.py (research/county_demand_bars_20261201)", "all_scored_sha256": json_sha(all_scored)}})

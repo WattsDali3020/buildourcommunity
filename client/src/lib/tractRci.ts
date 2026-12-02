@@ -3,7 +3,7 @@
 // Data: client/public/data/tract-rci/<state>_<tract|bg>.json, built by scripts/data/tract_rci/build_tract_rci.py
 // then scripts/data/tract_rci/apply_r02.py, which copies the Modeler's r02 values (run RCI-TRACT-e8eb718-20261201-r01, COUNTY RUN;
 // floor <50 -> null, 50-149 LOW_N, same-county peers, JOB_CENTER vs county ratio, no neighbour fill). Page text: equation_spec.md
-// v1.3-r04 (sha256 87f2e921...); numbers pinned to county v1.3-r02 (ea1f4855...).
+// v1.3-r04 as restamped 11:24 PM ET Dec 1, 2026 (sha256 ce619dc2...); numbers pinned to county v1.3-r02 (ea1f4855...).
 // Changelog: Dec 1, 2026 11:30 PM ET, label-only data change: run ID RCI-TRACT-e8eb718-20261201 -> RCI-TRACT-e8eb718-20261201-r01 and
 // kind ANALOG -> COUNTY RUN (hub R1-2). No value changed: 23,215 scored areas re-diffed against the Modeler re-run, 0 value diffs.
 import type { GroupKey } from "@/lib/countyRci";
@@ -59,7 +59,6 @@ export const LEGAL_PR2 = {
   perBar: "Early estimate \u2014 model output, not an appraisal, not a valuation, not advice.",
   notScorable: "Not scorable.",
   nullReason: "Not enough data. This area has fewer than 50 workers or 50 jobs of this kind, so we do not show a number.",
-  runLabel: (runId: string, date: string, group: string, sourceVintage: string) => `ANALOG \u2014 run ID ${runId} \u2014 ${date}. Comparison group: ${group}, ${sourceVintage}.`,
   groupCounty: "other neighborhoods in this county",
   groupState: (state: string) => `other neighborhoods in ${state}`,
   source: (name: string, dataset: string, vintage: string, usedFor: string) => `${name} \u2014 ${dataset} \u2014 ${vintage} \u2014 used for: ${usedFor}.`,
@@ -158,6 +157,8 @@ export const COUNTY_ONLY_DATA_CENTER_CLAUSE = "Data centers are left out.";
 /** Run label on tract and block-group cards (Legal cb1cb183 + hub 11:22 PM: COUNTY RUN, uppercase run ID). */
 export const TRACT_RUN_KIND = "COUNTY RUN";
 export const runLabelTract = (runId: string) => `Run label: ${TRACT_RUN_KIND}, ${runId}`;
+/** Hub R1-2 changelog for the neighborhood figures (kept here, not in countyRci.ts, so #21's county files match #10's). */
+export const TRACT_CHANGELOG = "Neighborhood figures use run ID RCI-TRACT-e8eb718-20261201-r01, also labeled COUNTY RUN. This is a label change only; no figure changed.";
 
 export const AREA_BAR_SHORT: Record<GroupKey, string> = { R: "Homes", C: "Storefronts and local businesses", I: "Factories, warehouses & transport" };
 /** No new commuting or "job surplus" claim (Legal section 2): the rule only, as a plain description. */
