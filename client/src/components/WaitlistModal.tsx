@@ -166,7 +166,7 @@ export function WaitlistModal({ open, onOpenChange }: WaitlistModalProps) {
                     >
                       <div className="flex items-center space-x-3">
                         <RadioGroupItem value="investor" id="investor" data-testid="radio-investor" />
-                        <label htmlFor="investor" className="text-sm font-normal cursor-pointer">Investor</label>
+                        <label htmlFor="investor" className="text-sm font-normal cursor-pointer">I want to help fund</label>
                       </div>
                       <div className="flex items-center space-x-3">
                         <RadioGroupItem value="property_owner" id="property_owner" data-testid="radio-property-owner" />

@@ -16,10 +16,10 @@ export interface LeagueConfig {
 }
 
 export const LEAGUES: LeagueConfig[] = [
-  { id: "gdp", name: "GDP Growth League", description: "Projected 5-year economic output from revitalization investment", scoreLabel: "GDP Score" },
+  { id: "gdp", name: "GDP Growth League", description: "Projected 5-year economic output from revitalization", scoreLabel: "GDP Score" },
   { id: "social", name: "Social Impact League", description: "Jobs created, affordable units, and community benefit metrics", scoreLabel: "Impact Score" },
   { id: "engagement", name: "Engagement League", description: "Phase advancement speed and governance voting participation", scoreLabel: "Engagement" },
-  { id: "builder", name: "Builder League", description: "Personal contribution across all cities you invest in", scoreLabel: "Builder Score" },
+  { id: "builder", name: "Builder League", description: "Personal contribution across all cities you back", scoreLabel: "Builder Score" },
 ];
 
 export interface LeagueCity {
@@ -52,7 +52,6 @@ export interface SeasonInfo {
   startDate: Date;
   endDate: Date;
   daysRemaining: number;
-  bonusPool: number;
   topCities: LeagueCity[];
 }
 
@@ -226,7 +225,6 @@ export function getCurrentSeason(cities: LeagueCity[]): SeasonInfo {
     startDate: seasonStart,
     endDate: seasonEnd,
     daysRemaining,
-    bonusPool: 50000,
     topCities: [...cities].sort((a, b) => {
       const totalA = a.scores.gdp + a.scores.social + a.scores.engagement;
       const totalB = b.scores.gdp + b.scores.social + b.scores.engagement;
