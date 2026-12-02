@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tests for the county R/C/I build. Run: python3 -m unittest scripts/data/county_rci/test_county_rci.py -v  (from repo root)
-Golden: the Modeler's expected values. Authority = golden_v1_2_test_output_lines.txt (v1.2 block, lines 74-94 of county_demand_bars_20261201/test_output.txt sha 00501b17, spec v1.2 sha afd33e43).
+Golden: spec v1.3-r02 (equation_spec.md sha ea1f4855, frozen Dec 1, 2026 ~9:13 PM ET); authority = golden_v1_3_r02_test_output_lines.txt (v1.3-r02 block, lines 96-193 of test_output.txt sha f32bd09e). R and housing bars still match the v1 golden.
 R and the housing bars are unchanged since v1 (golden_v1_test_output_lines.txt). golden_v1_1_test_output_lines.txt is superseded (kept for history; not tested). For
 FIPS 13057, 26163, 54047, 13121. Inputs-dependent tests skip when the pinned input files are not on this machine."""
 import ast, hashlib, json, os, re, unittest, tempfile
@@ -59,7 +59,25 @@ def golden():
 DATA = json.load(open(os.path.join(OUT, "county_rci.json")))
 BY = {c["g"]: c for c in DATA["counties"]}
 
+# Authority (Dec 1, 2026, ~9:16 PM ET): spec v1.3-r02, equation_spec.md sha256 ea1f4855...1c37 (frozen), and the v1.3-r02 block of
+# test_output.txt (sha f32bd09e...f5b4), copied unchanged to golden_v1_3_r02_test_output_lines.txt (lines 96-193).
+GOLD = open(os.path.join(HERE, "golden_v1_3_r02_test_output_lines.txt")).read()
+def r02_list(label):
+    m = re.search(re.escape(label) + r" \(\d+\): ([\d,]+)", GOLD); return sorted(m.group(1).split(","))
+def r02_tests():
+    g = {}
+    for m in re.finditer(r"  (\d{5}) [^:]+: R=(\d+) C=(\S+) I=(\S+) JOB_CENTER=(True|False) \(W/J=([\d.]+)\) LOW_N=(\[.*?\])", GOLD):
+        v = lambda s: None if s == "None" else int(s)
+        g[m.group(1)] = dict(R=int(m.group(2)), C=v(m.group(3)), I=v(m.group(4)), jc=m.group(5) == "True", wj=float(m.group(6)), low=ast.literal_eval(m.group(7)))
+    return g
+
 class Golden(unittest.TestCase):
+    def test_spec_pin(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("b", os.path.join(HERE, "build_county_rci.py")); b = importlib.util.module_from_spec(spec); spec.loader.exec_module(b)
+        self.assertEqual(b.SPEC_SHA256, "ea1f48558b0a3ce89efd3037b9ea2ca5084348d7c1534617db6f4fea7d4e1c37"); self.assertEqual(b.RUN_ID, "county-rci-20261201-r02")
+        self.assertEqual(DATA["meta"]["run_id"], "county-rci-20261201-r02"); self.assertIn("v1.3-r02", DATA["meta"]["spec"])
+
     def test_R_and_housing_bars_unchanged_since_v1(self):
         g = golden(); self.assertEqual(sorted(g), ["13057", "13121", "26163", "54047"])
         for fips, e in g.items():
@@ -67,30 +85,50 @@ class Golden(unittest.TestCase):
             self.assertEqual(round(c["R"]), e["R"], fips)
             for k, v in e["hs"].items(): self.assertAlmostEqual(c["b"][k][0], v, places=3, msg=fips + k)
 
-    def test_v1_2_headlines_sub_bars_drivers_match_modeler_output(self):
-        g = golden12(); self.assertEqual(sorted(g), ["13057", "13121", "26163", "54047"])
+    def test_r02_goldens_and_loving(self):   # hub acceptance: 83/74/59, 53/38/45, 34/73/69 (LOW_N I, I_growth), 74/28/43 JC; Loving null, no badge
+        g = r02_tests(); self.assertEqual(sorted(g), ["13057", "13121", "26163", "54047"])
+        self.assertEqual((g["13057"]["C"], g["13057"]["I"], g["54047"]["C"], g["54047"]["I"], g["13121"]["I"]), (74, 59, 73, 69, 43))
         for fips, e in g.items():
-            c = BY[fips]
-            self.assertEqual(round(c["R"]), e["R"], fips); self.assertEqual(round(c["C"]), e["hC"], fips); self.assertEqual(round(c["I"]), e["hI"], fips)
-            self.assertEqual(bool(c.get("job_center")), e["jc"], fips); self.assertAlmostEqual(c["wj"][0] / c["wj"][1], e["wj"], places=3, msg=fips)
-            self.assertEqual(c.get("low_n", []), e["low"], fips)
-            r = e["raw"]; self.assertEqual(c["w"], [round(r["W_C"]), r["J_C"], round(r["W_I"]), r["J_I"]], fips)
-            self.assertEqual(c["wj"], [round(r["W_cov_total"]), r["J_total"]], fips); self.assertEqual(c.get("dc", 0), r["data_center_jobs_removed"], fips)
-            for k in "CI":
-                w, gr, d, ex = c[k + "w"], c[k + "g"], c[k + "d"], e[k]
-                self.assertEqual(round(w[0]), ex["w"], fips + k); self.assertEqual(round(gr[0]), ex["gr"], fips + k); self.assertAlmostEqual(gr[3], ex["ann"], places=4)
-                self.assertEqual(d, [ex["drv"]["naics2"], ex["drv"]["job_change"], ex["drv"]["net_change"], ex["drv"]["noise_flag_2023"]], fips + k)
+            c = BY[fips]; rd = lambda x: None if x is None else round(x)
+            self.assertEqual((rd(c["R"]), rd(c["C"]), rd(c["I"])), (e["R"], e["C"], e["I"]), fips)
+            self.assertEqual(bool(c.get("job_center")), e["jc"], fips); self.assertEqual(sorted(c.get("low_n", [])), sorted(e["low"]), fips)
+            self.assertAlmostEqual(c["wj"][0] / c["wj"][1], e["wj"], places=3, msg=fips)
+        self.assertIn("48301 Loving County TX: pop=33 R=33 C=None (not enough data) I=None (not enough data) JOB_CENTER=False", GOLD)
+        lv = BY["48301"]; self.assertEqual((round(lv["R"]), lv["C"], lv["I"], bool(lv.get("job_center"))), (33, None, None, False))
+        self.assertEqual(lv["x"], {"C": "BELOW_FLOOR_50", "I": "BELOW_FLOOR_50"}); self.assertEqual(lv["low_n"], ["C", "C_growth", "I", "I_growth"])
 
-    def test_counts_match_spec_v1_2(self):  # test_output.txt v1.2: C null 91, I null 145, JOB_CENTER 206, US ratio 0.9678, cut 0.7742
+    def test_r02_null_lists_split_undefined_and_badges(self):
         cs = DATA["counties"]
-        self.assertEqual(sum(bool(c.get("job_center")) for c in cs), 206)
+        self.assertEqual(sorted(c["g"] for c in cs if c["C"] is None), r02_list("all counties at the floor on C"))
+        self.assertEqual(sorted(c["g"] for c in cs if c["I"] is None), r02_list("all counties at the floor on I"))
+        self.assertEqual(sorted(c["g"] for c in cs if c.get("su")), r02_list("SPLIT_UNDEFINED counties"))
+        self.assertEqual(sum(bool(c.get("job_center")) for c in cs), 204)
+        self.assertEqual(sum(c["R"] is None for c in cs), 0)
         self.assertEqual(DATA["meta"]["national_private_workers_per_job"], 0.9678); self.assertEqual(DATA["meta"]["job_center_cut"], 0.7742)
 
-    def test_null_counts_match_spec(self):  # v1.2: R 0, C 91, I 145 nulls of 3,222
-        n = len(DATA["counties"]); self.assertEqual(n, 3222)
-        self.assertEqual(sum(c["R"] is None for c in DATA["counties"]), 0)
-        self.assertEqual(sum(c["C"] is None for c in DATA["counties"]), 91)
-        self.assertEqual(sum(c["I"] is None for c in DATA["counties"]), 145)
+    def test_r02_z_pool(self):   # "z-pool ln LR_C n=3112 mean=0.2282 sd=0.4164 | ln LR_I n=2965 mean=0.2748 sd=0.5814"
+        m = re.search(r"z-pool ln LR_C n=(\d+) mean=([\d.-]+) sd=([\d.]+) \| ln LR_I n=(\d+) mean=([\d.-]+) sd=([\d.]+)", GOLD)
+        zp = DATA["meta"]["z_pool"]
+        self.assertEqual((zp["C"]["n"], zp["I"]["n"]), (int(m.group(1)), int(m.group(4))))
+        for side, mu, sd in (("C", m.group(2), m.group(3)), ("I", m.group(5), m.group(6))):
+            self.assertAlmostEqual(zp[side]["mean"], float(mu), places=4); self.assertAlmostEqual(zp[side]["sd"], float(sd), places=4)
+
+    def test_r02_extremes_after_floor(self):
+        blk = GOLD.split("remaining 0 or 100 after the floor:")[1].split("4 test counties")[0]
+        rows = re.findall(r"    (\d{5}) pop=\S+ ([CI])=(\d+) W=(\d+) J=(\d+)", blk); self.assertEqual(len(rows), 81)
+        for g, k, v, W, J in rows:
+            c = BY[g]; self.assertEqual(round(c[k]), int(v), (g, k)); i = 0 if k == "C" else 2
+            self.assertEqual((c["w"][i], c["w"][i + 1]), (int(W), int(J)), g)
+
+    def test_no_tshare_fill(self):   # Auditor R2-2 / AP-23
+        src = open(os.path.join(HERE, "build_county_rci.py")).read(); self.assertNotIn("else 1.0", src)
+        for g in ("08111", "13259"): self.assertIsNone(BY[g]["I"], g); self.assertEqual(BY[g]["x"]["I"], "BELOW_FLOOR_50")
+
+    def test_growth_missing_reason_per_county(self):   # FactChecker P15: 28055, 31117 are zero-job cases, not a FIPS change
+        for g in ("28055", "31117"): self.assertEqual(BY[g]["gx"]["C"], "GROWTH_ZERO_JOBS", g)
+        for c in DATA["counties"]:
+            for side in "CI":
+                if c[side + "g"][0] is None and not c["g"].startswith("72") and "w" in c: self.assertIn(side, c.get("gx", {}), (c["g"], side))
 
 class Integrity(unittest.TestCase):
     def test_engine_unmodified(self):
@@ -123,7 +161,9 @@ class Integrity(unittest.TestCase):
         c = BY["54047"]; self.assertEqual(c["low_n"], ["I", "I_growth"]); self.assertIsNotNone(c["I"])
         for c in DATA["counties"]:
             if "w" in c:
-                self.assertEqual(("I" in c.get("low_n", [])), c["w"][3] < 500); self.assertEqual(("C" in c.get("low_n", [])), c["w"][1] < 500)
+                self.assertEqual(("I" in c.get("low_n", [])), min(c["w"][2], c["w"][3]) < 500, c["g"]); self.assertEqual(("C" in c.get("low_n", [])), min(c["w"][0], c["w"][1]) < 500, c["g"])
+                for i, side in ((0, "C"), (2, "I")):
+                    if min(c["w"][i], c["w"][i + 1]) < 50: self.assertIsNone(c[side], c["g"])
 
     def test_meta_has_no_banned_words(self):
         strings = []

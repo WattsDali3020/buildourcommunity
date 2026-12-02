@@ -5,7 +5,7 @@ Educational. Proposed design, not live, not an offer. Draft; merge needs Daniel'
 Builds the static files behind the `/map` page for all 3,222 US county-equivalents. No database, no `db:push`, no network at run time, no secrets.
 
 * `engine/forrester.py` is Daniel's scoring engine, **unmodified** (sha256 `5b40dbf9...364d`, checked on every run). It was outside the repo; it is committed here so the nine bars are the same code that produced `urban-dynamics/data/scores.json`.
-* `build_county_rci.py` implements the Forrester Systems Modeler's county spec v1.2 (`equation_spec.md` sections 3-4 incl. AP-8 sub-bars and AP-18/19 sector split and worker coverage, sha256 `afd33e43...f952`, run `RCI-e8eb718-20261201`). Read the docstring for the equations and the missing-data rules.
+* `build_county_rci.py` implements the Forrester Systems Modeler's county spec v1.3-r02 (`equation_spec.md` sections 3-4 incl. AP-8 sub-bars, AP-18/19 sector split and worker coverage, AP-21 floor of 50, AP-23 no transport/utility fill and z-pool, AP-28 job-center gate; sha256 `ea1f4855...1c37`, frozen Dec 1, 2026; build run ID `county-rci-20261201-r02`). Read the docstring for the equations and the missing-data rules.
 * `pins.json` holds the sha256 of every input. `golden_v1_2_test_output_lines.txt` (authority; v1 lines for R and housing; v1.1 lines superseded, kept for history) hold the Modeler's expected values for FIPS 13057, 26163, 54047 and 13121.
 
 ```
