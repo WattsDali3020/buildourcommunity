@@ -98,9 +98,10 @@ test("register: if the email cannot be sent, the key is removed and not returned
   } finally { refuse = false; }
 });
 
-test("N17-4: registering an email that already has a key looks the same as a new registration, sends nothing and creates nothing", async () => {
+test("N17-4: registering an email that already has a key looks the same as a new registration, creates nothing and sends no key", async () => {
   const first = await post(form("dup1@example.invalid"));
   assert.equal(first.status, 201, first.text);
+  const firstKey = (await pool.query(`SELECT key FROM revitascore_api_keys WHERE owner_email='dup1@example.invalid'`)).rows[0].key;
   const mailsBefore = mails.length;
   const again = await post(form("DUP1@example.invalid"));
   assert.equal(again.status, 201, again.text);
@@ -108,13 +109,25 @@ test("N17-4: registering an email that already has a key looks the same as a new
   assert.equal(again.json.emailed, true);
   assert.equal(again.json.ownerEmail, "dup1@example.invalid");
   assert.equal(again.json.tier, "free");
-  assert.equal(mails.length, mailsBefore, "a second email was sent");
-  assert.equal(Number((await pool.query(`SELECT count(*)::int n FROM revitascore_api_keys WHERE lower(owner_email)='dup1@example.invalid'`)).rows[0].n), 1);
   assert.equal(again.text.includes("already"), false);
+  // Same work as a new registration: one mail goes out, to the address's own owner, without a key.
+  assert.equal(mails.length, mailsBefore + 1, "the duplicate path must send exactly one notice");
+  assert.equal(mails[mails.length - 1].includes(firstKey), false, "the notice must not contain a key");
+  assert.equal(Number((await pool.query(`SELECT count(*)::int n FROM revitascore_api_keys WHERE lower(owner_email)='dup1@example.invalid'`)).rows[0].n), 1);
+});
+
+test("N17-4: if the notice cannot be sent, a duplicate gets the same 502 a new registration would", async () => {
+  await post(form("dup2@example.invalid"));
+  refuse = true;
+  try {
+    const r = await post(form("dup2@example.invalid"));
+    assert.equal(r.status, 502, r.text);
+    assert.equal(Number((await pool.query(`SELECT count(*)::int n FROM revitascore_api_keys WHERE owner_email='dup2@example.invalid'`)).rows[0].n), 1);
+  } finally { refuse = false; }
 });
 
 test("F16-1/N17-2: a failed insert's error, as logged by the app, has no key or email", async () => {
-  const { logError } = await import("./requestLogger");
+  const { logError, dbErrorCode } = await import("./requestLogger");
   const { db } = await import("./db");
   const { revitascoreApiKeys } = await import("@shared/schema");
   const key = "LEAKKEY" + "a".repeat(40);
@@ -123,7 +136,11 @@ test("F16-1/N17-2: a failed insert's error, as logged by the app, has no key or 
   let caught: any;
   try { await db.insert(revitascoreApiKeys).values({ ...values }); } catch (e) { caught = e; }
   assert.ok(caught, "second insert should fail");
-  assert.ok(String(caught.message).includes("leak1@example.invalid"), "premise: the raw drizzle error carries the values");
+  // The values can sit in the message (drizzle 0.44+ wraps the error) or in the driver's `detail`
+  // (this lockfile); check every place so the premise holds on both.
+  const raw = [caught.message, caught.detail, caught.cause?.message, caught.cause?.detail].filter(Boolean).join(" ");
+  assert.ok(raw.includes(key) || raw.includes("leak1@example.invalid"), "premise: the raw error carries the inserted values");
+  assert.equal(dbErrorCode(caught), "23505");
   const logged: unknown[][] = [];
   const orig = console.error;
   console.error = (...a: unknown[]) => { logged.push(a); };

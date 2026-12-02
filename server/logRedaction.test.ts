@@ -4,7 +4,7 @@ import express from "express";
 import { createServer } from "http";
 import type { AddressInfo } from "net";
 process.env.DATABASE_URL ??= "postgres://127.0.0.1:9/none";
-const { requestLogger, maskEmail, redactForLog, describeError, logError } = await import("./requestLogger");
+const { requestLogger, maskEmail, redactForLog, describeError, logError, dbErrorCode } = await import("./requestLogger");
 const { installAsyncErrorHandling, apiErrorHandler } = await import("./securityGuards");
 
 async function serve(lines: string[]) {
@@ -109,4 +109,48 @@ test("N17-1: the notification service logs a masked recipient", async () => {
   const text = logged.join("\n");
   assert.match(text, /p\*\*\*@example\.invalid/);
   assert.equal(text.includes("person@example.invalid"), false);
+});
+
+test("dbErrorCode reads the code from a drizzle-style wrapper (cause) or from the driver error itself", () => {
+  assert.equal(dbErrorCode(Object.assign(new Error("Failed query"), { cause: { code: "23505" } })), "23505");
+  assert.equal(dbErrorCode(Object.assign(new Error("dup"), { code: "23505" })), "23505");
+  assert.equal(dbErrorCode(Object.assign(new Error("x"), { code: "23505", cause: { code: "40001" } })), "40001");
+  assert.equal(dbErrorCode(new Error("plain")), undefined);
+  assert.equal(dbErrorCode(undefined), undefined);
+  assert.match(describeError(Object.assign(new Error("Failed query: insert ... params: k,a@b.co"), { cause: { code: "23505" } })), /\[23505\]/);
+});
+
+test("the shared error handler logs a redacted summary for a database error", async () => {
+  const lines: string[] = [];
+  const app = express();
+  installAsyncErrorHandling(app);
+  app.get("/api/dbfail", async () => { throw Object.assign(new Error("Failed query: insert into k values ($1)\nparams: SECRETKEYSECRETKEYSECRETKEY1,person@example.invalid"), { cause: { code: "23505" } }); });
+  app.use(apiErrorHandler);
+  const server = createServer(app);
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  const orig = console.error;
+  console.error = (...a: unknown[]) => { lines.push(a.join(" ")); };
+  try {
+    const r = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/dbfail`);
+    assert.equal(r.status, 500);
+    assert.equal((await r.text()).includes("SECRETKEY"), false);
+  } finally { console.error = orig; await new Promise<void>((r) => server.close(() => r())); }
+  const text = lines.join("\n");
+  assert.match(text, /23505/);
+  for (const secret of ["SECRETKEY", "person@", "params:", "insert into"]) assert.equal(text.includes(secret), false, `log contains ${secret}`);
+});
+
+test("no server source passes a caught error object straight to console.error or console.warn", async () => {
+  const { readdirSync, readFileSync, statSync } = await import("fs");
+  const { join } = await import("path");
+  const files: string[] = [];
+  const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (p.endsWith(".ts") && !p.endsWith(".test.ts") && !p.endsWith(".livecheck.ts")) files.push(p); } };
+  walk(new URL(".", import.meta.url).pathname);
+  const bad: string[] = [];
+  for (const f of files) {
+    readFileSync(f, "utf8").split("\n").forEach((l, i) => {
+      if (/console\.(error|warn)\([^)]*,\s*(err|error|\w+Err|\w+Error|reason|e)\s*\)/.test(l) && !/safeErrors/.test(f)) bad.push(`${f}:${i + 1}: ${l.trim()}`);
+    });
+  }
+  assert.deepEqual(bad, []);
 });
