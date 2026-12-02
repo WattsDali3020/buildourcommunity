@@ -31,6 +31,22 @@ import {
   getAllProjectTypes as revitascoreGetProjectTypes, 
   isValidProjectType 
 } from "./services/revitascore";
+import {
+  requireSupportedPaymentMethod,
+  ownerResponseUnavailable,
+  omitAccessCode,
+  SECURITY_HOTFIX_DIRECT_PURCHASES_DISABLED,
+  isAdminUserId,
+  isAdminRequest,
+  canManageOffering,
+  canReadSubmission,
+  toPublicNomination,
+  toPublicWish,
+  toPublicServiceBid,
+  toPublicVote,
+  toPublicProfessional,
+} from "./securityGuards";
+import { randomBytes } from "crypto";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -109,7 +125,7 @@ export async function registerRoutes(
 
     res.json({
       property,
-      offering,
+      offering: omitAccessCode(offering),
       phases,
     });
   });
@@ -163,8 +179,10 @@ export async function registerRoutes(
     });
   });
 
-  app.post("/api/purchases/check-eligibility", async (req: Request, res: Response) => {
-    const { userId, phaseId, tokenCount } = req.body;
+  app.post("/api/purchases/check-eligibility", isAuthenticated, async (req: Request, res: Response) => {
+    // The user is always the signed-in user; a userId in the body is ignored.
+    const userId = req.session.userId;
+    const { phaseId, tokenCount } = req.body;
     
     if (!userId || !phaseId || !tokenCount) {
       return res.status(400).json({ error: "Missing required fields" });
@@ -175,6 +193,11 @@ export async function registerRoutes(
   });
 
   app.post("/api/purchases", isAuthenticated, requireKYCApproved, purchaseRateLimit, async (req: Request, res: Response) => {
+    // Security hotfix: this route recorded a purchase and credited holdings without
+    // taking or verifying any payment. It stays closed until a verified-payment flow exists.
+    if (SECURITY_HOTFIX_DIRECT_PURCHASES_DISABLED) {
+      return res.status(403).json({ error: "Direct token purchases are not available." });
+    }
     const userId = req.session.userId!;
     const { offeringId, phaseId, tokenCount, pricePerToken } = req.body;
 
@@ -215,12 +238,18 @@ export async function registerRoutes(
     res.status(201).json(purchase);
   });
 
-  app.get("/api/users/:userId/holdings", async (req: Request, res: Response) => {
+  app.get("/api/users/:userId/holdings", isAuthenticated, async (req: Request, res: Response) => {
+    if (req.params.userId !== req.session.userId && !(await isAdminRequest(req))) {
+      return res.status(403).json({ error: "You can only view your own holdings" });
+    }
     const holdings = await storage.getUserHoldings(req.params.userId);
     res.json(holdings);
   });
 
-  app.get("/api/users/:userId/voting-power/:offeringId", async (req: Request, res: Response) => {
+  app.get("/api/users/:userId/voting-power/:offeringId", isAuthenticated, async (req: Request, res: Response) => {
+    if (req.params.userId !== req.session.userId && !(await isAdminRequest(req))) {
+      return res.status(403).json({ error: "You can only view your own voting power" });
+    }
     const votingPower = await storage.calculateVotingPower(req.params.userId, req.params.offeringId);
     res.json({ votingPower });
   });
@@ -347,20 +376,34 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/property-submissions/:id", async (req: Request, res: Response) => {
+  app.get("/api/property-submissions/:id", isAuthenticated, async (req: Request, res: Response) => {
     const submission = await storage.getPropertySubmission(req.params.id);
     if (!submission) {
       return res.status(404).json({ error: "Submission not found" });
+    }
+    if (!(await canReadSubmission(req.session.userId, submission.ownerId))) {
+      return res.status(403).json({ error: "You can only view your own submissions" });
     }
     
     const documents = await storage.getSubmissionDocuments(submission.id);
     res.json({ submission, documents });
   });
 
-  app.get("/api/property-submissions", async (req: Request, res: Response) => {
+  app.get("/api/property-submissions", isAuthenticated, async (req: Request, res: Response) => {
     const status = req.query.status as string | undefined;
     const ownerId = req.query.ownerId as string | undefined;
     
+    // Only admins may list by status or by another owner. Everyone else sees their own.
+    if (!(await isAdminRequest(req))) {
+      if (ownerId && ownerId !== req.session.userId) {
+        return res.status(403).json({ error: "You can only view your own submissions" });
+      }
+      if (status && !ownerId) {
+        return res.status(403).json({ error: "Admin access required" });
+      }
+      return res.json(await storage.getPropertySubmissionsByOwner(req.session.userId!));
+    }
+
     let submissions;
     if (ownerId) {
       submissions = await storage.getPropertySubmissionsByOwner(ownerId);
@@ -468,7 +511,14 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/property-submissions/:id/documents", async (req: Request, res: Response) => {
+  app.get("/api/property-submissions/:id/documents", isAuthenticated, async (req: Request, res: Response) => {
+    const submission = await storage.getPropertySubmission(req.params.id);
+    if (!submission) {
+      return res.status(404).json({ error: "Submission not found" });
+    }
+    if (!(await canReadSubmission(req.session.userId, submission.ownerId))) {
+      return res.status(403).json({ error: "You can only view documents on your own submissions" });
+    }
     const documents = await storage.getSubmissionDocuments(req.params.id);
     res.json(documents);
   });
@@ -513,7 +563,11 @@ export async function registerRoutes(
     } else {
       nominations = await storage.getPropertyNominations();
     }
-    res.json(nominations);
+    // Owner and nominator details are for admins only.
+    if (await isAdminRequest(req)) {
+      return res.json(nominations);
+    }
+    res.json(nominations.map((n) => toPublicNomination(n)));
   });
 
   app.get("/api/nominations/:id", async (req: Request, res: Response) => {
@@ -522,7 +576,9 @@ export async function registerRoutes(
       return res.status(404).json({ error: "Nomination not found" });
     }
     const votes = await storage.getDesiredUseVotes(nomination.id);
-    res.json({ nomination, votes });
+    const visible = (await isAdminRequest(req)) ? nomination : toPublicNomination(nomination);
+    const admin = await isAdminRequest(req);
+    res.json({ nomination: visible, votes: admin ? votes : votes.map(toPublicVote) });
   });
 
   app.post("/api/nominations/:id/vote", async (req: Request, res: Response) => {
@@ -698,7 +754,7 @@ export async function registerRoutes(
     });
   });
 
-  app.get("/api/owner-response/:token", async (req: Request, res: Response) => {
+  app.get("/api/owner-response/:token", ownerResponseUnavailable, async (req: Request, res: Response) => {
     const decoded = decodeOwnerNotificationToken(req.params.token);
     
     if (!decoded) {
@@ -725,7 +781,7 @@ export async function registerRoutes(
     });
   });
 
-  app.post("/api/owner-response/:token", async (req: Request, res: Response) => {
+  app.post("/api/owner-response/:token", ownerResponseUnavailable, async (req: Request, res: Response) => {
     const decoded = decodeOwnerNotificationToken(req.params.token);
     
     if (!decoded) {
@@ -997,7 +1053,7 @@ export async function registerRoutes(
   });
 
   // Admin submissions endpoint
-  app.get("/api/submissions", async (req: Request, res: Response) => {
+  app.get("/api/submissions", isAuthenticated, isAdmin, async (req: Request, res: Response) => {
     const status = req.query.status as string | undefined;
     let submissions;
     if (status) {
@@ -1250,7 +1306,7 @@ export async function registerRoutes(
   });
 
   // Token purchase endpoint with phase enforcement
-  app.post("/api/purchase", isAuthenticated, requireKYCApproved, purchaseRateLimit, async (req: Request, res: Response) => {
+  app.post("/api/purchase", isAuthenticated, requireSupportedPaymentMethod, requireKYCApproved, purchaseRateLimit, async (req: Request, res: Response) => {
     const userId = req.session.userId;
     if (!userId) {
       return res.status(401).json({ error: "Not authenticated" });
@@ -1362,6 +1418,11 @@ export async function registerRoutes(
       });
     }
 
+    // Fail closed: only a payment method that is verified later may create a purchase.
+    if (paymentMethod !== "usdc") {
+      return res.status(400).json({ error: "Unsupported payment method" });
+    }
+
     const purchase = await storage.createPurchase({
       userId,
       propertyId,
@@ -1372,43 +1433,18 @@ export async function registerRoutes(
       paymentMethod,
       phase,
       votingPower,
-      status: paymentMethod === "usdc" ? "pending_crypto" : "completed",
+      status: "pending_crypto",
     });
 
-    if (paymentMethod === "usdc") {
-      await storage.updatePurchaseReconciliationStatus(purchase.id, "pending_payment");
-      await logAuditEvent({
-        userId,
-        action: "purchase_initiated",
-        targetTable: "token_purchases",
-        targetId: purchase.id,
-        metadata: { reconciliationStatus: "pending_payment", paymentMethod: "usdc", amount },
-        req,
-      });
-    } else {
-      await storage.updatePurchaseReconciliationStatus(purchase.id, "confirmed");
-      await storage.updateOrCreateHolding(userId, offering.id, tokenCount, pricePerToken, votingPower);
-
-      await logAuditEvent({
-        userId,
-        action: "purchase_confirmed",
-        targetTable: "token_purchases",
-        targetId: purchase.id,
-        metadata: { reconciliationStatus: "confirmed", paymentMethod, amount },
-        req,
-      });
-
-      try {
-        if (user.email && user.emailNotificationsEnabled !== false) {
-          const property = await storage.getProperty(propertyId);
-          if (property) {
-            await sendPurchaseConfirmation(user.email, property.name, tokenCount, amount);
-          }
-        }
-      } catch (emailErr) {
-        console.error("[Email] Failed to send purchase confirmation:", emailErr);
-      }
-    }
+    await storage.updatePurchaseReconciliationStatus(purchase.id, "pending_payment");
+    await logAuditEvent({
+      userId,
+      action: "purchase_initiated",
+      targetTable: "token_purchases",
+      targetId: purchase.id,
+      metadata: { reconciliationStatus: "pending_payment", paymentMethod: "usdc", amount },
+      req,
+    });
 
     res.json({ success: true, purchase });
   });
@@ -1572,12 +1608,16 @@ export async function registerRoutes(
         return res.status(404).json({ error: "Offering not found" });
       }
 
+      if (!(await canManageOffering(userId, offeringId))) {
+        return res.status(403).json({ error: "Only the offering owner or an admin can manage invites" });
+      }
+
       if (offering.offeringType !== "private") {
         return res.status(400).json({ error: "This is not a private offering" });
       }
 
       // Generate unique invite code
-      const inviteCode = Math.random().toString(36).substring(2, 10).toUpperCase();
+      const inviteCode = randomBytes(6).toString("hex").toUpperCase();
       
       const expiresAt = expiresInDays 
         ? new Date(Date.now() + expiresInDays * 24 * 60 * 60 * 1000) 
@@ -1604,6 +1644,9 @@ export async function registerRoutes(
   app.get("/api/private-offerings/:offeringId/invites", isAuthenticated, async (req: Request, res: Response) => {
     try {
       const { offeringId } = req.params;
+      if (!(await canManageOffering(req.session.userId, offeringId))) {
+        return res.status(403).json({ error: "Only the offering owner or an admin can view invites" });
+      }
       const invites = await storage.getPrivateOfferingInvitesByOffering(offeringId);
       res.json(invites);
     } catch (error) {
@@ -1636,8 +1679,6 @@ export async function registerRoutes(
             type: "inviteCode", 
             invite: {
               id: invite.id,
-              email: invite.email,
-              inviteeName: invite.inviteeName,
               maxTokens: invite.maxTokens
             }
           });
@@ -1695,7 +1736,7 @@ export async function registerRoutes(
         const property = await storage.getProperty(offering.propertyId);
         const phases = await storage.getOfferingPhases(offeringId);
         return res.json({ 
-          offering, 
+          offering: omitAccessCode(offering), 
           property, 
           phases,
           accessGranted: true,
@@ -1735,7 +1776,7 @@ export async function registerRoutes(
       const phases = await storage.getOfferingPhases(offeringId);
       
       res.json({ 
-        offering, 
+        offering: omitAccessCode(offering), 
         property, 
         phases,
         accessGranted: true,
@@ -1979,7 +2020,8 @@ export async function registerRoutes(
       const allWishes = zipCode 
         ? await storage.getWishesByZipCode(zipCode)
         : await storage.getWishes();
-      res.json(allWishes);
+      // Public list: no email or other private fields.
+      res.json(allWishes.map(toPublicWish));
     } catch (error) {
       console.error("Failed to fetch wishes:", error);
       res.status(500).json({ error: "Failed to fetch wishes" });
@@ -2006,7 +2048,7 @@ export async function registerRoutes(
       if (!wish) {
         return res.status(404).json({ error: "Wish not found" });
       }
-      res.json(wish);
+      res.json(toPublicWish(wish));
     } catch (error) {
       console.error("Failed to upvote wish:", error);
       res.status(500).json({ error: "Failed to upvote wish" });
@@ -2020,7 +2062,8 @@ export async function registerRoutes(
       const bids = zipCode
         ? await storage.getServiceBidsByZipCode(zipCode)
         : await storage.getServiceBids();
-      res.json(bids);
+      // Bidder contact emails are for admins only.
+      res.json((await isAdminRequest(req)) ? bids : bids.map(toPublicServiceBid));
     } catch (error) {
       console.error("Failed to fetch service bids:", error);
       res.status(500).json({ error: "Failed to fetch service bids" });
@@ -2096,7 +2139,7 @@ export async function registerRoutes(
         role: role as string,
       });
       const verified = profiles.filter(p => p.isLicenseVerified);
-      res.json(verified);
+      res.json(verified.map(toPublicProfessional));
     } catch (error) {
       console.error("Failed to fetch professionals:", error);
       res.status(500).json({ error: "Failed to fetch professionals" });
@@ -2106,7 +2149,7 @@ export async function registerRoutes(
   app.get("/api/professionals/available/:county", async (req: Request, res: Response) => {
     try {
       const profiles = await storage.getProfessionalsByCounty(req.params.county);
-      res.json(profiles);
+      res.json(profiles.map(toPublicProfessional));
     } catch (error) {
       console.error("Failed to fetch professionals by county:", error);
       res.status(500).json({ error: "Failed to fetch professionals" });
@@ -2177,7 +2220,13 @@ export async function registerRoutes(
         return res.status(404).json({ error: "Professional profile not found" });
       }
       const endorsementCount = await storage.getEndorsementCount(profile.id);
-      res.json({ ...profile, endorsementCount });
+      // Licence, policy and phone details are visible to the profile owner and admins only;
+      // unverified profiles are not public.
+      const privileged = req.session?.userId && (profile.userId === req.session.userId || (await isAdminRequest(req)));
+      if (!privileged && !profile.isLicenseVerified) {
+        return res.status(404).json({ error: "Professional profile not found" });
+      }
+      res.json({ ...(privileged ? profile : toPublicProfessional(profile)), endorsementCount });
     } catch (error) {
       console.error("Failed to fetch professional:", error);
       res.status(500).json({ error: "Failed to fetch professional" });
