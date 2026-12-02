@@ -20,7 +20,7 @@ const insights = [
   {
     icon: Users,
     title: "Engagement Nudges",
-    description: "Behavioral prompts increase participation and community returns",
+    description: "Behavioral prompts can increase participation in community decisions",
   },
 ];
 
