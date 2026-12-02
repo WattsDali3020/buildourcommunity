@@ -63,3 +63,24 @@ test("isOneOf rejects arrays, empty and unknown values", () => {
   assert.equal(isOneOf("garbage", ["draft"]), false);
   assert.equal(isOneOf(undefined, ["draft"]), false);
 });
+
+test("4xx errors do not echo internal messages unless marked safe; next() is passed on only once", async () => {
+  let seenByNext = 0;
+  const s = await serve((app) => {
+    app.get("/internal4xx", async () => { throw Object.assign(new Error("secret db detail"), { status: 400 }); });
+    app.get("/exposed", async () => { throw Object.assign(new Error("Bad JSON"), { status: 400, expose: true }); });
+    // Handler calls next() and then fails: the follow-up handler must run once, not twice.
+    app.get("/twice", async (_req, _res, next) => { next(); throw new Error("late failure"); }, (_req, res) => { seenByNext++; res.json({ ok: true }); });
+  });
+  try {
+    const a = await fetch(s.base + "/internal4xx");
+    const aText = await a.text();
+    assert.equal(a.status, 400);
+    assert.equal(aText.includes("secret db detail"), false, aText);
+    const b = await fetch(s.base + "/exposed");
+    assert.match(await b.text(), /Bad JSON/);
+    const c = await fetch(s.base + "/twice");
+    assert.equal(c.status, 200);
+    assert.equal(seenByNext, 1);
+  } finally { await s.close(); }
+});
