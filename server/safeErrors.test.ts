@@ -21,7 +21,7 @@ const KEY = "SECRETKEY0123456789abcdef0123456789abcdef0123456789abcd";
 const EMAIL = "victim.person@example.invalid";
 
 let pool: any; let db: any; let revitascoreApiKeys: any;
-const { installSafeConsole, dbErrorCode, globalErrorHandler, stripQueryDetail } = await import("./safeErrors");
+const { installSafeConsole, dbErrorCode, globalErrorHandler, stripQueryDetail, isDbError, summarizeDbError, findDbError, sanitizeArg } = await import("./safeErrors");
 
 before(async () => {
   ({ pool, db } = await import("./db"));
@@ -99,4 +99,44 @@ test("F16-1: the global error handler answers with a generic message and logs a 
 test("stripQueryDetail cuts the SQL and parameters", () => {
   assert.equal(stripQueryDetail("Failed query: insert into x values ($1)\nparams: secret"), "Failed query: [SQL and parameters removed]");
   assert.equal(stripQueryDetail("nothing to see"), "nothing to see");
+});
+
+test("R2-16-A: wrapped causes, AggregateError and JSON.stringify(err) are reduced like the database error itself", async () => {
+  await pool.query(`TRUNCATE revitascore_api_keys CASCADE`);
+  const dbErr = await failingInsert();
+  const wrapped = new Error("could not register", { cause: dbErr });
+  const wrappedTwice = new Error("outer", { cause: new Error("middle", { cause: dbErr }) });
+  const aggregate = new AggregateError([new Error("other"), dbErr], "several failures");
+  for (const e of [wrapped, wrappedTwice, aggregate]) {
+    assert.equal(isDbError(e), true, e.message);
+    assert.equal(findDbError(e), dbErr);
+    assert.match(summarizeDbError(e), /code=23505/);
+  }
+  assert.equal(isDbError(new Error("plain")), false);
+  assert.equal(isDbError(new Error("a", { cause: new Error("b") })), false);
+  const loop: any = new Error("loop"); loop.cause = loop;
+  assert.equal(isDbError(loop), false, "a cause loop must not hang or throw");
+
+  // What the console wrapper writes for each argument (sanitizeArg is the wrapper's per-argument step).
+  const written: string[] = [];
+  const logLine = (...a: unknown[]) => written.push(a.map((x) => { const v = sanitizeArg(x); return typeof v === "string" ? v : JSON.stringify(v); }).join(" "));
+  {
+    logLine("wrapped", wrapped);
+    logLine("wrapped twice", wrappedTwice);
+    logLine("aggregate", aggregate);
+    logLine("json", JSON.stringify(dbErr));
+    logLine("json wrapped", JSON.stringify({ error: dbErr, other: 1 }));
+    logLine("object", { err: aggregate });
+  }
+  const all = written.join("\n");
+  for (const secret of [KEY, EMAIL, "Victim Person", "insert into", "params"]) assert.equal(all.includes(secret), false, `log contains ${secret}: ${all.slice(Math.max(0, all.indexOf(secret) - 80), all.indexOf(secret) + 80)}`);
+  assert.match(all, /code=23505/);
+});
+
+test("stripQueryDetail removes a JSON-shaped query and params and leaves other text alone", () => {
+  const out = stripQueryDetail('before {"query":"insert into \\"k\\" values ($1)","params":["SECRET",\"a@b.co\"],"cause":{"code":"23505"}} after');
+  assert.equal(out.includes("SECRET"), false);
+  assert.equal(out.includes("a@b.co"), false);
+  assert.ok(out.includes('"cause":{"code":"23505"}') && out.includes("before") && out.includes("after"));
+  assert.equal(stripQueryDetail("nothing to remove here"), "nothing to remove here");
 });

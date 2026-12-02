@@ -13,34 +13,66 @@ export function dbErrorCode(err: any): string | undefined {
   return typeof code === "string" ? code : undefined;
 }
 
-export function isDbError(err: any): boolean {
+function isDirectDbError(err: any): boolean {
   if (!err || typeof err !== "object") return false;
   if (err.name === "DrizzleQueryError") return true;
   if (typeof err.query === "string" && "params" in err) return true;
-  const inner = err.cause ?? err;
   // pg DatabaseError: has a severity and may carry row values in `detail`.
-  return typeof inner?.severity === "string" || typeof inner?.detail === "string";
+  return typeof err.severity === "string" || typeof err.detail === "string";
+}
+
+/**
+ * The database error inside `err`, if any: the error itself, anything down its `cause` chain, or any
+ * member of an AggregateError's `errors`. A wrapper such as `new Error("x", { cause: dbErr })` or
+ * `new AggregateError([dbErr])` is therefore treated like the database error it carries.
+ */
+export function findDbError(err: any, depth = 0, seen: Set<unknown> = new Set()): any | null {
+  if (!err || typeof err !== "object" || depth > 8 || seen.has(err)) return null;
+  seen.add(err);
+  if (isDirectDbError(err)) return err;
+  const fromCause = findDbError(err.cause, depth + 1, seen);
+  if (fromCause) return fromCause;
+  if (Array.isArray(err.errors)) {
+    for (const inner of err.errors) {
+      const found = findDbError(inner, depth + 1, seen);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+export function isDbError(err: any): boolean {
+  return findDbError(err) !== null;
 }
 
 /** One line with no SQL text, no parameters and no row values. */
 export function summarizeDbError(err: any): string {
-  const inner = err?.cause ?? err;
+  const db = findDbError(err) ?? err;
+  const inner = db?.cause && !isDirectDbError(db) ? db.cause : db?.cause ?? db;
   const parts = [`${err?.name ?? "Error"} (database)`];
-  const code = dbErrorCode(err);
+  const code = dbErrorCode(db) ?? dbErrorCode(err);
   if (code) parts.push(`code=${code}`);
-  if (typeof inner?.constraint === "string") parts.push(`constraint=${inner.constraint}`);
-  if (typeof inner?.table === "string") parts.push(`table=${inner.table}`);
+  const constraint = db?.constraint ?? inner?.constraint;
+  const table = db?.table ?? inner?.table;
+  if (typeof constraint === "string") parts.push(`constraint=${constraint}`);
+  if (typeof table === "string") parts.push(`table=${table}`);
   return parts.join(" ");
 }
 
 /** Cut query text and parameters out of a string. */
 export function stripQueryDetail(text: string): string {
-  const at = text.indexOf("Failed query:");
-  if (at === -1) return text;
-  return text.slice(0, at) + "Failed query: [SQL and parameters removed]";
+  // JSON.stringify(err) of a drizzle error: {"query":"...","params":[...]}
+  const json = text
+    // Postgres "detail" carries the row values: Key (email)=(a@b.co) already exists.
+    .replace(/"detail"\s*:\s*"(?:[^"\\]|\\.)*"/g, '"detail":"[removed]"')
+    .replace(/Key \([^)]*\)=\([\s\S]*?\)(?= (?:already exists|is not present|is still referenced))/g, "Key ([removed])=([removed])")
+    .replace(/"query"\s*:\s*"(?:[^"\\]|\\.)*"\s*,\s*"params"\s*:\s*\[[\s\S]*?\]/g, '"query":"[removed]","values":"[removed]"');
+  const at = json.indexOf("Failed query:");
+  if (at === -1) return json;
+  return json.slice(0, at) + "Failed query: [SQL and parameters removed]";
 }
 
-function sanitizeArg(arg: unknown, depth = 0): unknown {
+export function sanitizeArg(arg: unknown, depth = 0): unknown {
   if (typeof arg === "string") return stripQueryDetail(arg);
   // Plain objects and arrays (for example `{ error: err.message }`), a few levels deep.
   if (depth < 3 && Array.isArray(arg)) return arg.map((v) => sanitizeArg(v, depth + 1));
