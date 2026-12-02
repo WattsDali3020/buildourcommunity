@@ -1,6 +1,6 @@
 import type { Express } from "express";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
-import { isAuthenticated } from "../auth";
+import { isAuthenticated, isAdmin } from "../auth";
 
 /**
  * Register object storage routes for file uploads.
@@ -68,10 +68,11 @@ export function registerObjectStorageRoutes(app: Express): void {
    *
    * GET /objects/:objectPath(*)
    *
-   * This serves files from object storage. For public files, no auth needed.
-   * For protected files, add authentication middleware and ACL checks.
+   * Uploaded entity files hold private submission documents. Security hotfix:
+   * sign-in plus admin role are required. No client code links to /objects/, and
+   * owner access can be added later with a per-object ACL check.
    */
-  app.get("/objects/:objectPath(*)", async (req, res) => {
+  app.get("/objects/:objectPath(*)", isAuthenticated, isAdmin, async (req, res) => {
     try {
       const objectFile = await objectStorageService.getObjectEntityFile(req.path);
       await objectStorageService.downloadObject(objectFile, res);
