@@ -52,7 +52,7 @@ export async function registerRoutes(
       const activeProposals = proposals.filter((p: any) => p.status === "active");
 
       let totalUsers = 0;
-      let totalInvested = "0";
+      let totalBacked = "0";
       try {
         const { db } = await import("./db");
         const { users, tokenHoldings } = await import("@shared/schema");
@@ -62,13 +62,13 @@ export async function registerRoutes(
         const investedResult = await db.select({
           total: sql<string>`COALESCE(SUM(token_count * CAST(average_purchase_price AS DECIMAL)), 0)`
         }).from(tokenHoldings);
-        totalInvested = String(investedResult[0]?.total || "0");
+        totalBacked = String(investedResult[0]?.total || "0");
       } catch {}
 
       res.json({
         totalProperties: properties.length,
         totalUsers,
-        totalInvested,
+        totalBacked,
         activeProposals: activeProposals.length,
         totalProposals: proposals.length,
       });
@@ -76,7 +76,7 @@ export async function registerRoutes(
       res.json({
         totalProperties: 0,
         totalUsers: 0,
-        totalInvested: "0",
+        totalBacked: "0",
         activeProposals: 0,
         totalProposals: 0,
       });
