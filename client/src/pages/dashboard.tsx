@@ -3,7 +3,6 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { PortfolioOverview } from "@/components/PortfolioOverview";
-import { TransactionHistory } from "@/components/TransactionHistory";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -193,9 +192,9 @@ function BuilderLeagueCard({
   totalVotingPower: number;
 }) {
   const cities = useMemo(() => generateLeagueCities(20), []);
-  const propertiesInvested = holdings.length || 2;
-  const tokensHeld = totalTokens || 45;
-  const votesCount = totalVotingPower > 0 ? Math.max(3, Math.floor(totalVotingPower / 10)) : 3;
+  const propertiesInvested = holdings.length;
+  const tokensHeld = totalTokens;
+  const votesCount = totalVotingPower > 0 ? Math.floor(totalVotingPower / 10) : 0;
 
   const profile = getBuilderProfile(tokensHeld, propertiesInvested, votesCount, cities);
   const rankBadge = getRankBadge(profile.rank);
@@ -490,16 +489,11 @@ export default function Dashboard() {
               <Tabs defaultValue="portfolio" className="space-y-6">
                 <TabsList>
                   <TabsTrigger value="portfolio" data-testid="tab-portfolio">Portfolio</TabsTrigger>
-                  <TabsTrigger value="transactions" data-testid="tab-transactions">Transactions</TabsTrigger>
                   <TabsTrigger value="updates" data-testid="tab-updates">Updates</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="portfolio">
                   <PortfolioOverview />
-                </TabsContent>
-
-                <TabsContent value="transactions">
-                  <TransactionHistory />
                 </TabsContent>
 
                 <TabsContent value="updates">
@@ -594,9 +588,6 @@ export default function Dashboard() {
                   <p className="text-xs text-muted-foreground mb-4">
                     Help fund or back a proposed project to see holdings here. Educational. Proposed design, not live, not an offer.
                   </p>
-                  <Button asChild size="sm" data-testid="button-browse-properties">
-                    <a href="/properties">Browse Properties</a>
-                  </Button>
                 </div>
               )}
             </CardContent>

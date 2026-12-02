@@ -54,8 +54,8 @@ export function PortfolioOverview() {
         <CardContent>
           <div className="text-center py-8 text-muted-foreground">
             <Wallet className="h-12 w-12 mx-auto mb-4 opacity-50" />
-            <p>You don't have any token holdings yet.</p>
-            <p className="text-sm mt-2">Browse properties if you want to help fund or back a proposed project.</p>
+            <p>No holdings yet</p>
+            <p className="text-sm mt-2">Help fund or back a proposed project to see holdings here. Educational. Proposed design, not live, not an offer.</p>
           </div>
         </CardContent>
       </Card>
