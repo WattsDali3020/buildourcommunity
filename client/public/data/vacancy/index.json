@@ -1,0 +1,52 @@
+{
+ "run_id": "DV-e8eb718-20261201",
+ "run_kind": "COUNTY RUN",
+ "source": "U.S. Census Bureau, American Community Survey 5-year, 2020-2024",
+ "tables": {
+  "o": "B25004 line 8 (Other vacant) / B25001 (housing units)",
+  "b": "B25034 lines 9-11 (built 1959 or earlier) / B25034 total"
+ },
+ "percentile": "share of peers strictly below (bisect_left/n)",
+ "spec": "distress_vacancy_feed.md FROZEN PR3 / v1.3-r02 (Modeler)",
+ "files": {
+  "us_counties.json": {
+   "sha256": "fc083e4ead618467254ddee1d9011195992310a0c93670c121075d01555ab8ea",
+   "bytes": 302004
+  },
+  "13_tract.json": {
+   "sha256": "cd2f7b71c17f1e880f575a5e40276ebe694231bee4e9bccce2b1e2873b7abafd",
+   "bytes": 247365
+  },
+  "26_tract.json": {
+   "sha256": "9b2e64db2519aa3cf1a915672bcea87291b8eaba0823aa6f64225c44a5089e25",
+   "bytes": 266756
+  },
+  "54_tract.json": {
+   "sha256": "60e433a84cc677289c2c8ee5d09171916809da0b6872aea8a7e9eabe3473be49",
+   "bytes": 54506
+  }
+ },
+ "states": {
+  "13": {
+   "counties": 159,
+   "tracts": 2796,
+   "complementary_hidden": 220,
+   "shown_o": 1966,
+   "shown_b": 2318
+  },
+  "26": {
+   "counties": 83,
+   "tracts": 3017,
+   "complementary_hidden": 233,
+   "shown_o": 2002,
+   "shown_b": 2767
+  },
+  "54": {
+   "counties": 55,
+   "tracts": 546,
+   "complementary_hidden": 34,
+   "shown_o": 478,
+   "shown_b": 538
+  }
+ }
+}
