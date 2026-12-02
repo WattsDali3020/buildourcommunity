@@ -97,6 +97,9 @@ async function main() {
       ["GET", "/api/offerings/off-1/with-access"],
       ["POST", "/api/uploads/request-url"],
       ["GET", "/objects/uploads/sample-file"],
+      ["GET", "/objects"],
+      ["GET", "/objects/"],
+      ["GET", "//objects/"],
       ["POST", "/API/Nominations/nom-1/vote"],
     ];
 
@@ -153,6 +156,8 @@ async function main() {
       ["HEAD", "/api/admin/kyc-pending"],
       ["HEAD", "/api/Users/u1/holdings"],
       ["HEAD", "/api/nominations"],
+      ["HEAD", "/objects/"],
+      ["HEAD", "/objects"],
       ["HEAD", "/api/property-submissions/sub-1/documents"],
     ];
     for (const [method, path] of bypasses) {

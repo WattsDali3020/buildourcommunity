@@ -147,13 +147,34 @@ test("soft-marketing writes are disabled by the production constant", () => {
   assert.equal(UNAVAILABLE_MESSAGE, "This action is not available.");
 });
 
-test("wildcard entries match every path below the prefix and nothing else", () => {
-  for (const path of ["/objects/uploads/abc", "/objects/a", "/Objects/Uploads/ABC/", "/objects/a/b/c?x=1"]) {
+test("wildcard entries match the bare prefix and every path below it, and nothing else", () => {
+  for (const path of ["/objects/uploads/abc", "/objects/a", "/Objects/Uploads/ABC/", "/objects/a/b/c?x=1", "/objects", "/objects/", "/OBJECTS/", "/objects//", "/objects?x=1", "/objects/?x=1"]) {
     assert.equal(matchesDisabledWrite("GET", path), true, path);
     assert.equal(matchesDisabledWrite("HEAD", path), true, `HEAD ${path}`);
   }
   assert.equal(matchesDisabledWrite("POST", "/objects/uploads/abc"), false);
-  for (const path of ["/objects", "/objects/", "/object/abc", "/objectsfoo/abc", "/api/objects/abc"]) {
+  assert.equal(matchesDisabledWrite("POST", "/objects"), false);
+  for (const path of ["/object/abc", "/objectsfoo/abc", "/api/objects/abc", "/objectsx", "/"]) {
+    assert.equal(matchesDisabledWrite("GET", path), false, path);
+  }
+});
+
+test("slash, dot-segment, case and percent-encoding variants of a paused path are still paused", () => {
+  const variants = [
+    "//objects/", "//objects//uploads//abc", "/./objects/", "/objects/./a", "/objects/../objects/a", "/%6fbjects/a", "/%6Fbjects/",
+    "/objects%2Fuploads/abc", "/objects%2F", "/OBJECTS%2f", "/objects/%2e%2e/objects", "/objects/%252e", "/objects/a%00",
+  ];
+  for (const path of variants) {
+    assert.equal(matchesDisabledWrite("GET", path), true, path);
+    assert.equal(matchesDisabledWrite("HEAD", path), true, `HEAD ${path}`);
+  }
+  const writes = ["/api//waitlist", "/api/./waitlist/", "/API/WAITLIST", "/api/%77aitlist", "/api%2Fwaitlist", "/api/waitlist//", "//api/waitlist"];
+  for (const path of writes) assert.equal(matchesDisabledWrite("POST", path), true, path);
+  // An undecodable escape must not throw or open the gate.
+  assert.equal(matchesDisabledWrite("GET", "/objects/a%zz"), true);
+  assert.equal(matchesDisabledWrite("POST", "/api/waitlis%zz"), false);
+  // Open routes stay open under the same spellings.
+  for (const path of ["/api//revitascore/counties", "/API/REVITASCORE/COUNTIES/", "/api/%72evitascore/counties"]) {
     assert.equal(matchesDisabledWrite("GET", path), false, path);
   }
 });

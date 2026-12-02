@@ -74,13 +74,12 @@ const compiledRoutes = DISABLED_ROUTES.map((route) => ({
 }));
 
 function pathToRegExp(path: string): RegExp {
-  const body = path
-    .split("/")
+  const segments = path.split("/");
+  // A trailing "*" segment matches the bare prefix and everything below it ("/objects", "/objects/",
+  // "/objects/a/b"), because the handler is also reached with an empty object path.
+  const wildcard = segments[segments.length - 1] === "*";
+  const body = (wildcard ? segments.slice(0, -1) : segments)
     .map((segment) => {
-      // A bare "*" segment matches the rest of the path (one or more segments).
-      if (segment === "*") {
-        return ".+";
-      }
       if (segment.startsWith(":")) {
         return "[^/]+";
       }
@@ -88,15 +87,49 @@ function pathToRegExp(path: string): RegExp {
     })
     .join("/");
   // Express matches paths case-insensitively unless case sensitive routing is on.
-  return new RegExp(`^${body}$`, "i");
+  return new RegExp(`^${body}${wildcard ? "(?:/.*)?" : ""}$`, "i");
+}
+
+function stripTrailingSlash(path: string): string {
+  return path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
 }
 
 export function normalizeRequestPath(path: string): string {
   const withoutQuery = path.split("?")[0] ?? path;
-  if (withoutQuery.length > 1 && withoutQuery.endsWith("/")) {
-    return withoutQuery.slice(0, -1);
+  return stripTrailingSlash(withoutQuery);
+}
+
+/**
+ * The path as the router will see it, plus decoded and cleaned-up spellings of it. Express routes on
+ * the raw path, so the raw form is what normally matters; the other spellings only make the gate
+ * pause more, never less (a repeated slash, a dot segment or a percent-encoded character cannot
+ * slip past it).
+ */
+function pathCandidates(path: string): string[] {
+  const raw = normalizeRequestPath(path);
+  const out = new Set<string>([raw]);
+  let decoded = raw;
+  for (let i = 0; i < 3; i++) {
+    try {
+      const next = decodeURIComponent(decoded);
+      if (next === decoded) break;
+      decoded = next;
+    } catch {
+      break;
+    }
   }
-  return withoutQuery;
+  for (const form of [raw, decoded]) {
+    const parts: string[] = [];
+    for (const part of form.split("/")) {
+      if (part === "" || part === ".") continue;
+      if (part === "..") { parts.pop(); continue; }
+      parts.push(part);
+    }
+    out.add(stripTrailingSlash("/" + parts.join("/")));
+    out.add(stripTrailingSlash(form.replace(/\/{2,}/g, "/")));
+  }
+  out.add(stripTrailingSlash(decoded));
+  return Array.from(out);
 }
 
 function methodForGate(method: string): string {
@@ -108,9 +141,9 @@ function methodForGate(method: string): string {
 
 export function matchesDisabledWrite(method: string, path: string): boolean {
   const normalizedMethod = methodForGate(method);
-  const normalizedPath = normalizeRequestPath(path);
+  const candidates = pathCandidates(path);
   return compiledRoutes.some(
-    (route) => route.method === normalizedMethod && route.pattern.test(normalizedPath),
+    (route) => route.method === normalizedMethod && candidates.some((candidate) => route.pattern.test(candidate)),
   );
 }
 
