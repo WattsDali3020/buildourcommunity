@@ -60,6 +60,12 @@ export const DISABLED_ROUTES: readonly DisabledRoute[] = [
   { method: "GET", path: "/api/property-submissions/:id/documents" },
   { method: "POST", path: "/api/property-submissions/:id/documents" },
   { method: "DELETE", path: "/api/property-submissions/:submissionId/documents/:docId" },
+  // Auditor round 3 on #20 (F20-1, F20-2, F20-3): the same data and holes by another door.
+  { method: "GET", path: "/api/submissions" },
+  { method: "GET", path: "/api/offerings/:offeringId/with-access" },
+  { method: "POST", path: "/api/uploads/request-url" },
+  // "*" as the last segment matches everything below it (uploaded files are served here without a login).
+  { method: "GET", path: "/objects/*" },
 ];
 
 const compiledRoutes = DISABLED_ROUTES.map((route) => ({
@@ -71,6 +77,10 @@ function pathToRegExp(path: string): RegExp {
   const body = path
     .split("/")
     .map((segment) => {
+      // A bare "*" segment matches the rest of the path (one or more segments).
+      if (segment === "*") {
+        return ".+";
+      }
       if (segment.startsWith(":")) {
         return "[^/]+";
       }

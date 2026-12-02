@@ -93,6 +93,10 @@ async function main() {
       ["GET", "/api/property-submissions/sub-1/documents"],
       ["POST", "/api/property-submissions/sub-1/documents"],
       ["DELETE", "/api/property-submissions/sub-1/documents/doc-1"],
+      ["GET", "/api/submissions"],
+      ["GET", "/api/offerings/off-1/with-access"],
+      ["POST", "/api/uploads/request-url"],
+      ["GET", "/objects/uploads/sample-file"],
       ["POST", "/API/Nominations/nom-1/vote"],
     ];
 
@@ -168,7 +172,6 @@ async function main() {
       "/api/professionals/apply",
       "/api/tokenize",
       "/api/properties/prop-1/grants",
-      "/api/uploads/request-url",
     ]) {
       const result = await send(port, "POST", path);
       assert.equal(result.status, 401, path);

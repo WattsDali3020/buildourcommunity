@@ -68,7 +68,6 @@ const LEFT_ON_WRITES: Array<[string, string]> = [
   ["POST", "/api/admin/revitascore/keys"],
   ["GET", "/api/revitascore/counties"],
   ["GET", "/api/revitascore/Fulton/housing"],
-  ["POST", "/api/uploads/request-url"],
   ["GET", "/api/login"],
   ["GET", "/api/callback"],
   ["GET", "/api/logout"],
@@ -79,7 +78,7 @@ const LEFT_ON_WRITES: Array<[string, string]> = [
 ];
 
 function examplePath(path: string): string {
-  return path.replace(/:([A-Za-z0-9_]+)/g, (_match, name: string) => `${name}-sample`);
+  return path.replace(/\/\*$/, "/uploads/sample-file").replace(/:([A-Za-z0-9_]+)/g, (_match, name: string) => `${name}-sample`);
 }
 
 function mountEcho(app: Express, hits: string[]) {
@@ -146,6 +145,17 @@ test("soft-marketing writes are disabled by the production constant", () => {
     assert.equal(lowered.includes(word), false);
   }
   assert.equal(UNAVAILABLE_MESSAGE, "This action is not available.");
+});
+
+test("wildcard entries match every path below the prefix and nothing else", () => {
+  for (const path of ["/objects/uploads/abc", "/objects/a", "/Objects/Uploads/ABC/", "/objects/a/b/c?x=1"]) {
+    assert.equal(matchesDisabledWrite("GET", path), true, path);
+    assert.equal(matchesDisabledWrite("HEAD", path), true, `HEAD ${path}`);
+  }
+  assert.equal(matchesDisabledWrite("POST", "/objects/uploads/abc"), false);
+  for (const path of ["/objects", "/objects/", "/object/abc", "/objectsfoo/abc", "/api/objects/abc"]) {
+    assert.equal(matchesDisabledWrite("GET", path), false, path);
+  }
 });
 
 test("matcher pauses only the approved write routes", () => {
@@ -260,7 +270,6 @@ test("left-on routes still reach their handlers", async () => {
       ["POST", "/api/admin/revitascore/keys"],
       ["PATCH", "/api/service-bids/bid-1/status"],
       ["PATCH", "/api/user/email-preferences"],
-      ["POST", "/api/uploads/request-url"],
       ["POST", "/api/offerings/off-1/professionals/invite"],
     ];
 
@@ -372,6 +381,7 @@ test("turning the flag off lets a paused route reach its handler", async () => {
 
 test("registerRoutes installs the gate without removing handlers", () => {
   const source = readFileSync(new URL("./routes.ts", import.meta.url), "utf8");
+  const objectStorageSource = readFileSync(new URL("./replit_integrations/object_storage/routes.ts", import.meta.url), "utf8");
   const gateAt = source.indexOf("app.use(softMarketingWriteGate)");
   const rateLimitAt = source.indexOf("return globalWriteRateLimit");
   const waitlistAt = source.indexOf('app.post("/api/waitlist"');
@@ -380,10 +390,10 @@ test("registerRoutes installs the gate without removing handlers", () => {
   assert.ok(waitlistAt > gateAt);
 
   for (const route of DISABLED_ROUTES) {
-    assert.ok(
-      source.includes(`"${route.path}"`),
-      `missing handler registration for ${route.method} ${route.path}`,
-    );
+    // Object-storage routes are registered in their own file; a wildcard entry is checked by its prefix.
+    const all = source + objectStorageSource;
+    const needle = route.path.endsWith("/*") ? `"${route.path.slice(0, -1)}` : `"${route.path}"`;
+    assert.ok(all.includes(needle), `missing handler registration for ${route.method} ${route.path}`);
   }
 
   assert.match(source, /storage\.addToWaitlist\(email, role, sanitizedMessage\)/);
