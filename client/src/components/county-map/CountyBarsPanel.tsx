@@ -1,7 +1,7 @@
 // Presentational panel: three bars (homes / storefronts / industrial) for one county, with the required labels.
 // No router, query or DOM dependencies so it can be rendered to a string in tests.
 import {
-  BAR_ORDER, COPY, LOW_N_TEXT, METHOD_NOTES, SUB_COPY, describe, fmt, groupValue, percentileText, ratioLine, reasonText, sourceLine, subBars,
+  BAR_ORDER, COPY, LOW_N_TEXT, METHOD_NOTES, SUB_COPY, SECTOR_COPY, HOUSING_COPY, driverText, describe, fmt, groupValue, percentileText, ratioLine, reasonText, sourceLine, subBars,
   type CountyRciMeta, type CountyRec, type GroupKey,
 } from "@/lib/countyRci";
 
@@ -38,7 +38,27 @@ export function CountyBarsPanel({
               <Bar value={v} label={COPY.barLabels[k]} />
               <p className="text-xs text-muted-foreground mt-1">{COPY.perBar}</p>
               {why && <p className="text-xs" data-testid={`reason-${k}`}>{COPY.missing} <span className="text-muted-foreground">({why})</span></p>}
+              {k !== "R" && <p className="text-xs text-muted-foreground" data-testid={`sectors-${k}`}>{SECTOR_COPY[k as "C" | "I"]}</p>}
               {ratio && <p className="text-xs text-muted-foreground">{ratio}</p>}
+              {k === "C" && county.dc ? <p className="text-xs text-muted-foreground">{county.dc.toLocaleString("en-US")} data-center jobs (NAICS 518210) are not counted.</p> : null}
+              {k === "R" && (
+                <div className="mt-2 pl-3 border-l space-y-2" data-testid="sub-R">
+                  <p className="text-xs font-medium">{HOUSING_COPY.heading}</p>
+                  {meta.mapping.R.bars.map((bk) => {
+                    const sc = county.b[bk]?.[0] ?? null; const v = sc == null ? null : 50 + 50 * sc;
+                    return (
+                      <div key={bk} data-testid={`sub-R-${bk}`}>
+                        <div className="flex items-baseline justify-between gap-3">
+                          <p className="text-xs">{meta.bars[bk].label}</p>
+                          <p className="text-xs tabular-nums">{v == null ? "Not available" : `${fmt(v)} \u00b7 ${describe(v)}`}</p>
+                        </div>
+                        <Bar value={v} label={meta.bars[bk].label} />
+                      </div>
+                    );
+                  })}
+                  <p className="text-xs text-muted-foreground">{HOUSING_COPY.note}</p>
+                </div>
+              )}
               {k !== "R" && (() => {
                 const sb = subBars(county, k);
                 if (!sb.workers || !sb.growth) return null;
@@ -56,6 +76,9 @@ export function CountyBarsPanel({
                         </div>
                         <Bar value={r.v} label={r.label} />
                         {percentileText(r.pct) && <p className="text-xs text-muted-foreground">{percentileText(r.pct)}</p>}
+                        {r.key === "growth" && driverText(k === "C" ? county.Cd : county.Id) && (
+                          <p className="text-xs text-muted-foreground" data-testid={`driver-${k}`} title="County Business Patterns 2019 and 2023, NAICS 2-digit employment">{driverText(k === "C" ? county.Cd : county.Id)}</p>
+                        )}
                       </div>
                     ))}
                     {sb.growth[0] == null && <p className="text-xs" data-testid={`growth-missing-${k}`}>{SUB_COPY.growthMissing}</p>}
@@ -64,7 +87,7 @@ export function CountyBarsPanel({
                   </div>
                 );
               })()}
-              {k === "C" && county.job_center && <p className="text-xs font-medium mt-1" data-testid="job-center">{SUB_COPY.jobCenter}</p>}
+              {k === "C" && county.job_center && <p className="text-xs font-medium mt-1" data-testid="job-center" title={SUB_COPY.jobCenterRule}>{SUB_COPY.jobCenter}</p>}
               {county.low_n?.includes(k) && <p className="text-xs" data-testid={`low-n-${k}`}>{LOW_N_TEXT}</p>}
               <p className="text-xs text-muted-foreground">Sources: {sourceLine(k, meta, today)}.</p>
               <details className="mt-1">
@@ -99,7 +122,6 @@ export function CountyBarsPanel({
         })}
       </div>
       <p className="text-xs text-muted-foreground mt-4">{COPY.barNote}</p>
-      <p className="text-xs text-muted-foreground mt-2">{METHOD_NOTES.peer}</p>
       <p className="text-xs text-muted-foreground mt-1">{METHOD_NOTES.scale}</p>
     </section>
   );
@@ -114,8 +136,9 @@ export function PageStatement({ meta }: { meta: CountyRciMeta }) {
       <div>
         <p className="font-semibold">Data sources</p>
         <ul className="list-disc pl-5">
-          <li>U.S. Census Bureau — American Community Survey 5-year, county — {meta.sources.acs.vintage} — used for: county bars (homes; resident workers for storefronts and industrial). Review date {meta.sources.acs.expires_on}.</li>
+          <li>U.S. Census Bureau — American Community Survey 5-year, county — {meta.sources.acs.vintage} — used for: county bars (homes) and the nine-bar detail. Review date {meta.sources.acs.expires_on}.</li>
           <li>U.S. Census Bureau — County Business Patterns, county — {meta.sources.cbp.vintage} — used for: county bars (local jobs for storefronts and industrial; business inputs). Review date {meta.sources.cbp.expires_on}.</li>
+          <li>U.S. Census Bureau — American Community Survey 5-year, county, table C24070 (workers by industry and class of worker) — {meta.sources.acs_industry.vintage} — used for: resident workers for storefronts and industrial. Review date {meta.sources.acs_industry.expires_on}.</li>
           <li>U.S. Census Bureau — County Business Patterns, county — {meta.sources.cbp_2019.vintage} — used for: job-growth reading only (2019 to 2023). Review date {meta.sources.cbp_2019.expires_on}.</li>
           <li>U.S. Census Bureau — cartographic boundary files, counties — {meta.sources.geometry.vintage} — used for: map outlines.</li>
         </ul>

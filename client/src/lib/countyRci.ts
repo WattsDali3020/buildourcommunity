@@ -14,10 +14,32 @@ export interface CountyRec {
   w?: [number, number, number, number]; // W_C, J_C, W_I, J_I (resident workers and CBP jobs)
   Cw?: SubBar; Cg?: GrowthBar; Iw?: SubBar; Ig?: GrowthBar; // C and I sub-bars (spec v1.1, AP-8)
   wj?: [number, number]; // all employed residents (ACS C24010), all local jobs (CBP 2023)
-  job_center?: true; // employed residents / local jobs < 1
+  job_center?: true;
+  dc?: number; // data-center jobs (NAICS 518210) removed from C
+  Cd?: Driver; Id?: Driver; // top growth driver per bar
+  title?: string; // employed residents / local jobs < 1
   low_n?: string[]; // "C", "I", "C_growth", "I_growth": fewer than 500 jobs (flag only)
   x?: Partial<Record<GroupKey, string>>; // reason code per bar that is null
   b: Record<string, [number | null, number]>; // nine engine bars: key -> [score -1..1, input coverage]
+}
+
+export type Driver = [string, number, number, string | null]; // NAICS2, job change 2019-2023, net change of the bar's sectors, CBP 2023 noise flag
+
+export const NAICS2_NAMES: Record<string, string> = {
+  "31": "manufacturing", "42": "wholesale trade", "44": "retail trade", "45": "retail trade", "48": "transportation and warehousing", "49": "warehousing and couriers",
+  "51": "information", "52": "finance and insurance", "53": "real estate and rental", "54": "professional, scientific and technical services",
+  "55": "management of companies", "56": "administrative and support services", "61": "educational services", "62": "health care and social assistance",
+  "71": "arts, entertainment and recreation", "72": "accommodation and food services", "81": "other services",
+};
+const NOISE: Record<string, string> = { G: "low noise", H: "moderate noise", J: "high noise" };
+
+/** "Biggest change: health care and social assistance (NAICS 62), +2,445 jobs, 2019 to 2023 (Census noise flag H: moderate noise)." */
+export function driverText(d: Driver | undefined): string | null {
+  if (!d) return null;
+  const [n, ch, , nf] = d;
+  const sign = ch > 0 ? "+" : ch < 0 ? "\u2212" : "";
+  const flag = nf ? ` (Census noise flag ${nf}${NOISE[nf] ? `: ${NOISE[nf]}` : ""})` : "";
+  return `Biggest change: ${NAICS2_NAMES[n] ?? "NAICS " + n} (NAICS ${n}), ${sign}${Math.abs(ch).toLocaleString("en-US")} jobs, 2019 to 2023${flag}.`;
 }
 
 export type SubBar = [number | null, number | null, number | null]; // bar 0-100, z, US-county percentile
@@ -30,7 +52,7 @@ export interface CountyRciMeta {
   mapping: Record<GroupKey, { group: string; bars: string[] }>;
   bars: Record<string, BarMeta>;
   features: Record<string, { formula: string; peer_mean: number; peer_sd: number; peer_n: number }>;
-  sources: { acs: SourceMeta; cbp: SourceMeta; cbp_2019: SourceMeta; geometry: SourceMeta };
+  sources: { acs: SourceMeta; acs_industry: SourceMeta; cbp: SourceMeta; cbp_2019: SourceMeta; geometry: SourceMeta };
   refresh: string; counts: Record<string, number>;
   reason_codes: Record<string, string>;
   gaps: Record<string, unknown>;
@@ -45,7 +67,7 @@ export const COPY = {
     "Choose a county to see early estimates for homes, storefronts and local businesses, and industrial sites. Educational. Proposed design, not live, not an offer.",
   perBar: "Early estimate \u2014 model output, not an appraisal, not a valuation, not advice.",
   whatItIs:
-    "Early, automated estimates for educational use. Figures use only published data for the county you selected, and only for that county.",
+    "Early, automated estimates for educational use. Uses this county\u2019s own public data, compared with all US counties.",
   whatItIsNot:
     "Not an appraisal, a valuation, a market analysis, a credit or underwriting decision, or legal, planning, or tax advice. Not a ranking of owners or of private properties. Not a finding that any property or area is blighted or distressed. Not a government designation. Not a score of a specific project. Not a recommendation to buy, sell, rent, or back anything. Not an offer.",
   missing:
@@ -64,8 +86,6 @@ export const COPY = {
 
 // Builder-added method notes (NOT Legal text; flagged in the PR). Peer-relative scores need these to be accurate.
 export const METHOD_NOTES = {
-  peer:
-    "Each bar compares this county with other U.S. counties in the data set (0 is the typical county). The comparison uses the same published tables for every county.",
   scale:
     "Scale: 0 to 100, 50 is the typical county. Two standard deviations from typical reach 0 or 100. For storefronts and industrial sites the headline blends two readings equally: resident workers of that kind compared with local jobs of that kind, and local job growth from 2019 to 2023. It is not a forecast.",
   engine:
@@ -73,10 +93,20 @@ export const METHOD_NOTES = {
 } as const;
 
 // Sub-bar labels and badge: Modeler spec v1.1 section 3.1 (proposed plain-English labels). Headline labels stay Legal's.
+export const SECTOR_COPY: Record<"C" | "I", string> = {
+  C: "Shops, offices & services: retail, information, finance, real estate, professional and admin services, education, health care, arts, food and lodging, other services. Data centers are left out.",
+  I: "Factories, warehouses & trucking: manufacturing, wholesale trade, transportation and warehousing.",
+};
+export const HOUSING_COPY = {
+  heading: "The three housing readings behind this figure",
+  note: "Homes is the average of these three readings from the scoring engine. A reading at 0 or 100 has reached the end of the scale.",
+};
+
 export const SUB_COPY = {
   workers: "Local workers needing jobs here",
   growth: "Job growth here (2019 to 2023)",
   jobCenter: "Job center: more jobs than residents, workers commute in",
+  jobCenterRule: "Shown when resident workers per local job are below 0.8 times the U.S. ratio.",
   growthMissing: "Job growth not available: this county\u2019s code differs between the 2019 and 2023 business files, so the headline uses the worker reading alone.",
   note: "A low reading in a job center means no unmet local-worker demand: the county already has more jobs than its residents fill. It does not mean no business demand.",
 } as const;
@@ -117,7 +147,7 @@ export function colorFor(v: number | null | undefined): string {
 
 /** Which sources feed a group. Housing bars use ACS only; business and labor bars also use County Business Patterns. */
 export function sourcesFor(group: GroupKey, meta: CountyRciMeta): SourceMeta[] {
-  return group === "R" ? [meta.sources.acs] : [meta.sources.cbp, meta.sources.cbp_2019, meta.sources.acs];
+  return group === "R" ? [meta.sources.acs] : [meta.sources.cbp, meta.sources.cbp_2019, meta.sources.acs_industry];
 }
 
 export function isStale(src: SourceMeta, today = new Date()): boolean {
