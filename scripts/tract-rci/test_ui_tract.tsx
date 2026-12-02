@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import React from "react";
 import { COPY, HOVER_BANNED, bannedHits, colorFor } from "../../client/src/lib/countyRci";
 import {
-  MOE_NOTE, LEGAL_PR2, DATA_CENTER_NOTE, COUNTY_ONLY_DATA_CENTER_CLAUSE, PIN_LOW_N, LOW_N_TRACT, JOB_CENTER_TRACT, lodesYearText, LEGAL_PR2_SHA256, LAYER_COPY, PIN_TYPES, TRACT_COPY, ZOOM, PARCEL_LAYER_STUB, addPin, areaBars, areaName, decodeGeometry, levelForZoom, pinText, popupHtml, rankLine, shadeValue, toFeatureCollection, topAreaPins,
+  MOE_NOTE, LEGAL_PR2, TRACT_CHANGELOG, DATA_CENTER_NOTE, COUNTY_ONLY_DATA_CENTER_CLAUSE, PIN_LOW_N, LOW_N_TRACT, JOB_CENTER_TRACT, lodesYearText, LEGAL_PR2_SHA256, LAYER_COPY, PIN_TYPES, TRACT_COPY, ZOOM, PARCEL_LAYER_STUB, addPin, areaBars, areaName, decodeGeometry, levelForZoom, pinText, popupHtml, rankLine, shadeValue, toFeatureCollection, topAreaPins,
   type AreaFile, type TractIndex,
 } from "../../client/src/lib/tractRci";
 import { OSM_DEV_BASEMAP, PROD_BASEMAPS, USGS_BASEMAP, selectBasemap } from "../../client/src/lib/mapTiles";
@@ -50,7 +50,8 @@ t("Legal pr2_pr3_page_wording (sha 8e89d532) section 2 strings are exact", () =>
   assert.equal(LEGAL_PR2.perBar, "Early estimate \u2014 model output, not an appraisal, not a valuation, not advice.");
   assert.equal(LEGAL_PR2.notScorable, "Not scorable.");
   assert.equal(LEGAL_PR2.nullReason, "Not enough data. This area has fewer than 50 workers or 50 jobs of this kind, so we do not show a number.");
-  assert.equal(LEGAL_PR2.runLabel("tract-rci-20261201-r01", "December 1, 2026 (America/New_York)", "other neighborhoods in this county", "ACS 2020-2024"), "ANALOG \u2014 run ID tract-rci-20261201-r01 \u2014 December 1, 2026 (America/New_York). Comparison group: other neighborhoods in this county, ACS 2020-2024.");
+  // Auditor r2 (b): the dead LEGAL_PR2.runLabel (returned ANALOG) is gone; no ANALOG string is left in the tract lib.
+  assert.ok(!("runLabel" in LEGAL_PR2)); assert.ok(!/ANALOG/.test(fs.readFileSync("client/src/lib/tractRci.ts", "utf8").replace(/^\/\/.*$/gm, "")), "ANALOG only in comments");
   assert.equal(rankLine("c", "Georgia"), LEGAL_PR2.rankCounty); assert.equal(rankLine("s", "Georgia"), LEGAL_PR2.rankState("Georgia"));
 });
 
@@ -66,6 +67,7 @@ t("area card renders the Legal structure: title, subhead without restacked discl
   assert.equal((html.match(/title="Model housing group based on home costs/g) ?? []).length, 3); assert.ok(tx.includes(TT));
   for (const bad of ["Higher-cost", "Mid-range", "Lower-cost", "Premium housing", "Worker housing", "Underemployed"]) assert.ok(!tx.includes(bad), bad);
   assert.ok(tx.includes("Run label: COUNTY RUN, RCI-TRACT-e8eb718-20261201-r01") && !tx.includes("ANALOG"));
+  assert.equal(TRACT_CHANGELOG, "Neighborhood figures use run ID RCI-TRACT-e8eb718-20261201-r01, also labeled COUNTY RUN. This is a label change only; no figure changed."); assert.ok(tx.includes(TRACT_CHANGELOG));
   assert.ok(tx.includes("December 1, 2026 (America/New_York). Comparison group: other neighborhoods in this county,"));
   assert.ok(tx.includes("U.S. Census Bureau \u2014 American Community Survey 5-year, tracts and block groups \u2014 2020-2024 \u2014 used for: Homes."));
   const fb = files["54_tract"].features.find((x) => x.p?.[0] === "s" && !x.x)!; const tf = text(card(fb, "Some County", "West Virginia"));
@@ -74,6 +76,7 @@ t("area card renders the Legal structure: title, subhead without restacked discl
 
 t("r02 acceptance tracts (Modeler run RCI-TRACT-e8eb718-20261201): values, JOB_CENTER, LOW_N, Not scorable with the floor reason, LODES year and data-center limit on the card and popover", () => {
   assert.equal(idx.run_id, "RCI-TRACT-e8eb718-20261201-r01"); assert.equal(idx.label, "COUNTY RUN");
+  assert.ok((idx as any).spec.includes("equation_spec.md v1.3-r04, restamped 11:24 PM ET Dec 1, 2026 (sha256 ce619dc2...)"), "hub 11:36 re-pin");
   for (const f of Object.values(files)) assert.equal((f as any).run_id, "RCI-TRACT-e8eb718-20261201-r01");
   const by = (g: string) => files[`${g.slice(0, 2)}_tract`].features.find((x) => x.g === g)!;
   const a = by("13057091001"), b = by("26163517200"), c = by("54047954503");
@@ -271,6 +274,9 @@ t("basemap: production never points at tile.openstreetmap.org; OSM only in dev w
   const hero = fs.readFileSync("client/src/components/GenesisHero.tsx", "utf8"); assert.ok(hero.includes("OSM_TILE_URL") && !hero.includes("BASEMAP"));
   // Legal cb1cb183 item 6: USGS credit without "(public domain)"
   assert.equal(USGS_BASEMAP.credit, "Map tiles: U.S. Geological Survey, The National Map"); for (const b of PROD_BASEMAPS) assert.ok(!/public domain/i.test(b.credit + b.attribution));
+  // Legal 11:35 PM: imagery layer credit, exact
+  const img = PROD_BASEMAPS.find((b) => b.id === "usgs-imagery")!; assert.equal(img.credit, "Imagery: U.S. Geological Survey, The National Map");
+  assert.equal(FOOT.basemapLine(img), "\u2022 Imagery: U.S. Geological Survey, The National Map");
   assert.equal(FOOT.basemapLine(USGS_BASEMAP), "\u2022 Map tiles: U.S. Geological Survey, The National Map");
   // Legal cb1cb183 item 5: tract/block-group outline files named
   for (const st of ["13", "26", "54"]) for (const lv of ["tract", "bg"]) assert.ok(FOOT.FOOTER_TRACT_OUTLINES_BUILDER.includes(`cb_2024_${st}_${lv}_500k.zip`));
