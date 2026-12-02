@@ -24,7 +24,7 @@ export default function About() {
               Right now this is a proposal on paper. It is a design I'm working out in the open and asking questions about. The pieces are:
             </p>
             <ol className="list-decimal pl-6 space-y-2 text-muted-foreground leading-relaxed mb-4">
-              <li>A county view. Pick any county in the US and see three demand bars: homes, shops and offices, and factories, warehouses and transport.</li>
+              <li>A county view. You could pick any county in the US and see three demand bars: homes, shops and offices, and factories, warehouses and transport.</li>
               <li>A closer look. Zoom into census tracts in that county.</li>
               <li>A say. People who live nearby could weigh in on what they'd like to see built.</li>
               <li>A way to back it. Neighbors could help fund homes, storefronts and jobs near where they live.</li>
