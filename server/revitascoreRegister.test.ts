@@ -97,3 +97,38 @@ test("register: if the email cannot be sent, the key is removed and not returned
     assert.equal(Number((await pool.query(`SELECT count(*)::int n FROM revitascore_api_keys WHERE owner_email='new2@example.invalid'`)).rows[0].n), 0);
   } finally { refuse = false; }
 });
+
+test("N17-4: registering an email that already has a key looks the same as a new registration, sends nothing and creates nothing", async () => {
+  const first = await post(form("dup1@example.invalid"));
+  assert.equal(first.status, 201, first.text);
+  const mailsBefore = mails.length;
+  const again = await post(form("DUP1@example.invalid"));
+  assert.equal(again.status, 201, again.text);
+  assert.deepEqual(Object.keys(again.json).sort(), Object.keys(first.json).sort());
+  assert.equal(again.json.emailed, true);
+  assert.equal(again.json.ownerEmail, "dup1@example.invalid");
+  assert.equal(again.json.tier, "free");
+  assert.equal(mails.length, mailsBefore, "a second email was sent");
+  assert.equal(Number((await pool.query(`SELECT count(*)::int n FROM revitascore_api_keys WHERE lower(owner_email)='dup1@example.invalid'`)).rows[0].n), 1);
+  assert.equal(again.text.includes("already"), false);
+});
+
+test("F16-1/N17-2: a failed insert's error, as logged by the app, has no key or email", async () => {
+  const { logError } = await import("./requestLogger");
+  const { db } = await import("./db");
+  const { revitascoreApiKeys } = await import("@shared/schema");
+  const key = "LEAKKEY" + "a".repeat(40);
+  const values = { key, tier: "free", ownerEmail: "leak1@example.invalid", ownerName: "Leaky Name", useCase: "other", dailyLimit: 3 } as any;
+  await db.insert(revitascoreApiKeys).values(values);
+  let caught: any;
+  try { await db.insert(revitascoreApiKeys).values({ ...values }); } catch (e) { caught = e; }
+  assert.ok(caught, "second insert should fail");
+  assert.ok(String(caught.message).includes("leak1@example.invalid"), "premise: the raw drizzle error carries the values");
+  const logged: unknown[][] = [];
+  const orig = console.error;
+  console.error = (...a: unknown[]) => { logged.push(a); };
+  try { logError("[RevitaScore] Registration error:", caught); } finally { console.error = orig; }
+  const text = logged.map((a) => a.join(" ")).join("\n");
+  for (const secret of [key, "LEAKKEY", "leak1@", "Leaky Name"]) assert.equal(text.includes(secret), false, `log contains ${secret}`);
+  assert.match(text, /23505/);
+});

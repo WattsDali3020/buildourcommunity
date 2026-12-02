@@ -4,7 +4,7 @@ import express from "express";
 import { createServer } from "http";
 import type { AddressInfo } from "net";
 process.env.DATABASE_URL ??= "postgres://127.0.0.1:9/none";
-const { requestLogger, maskEmail, redactForLog } = await import("./requestLogger");
+const { requestLogger, maskEmail, redactForLog, describeError, logError } = await import("./requestLogger");
 const { installAsyncErrorHandling, apiErrorHandler } = await import("./securityGuards");
 
 async function serve(lines: string[]) {
@@ -67,4 +67,46 @@ test("maskEmail and redactForLog", () => {
   assert.equal(maskEmail("person@example.invalid"), "p***@example.invalid");
   assert.equal(maskEmail("nonsense"), "***");
   assert.equal(redactForLog("a@b.co failed"), "[email] failed");
+});
+
+test("N17-3: an email in a path is replaced on its own and the path prefix is kept", async () => {
+  assert.equal(redactForLog("/api/users/person@example.invalid/profile"), "/api/users/[email]/profile");
+  assert.equal(redactForLog("/api/person%40example.invalid"), "/api/[email]");
+  const lines: string[] = [];
+  const s = await serve(lines);
+  try {
+    await fetch(s.base + "/api/nothing/person@example.invalid");
+    await new Promise((r) => setTimeout(r, 50));
+    const all = lines.join("\n");
+    assert.match(all, /^GET \/api\/nothing\/\[email\] 404 in \d+ms$/m);
+    assert.equal(all.includes("person@"), false);
+  } finally { await s.close(); }
+});
+
+test("N17-2: logError never prints a database error's SQL parameters, values or the raw error object", () => {
+  const key = "KEYSECRET1234567890abcdefghijklmnopqrstu";
+  const err: any = new Error(`Failed query: insert into "keys" ("key","owner_email") values ($1, $2)\nparams: ${key},person@example.invalid,Pat Name`);
+  err.cause = Object.assign(new Error(`duplicate key value violates unique constraint "k"`), { code: "23505", detail: `Key (owner_email)=(person@example.invalid) already exists.` });
+  const logged: unknown[][] = [];
+  const orig = console.error;
+  console.error = (...a: unknown[]) => { logged.push(a); };
+  try { logError("[RevitaScore] Registration error:", err); } finally { console.error = orig; }
+  assert.equal(logged.length, 1);
+  assert.ok(logged[0].every((a) => typeof a === "string"), "an error object was passed to console.error");
+  const text = logged[0].join(" ");
+  assert.match(text, /23505/);
+  for (const secret of [key, "KEYSECRET", "person@", "Pat Name", "params:", "insert into"]) assert.equal(text.includes(secret), false, `log contains ${secret}`);
+  assert.equal(describeError("plain person@example.invalid"), "plain [email]");
+  assert.equal(describeError(undefined), "");
+});
+
+test("N17-1: the notification service logs a masked recipient", async () => {
+  const { sendEmailNotification } = await import("./services/notifications");
+  const logged: string[] = [];
+  const orig = console.log;
+  console.log = (...a: unknown[]) => { logged.push(a.join(" ")); };
+  try { await sendEmailNotification("person@example.invalid", "Subject", "Body"); } finally { console.log = orig; }
+  const text = logged.join("\n");
+  assert.match(text, /p\*\*\*@example\.invalid/);
+  assert.equal(text.includes("person@example.invalid"), false);
 });
