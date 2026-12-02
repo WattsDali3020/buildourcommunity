@@ -53,7 +53,7 @@
    "url": "https://lehd.ces.census.gov/data/lodes/LODES8/"
   }
  },
- "spec": "equation_spec_tract.md v1.3-r02 (tract freeze); page text from equation_spec.md v1.3-r04 (sha256 87f2e921...); numbers pinned to county v1.3-r02 (ea1f4855...)",
+ "spec": "equation_spec_tract.md v1.3-r02 (tract freeze); page text from equation_spec.md v1.3-r04, restamped 11:24 PM ET Dec 1, 2026 (sha256 ce619dc2...); numbers pinned to county v1.3-r02 (ea1f4855...)",
  "spec_version": "tract v1.3 (same-county peers, AP-24..27)",
  "states": {
   "13": {

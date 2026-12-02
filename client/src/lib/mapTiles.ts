@@ -16,7 +16,7 @@ export const USGS_IMAGERY_BASEMAP: Basemap = {
   id: "usgs-imagery",
   url: "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",
   attribution: 'Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">U.S. Geological Survey, The National Map</a>',
-  credit: "Map tiles: U.S. Geological Survey, The National Map",
+  credit: "Imagery: U.S. Geological Survey, The National Map",   // Legal 11:35 PM ET Dec 1: exact imagery credit, no "(public domain)"
   maxZoom: 16,
 };
 /** Daniel design reference (9:42 PM): street/topo or satellite, both USGS in production. */

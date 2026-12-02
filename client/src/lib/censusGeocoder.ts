@@ -4,6 +4,10 @@
 // leave this module. This is a lookup, not lead capture: no signup, KYC or residency check is attached to it.
 // Transport: the geocoder sends no CORS header, so the browser uses its JSONP mode (format=jsonp&callback=...).
 export const GEOCODER_NOTICE = "Your address is sent to the U.S. Census Bureau\u2019s geocoder to find your county; we don\u2019t save it.";
+/** Census Bureau privacy policy, linked next to the notice (Legal 11:35 PM ET Dec 1). The geocoder's own page footer links
+ *  https://www.census.gov/privacy/, which redirects here; checked HTTP 200, title "Data Protection and Privacy Policy", 11:45 PM ET Dec 1, 2026. */
+export const CENSUS_PRIVACY_URL = "https://www.census.gov/about/policies/privacy.html";
+export const CENSUS_PRIVACY_LINK_TEXT = "Census Bureau privacy policy";
 export const GEOCODER_BASE = "https://geocoding.geo.census.gov/geocoder/geographies/onelineaddress";
 
 export type GeoResult = { ok: true; county: string; tract: string | null } | { ok: false; reason: "EMPTY" | "NO_MATCH" | "FAILED" };
@@ -43,6 +47,16 @@ export async function geocodeAddress(address: string, transport: Transport = jso
   const cb = `__bocGeo${Date.now().toString(36)}${seq++}`;
   try { return parseGeocoder(await transport(geocoderUrl(a, cb), cb)); }
   catch { return { ok: false, reason: "FAILED" }; }
+}
+
+/** The address box's submit step, outside React so it can be tested: the typed text goes only to findPlace (local index)
+ *  or to the Census geocoder transport. Returns only FIPS or a fixed message; never the address. */
+export async function submitLookup(value: string, deps: { findPlace?: (text: string) => string | null; transport?: Transport }):
+  Promise<{ county: string; tract: string | null } | { message: string }> {
+  const named = deps.findPlace?.(value) ?? null;
+  if (named) return { county: named, tract: null };
+  const r = await geocodeAddress(value, deps.transport);
+  return r.ok ? { county: r.county, tract: r.tract } : { message: GEOCODER_MESSAGES[r.reason] };
 }
 
 export const GEOCODER_MESSAGES = {
