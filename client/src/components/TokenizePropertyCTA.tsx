@@ -7,11 +7,11 @@ const benefits = [
   {
     icon: Coins,
     title: "Unlock Capital",
-    description: "Transform your property into digital tokens that can be purchased by community investors"
+    description: "Propose a property so residents can help fund or back a project"
   },
   {
     icon: Users,
-    title: "Community Investment",
+    title: "Help fund a project",
     description: "Local residents get first access through our phased offering system"
   },
   {
@@ -113,7 +113,7 @@ export function TokenizePropertyCTA() {
                   </li>
                   <li className="flex gap-3">
                     <span className="h-6 w-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0 text-xs font-bold">4</span>
-                    <span className="text-muted-foreground">Funds raised over 1 year with investor protections</span>
+                    <span className="text-muted-foreground">Funds raised over 1 year in the proposed design</span>
                   </li>
                 </ol>
               </div>
@@ -122,8 +122,8 @@ export function TokenizePropertyCTA() {
                 <p className="text-sm">
                   <span className="font-medium">Community First:</span>{" "}
                   <span className="text-muted-foreground">
-                    County residents invest at $12.50/token before state ($18.75), 
-                    national ($28.13), and international ($37.50) phases.
+                    County residents can help fund or back a project first.
+                    Educational. Proposed design, not live, not an offer.
                   </span>
                 </p>
               </div>
