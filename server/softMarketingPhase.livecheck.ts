@@ -76,6 +76,31 @@ async function main() {
       ["POST", "/api/proposals/prop-1/vote"],
       ["GET", "/api/users/user-1/holdings"],
       ["GET", "/api/users/user-1/voting-power/off-1"],
+      ["POST", "/api/wishes/wish-1/vote"],
+      ["POST", "/api/nominations"],
+      ["POST", "/api/nominations/nom-1/vote"],
+      ["GET", "/api/nominations"],
+      ["GET", "/api/nominations/nom-1"],
+      ["GET", "/api/owner-response/tok-1"],
+      ["POST", "/api/owner-response/tok-1"],
+      ["POST", "/api/private-offerings/validate-access"],
+      ["GET", "/api/private-offerings/off-1/invites"],
+      ["POST", "/api/property-submissions"],
+      ["GET", "/api/property-submissions"],
+      ["GET", "/api/property-submissions/sub-1"],
+      ["PATCH", "/api/property-submissions/sub-1"],
+      ["POST", "/api/property-submissions/sub-1/submit"],
+      ["GET", "/api/property-submissions/sub-1/documents"],
+      ["POST", "/api/property-submissions/sub-1/documents"],
+      ["DELETE", "/api/property-submissions/sub-1/documents/doc-1"],
+      ["GET", "/api/submissions"],
+      ["GET", "/api/offerings/off-1/with-access"],
+      ["POST", "/api/uploads/request-url"],
+      ["GET", "/objects/uploads/sample-file"],
+      ["GET", "/objects"],
+      ["GET", "/objects/"],
+      ["GET", "//objects/"],
+      ["POST", "/API/Nominations/nom-1/vote"],
     ];
 
     for (const [method, path] of paused) {
@@ -104,19 +129,11 @@ async function main() {
     assert.equal(callback.status, 404);
     assert.equal(callback.text.includes(UNAVAILABLE_MESSAGE), false);
 
-    const validateAccess = await send(port, "POST", "/api/private-offerings/validate-access");
-    assert.equal(validateAccess.status, 400);
-    assert.equal(validateAccess.text, JSON.stringify({ error: "Offering ID is required" }));
-
     const wish = await send(port, "POST", "/api/wishes");
     assert.equal(wish.status, 400);
     assert.equal(wish.text.includes("Invalid wish data"), true);
     assert.equal(wish.text.includes(UNAVAILABLE_MESSAGE), false);
     assert.equal(wish.text.includes(SAMPLE_BODY.email), false);
-
-    const nominationVote = await send(port, "POST", "/api/nominations/nom-1/vote");
-    assert.equal(nominationVote.status, 400);
-    assert.equal(nominationVote.text, JSON.stringify({ error: "Missing required fields" }));
 
     const ownHoldings = await send(port, "GET", "/api/user/holdings");
     assert.equal(ownHoldings.status, 401);
@@ -138,6 +155,10 @@ async function main() {
       ["HEAD", "/api/investor-protection/p1"],
       ["HEAD", "/api/admin/kyc-pending"],
       ["HEAD", "/api/Users/u1/holdings"],
+      ["HEAD", "/api/nominations"],
+      ["HEAD", "/objects/"],
+      ["HEAD", "/objects"],
+      ["HEAD", "/api/property-submissions/sub-1/documents"],
     ];
     for (const [method, path] of bypasses) {
       const result = await send(port, method, path);
@@ -150,18 +171,12 @@ async function main() {
       assert.equal(result.text.includes("Unauthorized"), false, path);
     }
 
-    const nominationMixed = await send(port, "POST", "/api/Nominations/nom-1/vote");
-    assert.equal(nominationMixed.status, 400);
-    assert.equal(nominationMixed.text, JSON.stringify({ error: "Missing required fields" }));
-
     for (const path of [
       "/api/user/acknowledge-risks",
       "/api/proposals",
       "/api/professionals/apply",
       "/api/tokenize",
       "/api/properties/prop-1/grants",
-      "/api/uploads/request-url",
-      "/api/nominations",
     ]) {
       const result = await send(port, "POST", path);
       assert.equal(result.status, 401, path);

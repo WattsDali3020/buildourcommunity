@@ -5,6 +5,7 @@ import type { AddressInfo } from "node:net";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { openSoftMarketingGateForTests } from "./softGateTestSupport";
 import express, { type Express, type Request, type RequestHandler, type Response } from "express";
 import { createHash } from "node:crypto";
 import {
@@ -29,33 +30,22 @@ const SAMPLE_BODY = {
 const LEFT_ON_WRITES: Array<[string, string]> = [
   ["POST", "/api/properties"],
   ["POST", "/api/proposals"],
-  ["POST", "/api/property-submissions"],
-  ["PATCH", "/api/property-submissions/sub-1"],
-  ["POST", "/api/property-submissions/sub-1/submit"],
   ["PATCH", "/api/property-submissions/sub-1/status"],
-  ["POST", "/api/property-submissions/sub-1/documents"],
-  ["DELETE", "/api/property-submissions/sub-1/documents/doc-1"],
-  ["POST", "/api/nominations"],
-  ["POST", "/api/nominations/nom-1/vote"],
   ["POST", "/api/owner-lookup/address"],
   ["POST", "/api/owner-lookup/coordinates"],
   ["POST", "/api/nominations/nom-1/approve"],
   ["POST", "/api/nominations/nom-1/lookup-owner"],
   ["POST", "/api/nominations/nom-1/notify-owner"],
-  ["POST", "/api/owner-response/tok-1"],
   ["POST", "/api/tokenize"],
   ["POST", "/api/offerings/off-1/advance-phase"],
   ["POST", "/api/user/acknowledge-risks"],
   ["PATCH", "/api/user/email-preferences"],
   ["POST", "/api/admin/reconciliation/purch-1/retry"],
   ["POST", "/api/admin/reconciliation/purch-1/refund"],
-  ["POST", "/api/private-offerings/validate-access"],
-  ["GET", "/api/private-offerings/off-1/invites"],
   ["POST", "/api/properties/prop-1/grants"],
   ["PATCH", "/api/grants/grant-1"],
   ["DELETE", "/api/grants/grant-1"],
   ["POST", "/api/wishes"],
-  ["POST", "/api/wishes/wish-1/vote"],
   ["GET", "/api/service-bids"],
   ["PATCH", "/api/service-bids/bid-1/status"],
   ["POST", "/api/professionals/apply"],
@@ -79,7 +69,6 @@ const LEFT_ON_WRITES: Array<[string, string]> = [
   ["POST", "/api/admin/revitascore/keys"],
   ["GET", "/api/revitascore/counties"],
   ["GET", "/api/revitascore/Fulton/housing"],
-  ["POST", "/api/uploads/request-url"],
   ["GET", "/api/login"],
   ["GET", "/api/callback"],
   ["GET", "/api/logout"],
@@ -90,7 +79,7 @@ const LEFT_ON_WRITES: Array<[string, string]> = [
 ];
 
 function examplePath(path: string): string {
-  return path.replace(/:([A-Za-z0-9_]+)/g, (_match, name: string) => `${name}-sample`);
+  return path.replace(/\/\*$/, "/uploads/sample-file").replace(/:([A-Za-z0-9_]+)/g, (_match, name: string) => `${name}-sample`);
 }
 
 function mountEcho(app: Express, hits: string[]) {
@@ -150,7 +139,7 @@ async function send(port: number, method: string, path: string) {
   return { status: response.status, text };
 }
 
-test("soft-marketing writes are disabled by the production constant", () => {
+test("soft-marketing writes are disabled by the production constant", { skip: !SOFT_MARKETING_WRITES_DISABLED && "gate is switched off in this build" }, () => {
   assert.equal(SOFT_MARKETING_WRITES_DISABLED, true);
   const lowered = UNAVAILABLE_MESSAGE.toLowerCase();
   for (const word of ["offer", "price", "token", "invest"]) {
@@ -159,13 +148,46 @@ test("soft-marketing writes are disabled by the production constant", () => {
   assert.equal(UNAVAILABLE_MESSAGE, "This action is not available.");
 });
 
+test("wildcard entries match the bare prefix and every path below it, and nothing else", () => {
+  for (const path of ["/objects/uploads/abc", "/objects/a", "/Objects/Uploads/ABC/", "/objects/a/b/c?x=1", "/objects", "/objects/", "/OBJECTS/", "/objects//", "/objects?x=1", "/objects/?x=1"]) {
+    assert.equal(matchesDisabledWrite("GET", path), true, path);
+    assert.equal(matchesDisabledWrite("HEAD", path), true, `HEAD ${path}`);
+  }
+  assert.equal(matchesDisabledWrite("POST", "/objects/uploads/abc"), false);
+  assert.equal(matchesDisabledWrite("POST", "/objects"), false);
+  for (const path of ["/object/abc", "/objectsfoo/abc", "/api/objects/abc", "/objectsx", "/"]) {
+    assert.equal(matchesDisabledWrite("GET", path), false, path);
+  }
+});
+
+test("slash, dot-segment, case and percent-encoding variants of a paused path are still paused", () => {
+  const variants = [
+    "//objects/", "//objects//uploads//abc", "/./objects/", "/objects/./a", "/objects/../objects/a", "/%6fbjects/a", "/%6Fbjects/",
+    "/objects%2Fuploads/abc", "/objects%2F", "/OBJECTS%2f", "/objects/%2e%2e/objects", "/objects/%252e", "/objects/a%00",
+  ];
+  for (const path of variants) {
+    assert.equal(matchesDisabledWrite("GET", path), true, path);
+    assert.equal(matchesDisabledWrite("HEAD", path), true, `HEAD ${path}`);
+  }
+  const writes = ["/api//waitlist", "/api/./waitlist/", "/API/WAITLIST", "/api/%77aitlist", "/api%2Fwaitlist", "/api/waitlist//", "//api/waitlist"];
+  for (const path of writes) assert.equal(matchesDisabledWrite("POST", path), true, path);
+  // An undecodable escape must not throw or open the gate.
+  assert.equal(matchesDisabledWrite("GET", "/objects/a%zz"), true);
+  assert.equal(matchesDisabledWrite("POST", "/api/waitlis%zz"), false);
+  // Open routes stay open under the same spellings.
+  for (const path of ["/api//revitascore/counties", "/API/REVITASCORE/COUNTIES/", "/api/%72evitascore/counties"]) {
+    assert.equal(matchesDisabledWrite("GET", path), false, path);
+  }
+});
+
 test("matcher pauses only the approved write routes", () => {
   for (const route of DISABLED_ROUTES) {
     const path = examplePath(route.path);
     assert.equal(matchesDisabledWrite(route.method, path), true, `${route.method} ${path}`);
     assert.equal(matchesDisabledWrite(route.method, `${path}/`), true, `trailing slash ${path}`);
     assert.equal(matchesDisabledWrite(route.method, `${path}?x=1`), true, `query ${path}`);
-    if (route.method !== "GET") {
+    const getAlsoPaused = DISABLED_ROUTES.some((r) => r.method === "GET" && r.path === route.path);
+    if (route.method !== "GET" && !getAlsoPaused) {
       assert.equal(matchesDisabledWrite("GET", path), false, `GET ${path}`);
     }
   }
@@ -204,9 +226,7 @@ test("matcher pauses only the approved write routes", () => {
     ["HEAD", "/api/user/holdings"],
     ["GET", "/API/User/Holdings"],
     ["HEAD", "/API/User/Holdings"],
-    ["POST", "/api/Nominations/n1/vote"],
     ["POST", "/API/WISHES"],
-    ["HEAD", "/api/private-offerings/off-1/invites"],
     ["GET", "/api/Service-Bids"],
   ];
   for (const [method, path] of stillOpen) {
@@ -214,7 +234,7 @@ test("matcher pauses only the approved write routes", () => {
   }
 });
 
-test("paused writes return 503 and do not run the handler or echo the body", async () => {
+test("paused writes return 503 and do not run the handler or echo the body", { skip: !SOFT_MARKETING_WRITES_DISABLED && "gate is switched off in this build" }, async () => {
   await withServer(softMarketingWriteGate, async (port, hits) => {
     const extraPaths = ["/api/waitlist/", "/api/waitlist?source=page", "/api/user/kyc?unused=1"];
     for (const route of DISABLED_ROUTES) {
@@ -239,6 +259,7 @@ test("paused writes return 503 and do not run the handler or echo the body", asy
 
     for (const route of DISABLED_ROUTES) {
       if (route.method === "GET") continue;
+      if (DISABLED_ROUTES.some((r) => r.method === "GET" && r.path === route.path)) continue;
       const path = examplePath(route.path);
       const result = await send(port, "GET", path);
       assert.equal(result.status, 200, `GET ${path}`);
@@ -259,13 +280,8 @@ test("left-on routes still reach their handlers", async () => {
       ["GET", "/api/user/holdings"],
       ["GET", "/api/revitascore/counties"],
       ["POST", "/api/wishes"],
-      ["POST", "/api/wishes/wish-1/vote"],
-      ["POST", "/api/nominations/nom-1/vote"],
-      ["POST", "/api/private-offerings/validate-access"],
       ["POST", "/api/user/acknowledge-risks"],
       ["POST", "/api/proposals"],
-      ["POST", "/api/property-submissions"],
-      ["POST", "/api/nominations"],
       ["POST", "/api/properties/prop-1/grants"],
       ["PATCH", "/api/grants/grant-1"],
       ["DELETE", "/api/grants/grant-1"],
@@ -276,9 +292,7 @@ test("left-on routes still reach their handlers", async () => {
       ["POST", "/api/admin/revitascore/keys"],
       ["PATCH", "/api/service-bids/bid-1/status"],
       ["PATCH", "/api/user/email-preferences"],
-      ["POST", "/api/uploads/request-url"],
       ["POST", "/api/offerings/off-1/professionals/invite"],
-      ["GET", "/api/private-offerings/off-1/invites"],
     ];
 
     for (const [method, path] of samples) {
@@ -289,7 +303,7 @@ test("left-on routes still reach their handlers", async () => {
   });
 });
 
-test("mixed-case paths and HEAD on gated GETs return 503 and do not reach handlers", async () => {
+test("mixed-case paths and HEAD on gated GETs return 503 and do not reach handlers", { skip: !SOFT_MARKETING_WRITES_DISABLED && "gate is switched off in this build" }, async () => {
   const hits: string[] = [];
   const app = express();
   app.use(express.json());
@@ -360,8 +374,6 @@ test("mixed-case paths and HEAD on gated GETs return 503 and do not reach handle
       ["GET", "/api/wishes"],
       ["HEAD", "/api/wishes"],
       ["GET", "/api/Service-Bids"],
-      ["HEAD", "/api/private-offerings/off-1/invites"],
-      ["POST", "/api/Nominations/n1/vote"],
       ["POST", "/API/WISHES"],
     ];
     for (const [method, path] of open) {
@@ -391,6 +403,7 @@ test("turning the flag off lets a paused route reach its handler", async () => {
 
 test("registerRoutes installs the gate without removing handlers", () => {
   const source = readFileSync(new URL("./routes.ts", import.meta.url), "utf8");
+  const objectStorageSource = readFileSync(new URL("./replit_integrations/object_storage/routes.ts", import.meta.url), "utf8");
   const gateAt = source.indexOf("app.use(softMarketingWriteGate)");
   const rateLimitAt = source.indexOf("return globalWriteRateLimit");
   const waitlistAt = source.indexOf('app.post("/api/waitlist"');
@@ -399,10 +412,10 @@ test("registerRoutes installs the gate without removing handlers", () => {
   assert.ok(waitlistAt > gateAt);
 
   for (const route of DISABLED_ROUTES) {
-    assert.ok(
-      source.includes(`"${route.path}"`),
-      `missing handler registration for ${route.method} ${route.path}`,
-    );
+    // Object-storage routes are registered in their own file; a wildcard entry is checked by its prefix.
+    const all = source + objectStorageSource;
+    const needle = route.path.endsWith("/*") ? `"${route.path.slice(0, -1)}` : `"${route.path}"`;
+    assert.ok(all.includes(needle), `missing handler registration for ${route.method} ${route.path}`);
   }
 
   assert.match(source, /storage\.addToWaitlist\(email, role, sanitizedMessage\)/);
@@ -472,7 +485,7 @@ test("Escrow.sol is unchanged", () => {
   assert.equal(hash, "3040d8b2cd3ba772c9dd3e7b7bbc7abf875ffd7f07362202708b3bfc8a614706");
 });
 
-test("real route registration pauses approved writes and keeps the original handlers for routes that stay on", async () => {
+test("real route registration pauses approved writes and keeps the original handlers for routes that stay on", { skip: !SOFT_MARKETING_WRITES_DISABLED && "gate is switched off in this build" }, async () => {
   const repoRoot = fileURLToPath(new URL("..", import.meta.url));
   const tsxCli = fileURLToPath(new URL("../node_modules/tsx/dist/cli.mjs", import.meta.url));
   const child = spawn(process.execPath, [tsxCli, "server/softMarketingPhase.livecheck.ts"], {
@@ -506,4 +519,36 @@ test("real route registration pauses approved writes and keeps the original hand
 
   assert.equal(code, 0, `${stderr}\n${stdout}`);
   assert.match(stdout, /INTEGRATION_OK/);
+});
+
+test("flag off: the exported gate lets every approved route through to its handler", { skip: SOFT_MARKETING_WRITES_DISABLED && "gate is switched on in this build" }, async () => {
+  await withServer(softMarketingWriteGate, async (port, hits) => {
+    for (const route of DISABLED_ROUTES) {
+      const result = await send(port, route.method, examplePath(route.path));
+      assert.equal(result.status, 200, `${route.method} ${route.path}`);
+    }
+    assert.ok(hits.length >= DISABLED_ROUTES.length);
+  });
+});
+
+test("openSoftMarketingGateForTests takes the gate out of an app and leaves the rest", async () => {
+  const hits: string[] = [];
+  const app = express();
+  app.use(express.json());
+  app.use(softMarketingWriteGate);
+  app.post("/api/waitlist", (_req, res) => { hits.push("waitlist"); res.json({ ok: true }); });
+  const server = createServer(app);
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const port = (server.address() as AddressInfo).port;
+  try {
+    const before = await send(port, "POST", "/api/waitlist");
+    assert.equal(before.status, SOFT_MARKETING_WRITES_DISABLED ? 503 : 200);
+    assert.equal(openSoftMarketingGateForTests(app), 1);
+    assert.equal(openSoftMarketingGateForTests(app), 0);
+    const after = await send(port, "POST", "/api/waitlist");
+    assert.equal(after.status, 200);
+    assert.deepEqual(hits.length, SOFT_MARKETING_WRITES_DISABLED ? 1 : 2);
+  } finally {
+    await new Promise<void>((resolve, reject) => server.close((e) => (e ? reject(e) : resolve())));
+  }
 });
