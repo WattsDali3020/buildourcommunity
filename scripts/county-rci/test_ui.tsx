@@ -105,6 +105,7 @@ t("Auditor 4: nine-bar detail only under homes; storefronts and industrial list 
 t("Auditor 5: corrections paragraph is on the page (contact itself is checked by the hard TODO merge gate at the end)", () => {
   const tx = text(renderToStaticMarkup(React.createElement(PageStatement, { meta: data.meta })));
   assert.ok(tx.includes("Corrections: If you own property in the area shown"));
+  assert.ok(tx.includes("https://github.com/WattsDali3020/buildourcommunity/issues/new?title=Data%20correction"));
 });
 t("Auditor 6 + nits: scale says 50 is typical; rent shows $ and source label; detail-load failure is stated", () => {
   assert.ok(METHOD_NOTES.scale.includes("50 is the typical county") && !/0 is the typical county\)/.test(JSON.stringify(METHOD_NOTES)));
@@ -227,8 +228,8 @@ t("v1.3-r02 goldens on the page: 13057 83/74/59, 26163 53/38/45, 54047 34/73/69,
   assert.ok(by.get("13121")!.job_center); assert.ok(!by.get("48301")!.job_center);
 });
 
-// Auditor R3-1: HARD merge gate. Exits 1 while any "TODO" is in the rendered page or COPY (the Corrections contact is still
-// "[TODO for Daniel: form or email]", so this suite is EXPECTED TO EXIT 1 until Daniel names the channel). A stray TODO fails too.
+// Auditor R3-1: HARD merge gate. Exits 1 while any "TODO" is in the rendered page or COPY. The Corrections contact is now a
+// GitHub Issues link, so this suite exits 0. A stray TODO still fails.
 {
   const pageTx = allHtml.map(text).join(" ") + " " + text(renderToStaticMarkup(React.createElement(PageStatement, { meta: data.meta })));
   const hits = (pageTx + " " + JSON.stringify(COPY)).match(/TODO[^.\]]*/g) ?? [];

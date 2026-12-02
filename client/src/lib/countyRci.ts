@@ -65,6 +65,8 @@ export interface CountyRciData { meta: CountyRciMeta; counties: CountyRec[] }
 export type DetailMap = Record<string, Record<string, [number | null, number | null]>>;
 
 // ---- required copy (Legal's paste-ready text, /workspace/artifacts/legal/county_bars_page_wording_20261201.md, sections 1.1-1.2) ----
+export const CORRECTIONS_URL = "https://github.com/WattsDali3020/buildourcommunity/issues/new?title=Data%20correction";
+
 export const COPY = {
   header: "County early estimates",
   subhead:
@@ -85,9 +87,9 @@ export const COPY = {
   } as Record<GroupKey, string>,
   barNote:
     "If a bar cannot be computed from this county's own data, it shows \u201cNot scorable\u201d for that bar only; it is not filled from another county. Other counties are used only as the comparison group.",
-  // Legal L46 Corrections paragraph. The contact is a visible TODO until Daniel names a form or email (Auditor finding 5).
+  // Legal L46 Corrections paragraph. The contact is a GitHub Issues link (title prefilled "Data correction"; label "Report a data correction").
   corrections:
-    "Corrections: If you own property in the area shown and believe the inputs or a source listing were applied to the wrong geography or are out of date, request a review at [TODO for Daniel: form or email]. We do not publish owner names. We may show \u201cNot scorable\u201d while a report is under review.",
+    "Corrections: If you own property in the area shown and believe the inputs or a source listing were applied to the wrong geography or are out of date, request a review by opening a GitHub issue labelled \u201cReport a data correction\u201d at " + CORRECTIONS_URL + ". We do not publish owner names. We may show \u201cNot scorable\u201d while a report is under review.",
 } as const;
 
 /** Legal L44: "[PROJECT or ANALOG] — run ID [county-rci-YYYYMMDD-rNN] — [date, America/New_York]. Comparison group: all US counties, [source, vintage]." */
@@ -231,7 +233,7 @@ export function ratioLine(c: CountyRec, k: GroupKey): string | null {
 }
 
 // ---- display labels: Legal pr2_pr3_page_wording_20261201.md rev. 9:34 PM ET (sha256 8e89d532...87fc), section 1, verbatim ----
-// Engine bar keys and names stay in code and data only; visible text uses these 1:1 cost-band labels.
+// Engine bar keys and names stay in code and data only; visible text uses these neutral group labels.
 export const HOUSING_LABELS: Record<string, string> = {
   housing_premium: "Housing group A",
   housing_worker: "Housing group B",

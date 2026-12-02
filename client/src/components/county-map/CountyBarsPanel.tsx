@@ -1,7 +1,7 @@
 // Presentational panel: three bars (homes / storefronts / industrial) for one county, with the required labels.
 // No router, query or DOM dependencies so it can be rendered to a string in tests.
 import {
-  BAR_ORDER, COPY, growthMissingText, HOUSING_TOOLTIP, barLabel, featureLabel, judgmentDisplay, safeHover, LOW_N_TEXT, METHOD_NOTES, SUB_COPY, SECTOR_COPY, HOUSING_COPY, driverText, detailValue, inputRows, runLabel, describe, fmt, groupValue, percentileText, ratioLine, reasonText, sourceLine, subBars,
+  BAR_ORDER, COPY, CORRECTIONS_URL, growthMissingText, HOUSING_TOOLTIP, barLabel, featureLabel, judgmentDisplay, safeHover, LOW_N_TEXT, METHOD_NOTES, SUB_COPY, SECTOR_COPY, HOUSING_COPY, driverText, detailValue, inputRows, runLabel, describe, fmt, groupValue, percentileText, ratioLine, reasonText, sourceLine, subBars,
   type CountyRciMeta, type CountyRec, type GroupKey,
 } from "@/lib/countyRci";
 
@@ -167,7 +167,11 @@ export function PageStatement({ meta }: { meta: CountyRciMeta }) {
         <ul className="list-disc pl-5 text-xs">{meta.judgments.map((j) => <li key={j}>{judgmentDisplay(j)}</li>)}</ul>
       </div>
       <p data-testid="run-label">Run label: {runLabel(meta)}</p>
-      <p data-testid="corrections">{COPY.corrections}</p>
+      <p data-testid="corrections">
+        {COPY.corrections.split(CORRECTIONS_URL)[0]}
+        <a href={CORRECTIONS_URL} target="_blank" rel="noopener noreferrer" className="underline">{CORRECTIONS_URL}</a>
+        {COPY.corrections.split(CORRECTIONS_URL)[1]}
+      </p>
       <p className="text-xs text-muted-foreground">
         Not scorable by design: storefront and industrial bars for Puerto Rico (County Business Patterns does not cover it), Kalawao County, HI and King County, TX (no County Business Patterns row). {COPY.missing}
       </p>
