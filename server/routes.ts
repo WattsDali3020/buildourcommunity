@@ -136,13 +136,15 @@ export async function registerRoutes(
     });
   });
 
-  app.post("/api/properties", isAuthenticated, async (req: Request, res: Response) => {
+  // Admin only: no page creates properties directly (owners go through /api/property-submissions).
+  app.post("/api/properties", isAuthenticated, isAdmin, async (req: Request, res: Response) => {
     try {
       const validatedData = insertPropertySchema.parse({
         ...req.body,
         ownerId: req.session.userId,
       });
       const property = await storage.createProperty(validatedData);
+      return res.status(201).json(property);
     } catch (error) {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ error: "Invalid property data", details: error.errors });
@@ -368,9 +370,10 @@ export async function registerRoutes(
   // Property Submissions API
   app.post("/api/property-submissions", isAuthenticated, async (req: Request, res: Response) => {
     try {
+      // The owner is always the signed-in user; any ownerId in the body is overwritten.
       const validatedData = insertPropertySubmissionSchema.parse({
         ...req.body,
-        userId: req.session.userId,
+        ownerId: req.session.userId,
       });
       const submission = await storage.createPropertySubmission(validatedData);
       res.status(201).json(submission);
@@ -435,9 +438,18 @@ export async function registerRoutes(
         return res.status(403).json({ error: "You can only edit your own submissions" });
       }
       
-      const updated = await storage.updatePropertySubmission(req.params.id, req.body);
+      if (submission.status !== "draft") {
+        return res.status(409).json({ error: "A submission can only be edited while it is a draft" });
+      }
+
+      // Only the form fields: the schema has no status, review or owner fields, and unknown keys are dropped.
+      const changes = insertPropertySubmissionSchema.partial().omit({ ownerId: true }).parse(req.body ?? {});
+      const updated = await storage.updatePropertySubmission(req.params.id, changes);
       res.json(updated);
     } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid submission data", details: error.errors });
+      }
       return res.status(500).json({ error: "Failed to update submission" });
     }
   });
@@ -452,6 +464,12 @@ export async function registerRoutes(
         return res.status(403).json({ error: "You can only submit your own submissions" });
       }
       
+      // Only a draft (or a rejected submission, to try again) can be submitted. An approved or
+      // already submitted one must not be pushed back to "submitted".
+      if (submission.status !== "draft" && submission.status !== "rejected") {
+        return res.status(409).json({ error: "This submission cannot be submitted again" });
+      }
+
       if (!submission.ownershipConfirmed || !submission.termsAccepted) {
         return res.status(400).json({ error: "Please confirm ownership and accept terms before submitting" });
       }
@@ -498,6 +516,9 @@ export async function registerRoutes(
       if (submission.ownerId !== req.session.userId) {
         return res.status(403).json({ error: "You can only add documents to your own submissions" });
       }
+      if (submission.status !== "draft") {
+        return res.status(409).json({ error: "Documents can only be added while the submission is a draft" });
+      }
       
       const { fileName, fileType, fileSize, storageKey, documentType } = req.body;
       
@@ -539,6 +560,12 @@ export async function registerRoutes(
     }
     if (submission.ownerId !== req.session.userId) {
       return res.status(403).json({ error: "You can only delete documents from your own submissions" });
+    }
+    // The document must belong to the submission in the URL, otherwise a user could delete
+    // someone else's document by pairing their own submission id with another document id.
+    const docs = await storage.getSubmissionDocuments(submission.id);
+    if (!docs.some((d) => d.id === req.params.docId)) {
+      return res.status(404).json({ error: "Document not found" });
     }
     const deleted = await storage.deleteSubmissionDocument(req.params.docId);
     if (!deleted) {
@@ -1825,8 +1852,19 @@ export async function registerRoutes(
     }
   });
 
+  // Grants can be changed only by the property owner or an admin.
+  async function canManageProperty(userId: string | undefined, propertyId: string): Promise<boolean> {
+    if (!userId) return false;
+    if (await isAdminUserId(userId)) return true;
+    const property = await storage.getProperty(propertyId);
+    return !!property && property.ownerId === userId;
+  }
+
   app.post("/api/properties/:propertyId/grants", isAuthenticated, async (req: Request, res: Response) => {
     try {
+      if (!(await canManageProperty(req.session.userId, req.params.propertyId))) {
+        return res.status(403).json({ error: "Only the property owner or an admin can add grants" });
+      }
       const validatedData = insertPropertyGrantSchema.parse({
         ...req.body,
         propertyId: req.params.propertyId,
@@ -1844,12 +1882,24 @@ export async function registerRoutes(
 
   app.patch("/api/grants/:grantId", isAuthenticated, async (req: Request, res: Response) => {
     try {
-      const grant = await storage.updatePropertyGrant(req.params.grantId, req.body);
+      const existing = await storage.getPropertyGrant(req.params.grantId);
+      if (!existing) {
+        return res.status(404).json({ error: "Grant not found" });
+      }
+      if (!(await canManageProperty(req.session.userId, existing.propertyId))) {
+        return res.status(403).json({ error: "Only the property owner or an admin can edit grants" });
+      }
+      // propertyId cannot be moved to another property.
+      const changes = insertPropertyGrantSchema.partial().omit({ propertyId: true }).parse(req.body ?? {});
+      const grant = await storage.updatePropertyGrant(req.params.grantId, changes);
       if (!grant) {
         return res.status(404).json({ error: "Grant not found" });
       }
       res.json(grant);
     } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid grant data", details: error.errors });
+      }
       console.error("Error updating grant:", error);
       res.status(500).json({ error: "Failed to update grant" });
     }
@@ -1857,6 +1907,13 @@ export async function registerRoutes(
 
   app.delete("/api/grants/:grantId", isAuthenticated, async (req: Request, res: Response) => {
     try {
+      const existing = await storage.getPropertyGrant(req.params.grantId);
+      if (!existing) {
+        return res.status(404).json({ error: "Grant not found" });
+      }
+      if (!(await canManageProperty(req.session.userId, existing.propertyId))) {
+        return res.status(403).json({ error: "Only the property owner or an admin can delete grants" });
+      }
       const deleted = await storage.deletePropertyGrant(req.params.grantId);
       if (!deleted) {
         return res.status(404).json({ error: "Grant not found" });
