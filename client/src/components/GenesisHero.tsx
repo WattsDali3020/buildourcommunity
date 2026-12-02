@@ -9,7 +9,7 @@ import "leaflet/dist/leaflet.css";
 import { feature } from "topojson-client";
 import type { Topology } from "topojson-specification";
 import type { Property as DBProperty } from "@shared/schema";
-import { BASEMAP, CHEROKEE_CENTER, CHEROKEE_ZOOM } from "@/lib/mapTiles";
+import { OSM_TILE_URL, OSM_ATTRIBUTION, CHEROKEE_CENTER, CHEROKEE_ZOOM } from "@/lib/mapTiles";
 
 const GA_COUNTIES_TOPOJSON_URL = "https://raw.githubusercontent.com/deldersveld/topojson/master/countries/us-states/GA-13-georgia-counties.json";
 
@@ -65,9 +65,9 @@ export function GenesisHero() {
       dragging: true,
     });
 
-    L.tileLayer(BASEMAP.url, {
-      maxZoom: BASEMAP.maxZoom,
-      attribution: BASEMAP.attribution,
+    L.tileLayer(OSM_TILE_URL, {
+      maxZoom: 19,
+      attribution: OSM_ATTRIBUTION,
     }).addTo(map);
     L.control.zoom({ position: "bottomright" }).addTo(map);
     mapInstanceRef.current = map;

@@ -61,7 +61,7 @@ export function CountyMap({ geojson, byGeoid, bar, selected, onSelect, areas, pi
     pinLayer.current = L.layerGroup(topPins.map((p) => {
       const t = PIN_TYPES[p.bar]; const label = pinText(p, areas.idx);
       const icon = L.divIcon({ className: "", iconSize: [26, 26], iconAnchor: [13, 26],
-        html: `<div style="width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${t.color};border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.5)"></div>` });
+        html: `<div style="width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${t.color};border:2px ${p.lowN ? "dashed" : "solid"} #fff;box-shadow:0 1px 3px rgba(0,0,0,.5)"${p.lowN ? ' data-low-n="1"' : ""}></div>` });
       return L.marker([p.lat, p.lng], { icon, title: label, alt: label, keyboard: true, zIndexOffset: 1000 }).bindPopup(label.replace(/&/g, "&amp;").replace(/</g, "&lt;"), { maxWidth: 280 });
     })).addTo(map.current);
   }, [topPins, areas]);

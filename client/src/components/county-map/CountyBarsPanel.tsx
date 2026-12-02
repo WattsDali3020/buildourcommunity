@@ -151,6 +151,7 @@ export function PageStatement({ meta }: { meta: CountyRciMeta }) {
       <p><strong>What this page is:</strong> {COPY.whatItIs}</p>
       <p><strong>What this page is not:</strong> {COPY.whatItIsNot}</p>
       <p>{METHOD_NOTES.engine}</p>
+      <p data-testid="label-changelog">{METHOD_NOTES.changelog}</p>
       <div>
         <p className="font-semibold">Data sources</p>
         <ul className="list-disc pl-5">
