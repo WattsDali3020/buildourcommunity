@@ -23,7 +23,7 @@ import {
 } from "./services/tokenizationOrchestrator";
 import { getExplorerUrl } from "./services/blockchain";
 import { logAuditEvent } from "./services/auditLog";
-import { sendRevitaScoreApiKey } from "./services/email";
+import { sendRevitaScoreApiKey, isEmailEnabled } from "./services/email";
 import { 
   calculateImpactMetrics as revitascoreCalculate, 
   getCountyByName as revitascoreGetCounty, 
@@ -49,6 +49,7 @@ import {
   installAsyncErrorHandling,
 } from "./securityGuards";
 import { randomBytes } from "crypto";
+import { maskEmail, redactForLog } from "./requestLogger";
 import { submissionStatusEnum, nominationStatusEnum, type PropertySubmission, type PropertyNomination } from "@shared/schema";
 
 export async function registerRoutes(
@@ -313,7 +314,7 @@ export async function registerRoutes(
           }
         }
       } catch (emailErr) {
-        console.error("[Email] Failed to send proposal notifications:", emailErr);
+        console.error("[Email] Failed to send proposal notifications:", redactForLog((emailErr as Error)?.message));
       }
 
       res.status(201).json(proposal);
@@ -884,7 +885,7 @@ export async function registerRoutes(
         }
       }
     } catch (emailErr) {
-      console.error("[Email] Failed to send phase advancement notifications:", emailErr);
+      console.error("[Email] Failed to send phase advancement notifications:", redactForLog((emailErr as Error)?.message));
     }
     
     res.json(result);
@@ -920,7 +921,7 @@ export async function registerRoutes(
         }
       }
     } catch (emailErr) {
-      console.error("[Email] Failed to send refund notifications:", emailErr);
+      console.error("[Email] Failed to send refund notifications:", redactForLog((emailErr as Error)?.message));
     }
     
     res.json(result);
@@ -1594,7 +1595,7 @@ export async function registerRoutes(
         }
       }
     } catch (emailErr) {
-      console.error("[Email] Failed to send purchase confirmation:", emailErr);
+      console.error("[Email] Failed to send purchase confirmation:", redactForLog((emailErr as Error)?.message));
     }
 
     res.json({ success: true, message: "Purchase confirmed and holdings updated" });
@@ -2016,7 +2017,7 @@ export async function registerRoutes(
       try {
         const emailSent = await sendWaitlistNotification(email, role, sanitizedMessage);
         if (!emailSent) {
-          console.log(`[Waitlist] Admin notification email not sent for ${email}`);
+          console.log(`[Waitlist] Admin notification email not sent for ${maskEmail(String(email))}`);
         }
       } catch (emailError) {
         console.error("[Waitlist] Failed to send admin notification:", emailError);
@@ -2838,6 +2839,11 @@ export async function registerRoutes(
 
   app.post("/api/revitascore/register", async (req: Request, res: Response) => {
     try {
+      // The key is only ever delivered by email, never in this response. Without working
+      // email delivery nobody could receive it, so refuse before creating anything.
+      if (!isEmailEnabled()) {
+        return res.status(503).json({ error: "API key registration is temporarily unavailable. Please contact us for a key." });
+      }
       const { revitascoreApiKeys } = await import("@shared/schema");
       const { db } = await import("./db");
       const { eq } = await import("drizzle-orm");
@@ -2886,7 +2892,12 @@ export async function registerRoutes(
         throw insertErr;
       }
 
-      await sendRevitaScoreApiKey(email, ownerName, created.key, organization);
+      const sent = await sendRevitaScoreApiKey(email, ownerName, created.key, organization);
+      if (!sent) {
+        // The key never reached the owner and is not returned here, so remove it and let them retry.
+        await db.delete(revitascoreApiKeys).where(eq(revitascoreApiKeys.id, created.id));
+        return res.status(502).json({ error: "We could not send the email. Please try again later." });
+      }
 
       await logAuditEvent({
         action: "revitascore_self_registration",
@@ -2897,7 +2908,7 @@ export async function registerRoutes(
       });
 
       res.status(201).json({
-        key: created.key,
+        emailed: true,
         ownerEmail: created.ownerEmail,
         tier: created.tier,
       });

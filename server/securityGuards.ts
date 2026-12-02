@@ -121,6 +121,7 @@ export function toPublicProfessional<T extends Record<string, any>>(profile: T) 
 
 // ---- async error handling (M1) ----
 import type { Express, ErrorRequestHandler, RequestHandler } from "express";
+import { redactForLog } from "./requestLogger";
 
 export function isOneOf(value: unknown, allowed: readonly string[]): boolean {
   return typeof value === "string" && allowed.includes(value);
@@ -134,7 +135,12 @@ function wrapHandler(fn: unknown): unknown {
     // Pass control on at most once, even if the handler both calls next() and then fails.
     let passed = false;
     const once: typeof next = (arg?: any) => {
-      if (passed) return;
+      if (passed) {
+        // An error that arrives after control already moved on cannot change the response,
+        // but it should not vanish: log it with emails and tokens removed.
+        if (arg) console.error("[error after next()]", redactForLog(arg?.message ?? arg));
+        return;
+      }
       passed = true;
       next(arg);
     };
