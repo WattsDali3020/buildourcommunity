@@ -29,7 +29,8 @@ interface DemandBar {
   type: string;
   label: string;
   icon: typeof Building2;
-  value: number;
+  /** Share of all recorded votes, 0-100. null = no votes recorded (renders "no votes yet"); never a placeholder. */
+  value: number | null;
   color: string;
   quorum: number;
   effectiveQuorum: number;
@@ -82,53 +83,56 @@ export default function DemandDashboard() {
   const parameterVotes = votesByCategory["parameter"] || 0;
   const emergencyVotes = votesByCategory["emergency"] || 0;
 
-  const safeTotal = totalVotes || 1;
+  const hasVoteData = totalVotes > 0;
+  // null when there are no votes at all, or this category has 0 votes. Never a made-up share.
+  const share = (votes: number): number | null =>
+    hasVoteData && votes > 0 ? Math.round((votes / totalVotes) * 100) : null;
 
   const demandBars: DemandBar[] = [
     {
       type: "PropertyDevelopment",
       label: "Property Development",
       icon: Building2,
-      value: Math.round((propertyDevVotes / safeTotal) * 100) || 35,
+      value: share(propertyDevVotes),
       color: "hsl(var(--chart-1))",
       quorum: 20,
-      effectiveQuorum: propertyDevVotes / safeTotal > 0.5 ? 15 : 20,
+      effectiveQuorum: hasVoteData && propertyDevVotes / totalVotes > 0.5 ? 15 : 20,
       description: "Building and renovating community properties",
     },
     {
       type: "TreasuryAllocation",
       label: "Treasury Spending",
       icon: Landmark,
-      value: Math.round((treasuryVotes / safeTotal) * 100) || 28,
+      value: share(treasuryVotes),
       color: "hsl(var(--chart-2))",
       quorum: 30,
-      effectiveQuorum: treasuryVotes / safeTotal > 0.5 ? 25 : 30,
+      effectiveQuorum: hasVoteData && treasuryVotes / totalVotes > 0.5 ? 25 : 30,
       description: "Allocating community funds for improvements",
     },
     {
       type: "ParameterChange",
       label: "Platform Parameters",
       icon: Settings2,
-      value: Math.round((parameterVotes / safeTotal) * 100) || 22,
+      value: share(parameterVotes),
       color: "hsl(var(--chart-3))",
       quorum: 25,
-      effectiveQuorum: parameterVotes / safeTotal > 0.5 ? 20 : 25,
+      effectiveQuorum: hasVoteData && parameterVotes / totalVotes > 0.5 ? 20 : 25,
       description: "Adjusting platform rules and settings",
     },
     {
       type: "Emergency",
       label: "Emergency Actions",
       icon: AlertTriangle,
-      value: Math.round((emergencyVotes / safeTotal) * 100) || 15,
+      value: share(emergencyVotes),
       color: "hsl(var(--chart-4))",
       quorum: 50,
-      effectiveQuorum: emergencyVotes / safeTotal > 0.5 ? 45 : 50,
+      effectiveQuorum: hasVoteData && emergencyVotes / totalVotes > 0.5 ? 45 : 50,
       description: "Urgent community safety measures",
     },
   ];
 
-  const healthScore = calculateHealthScore(demandBars);
-  const nudges = generateAdvisorNudges(demandBars, healthScore, activeProposals.length);
+  const healthScore = calculateHealthScore(demandBars, totalVotes);
+  const nudges = generateAdvisorNudges(demandBars, healthScore, totalVotes, activeProposals.length);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -164,7 +168,7 @@ export default function DemandDashboard() {
                 <div>
                   <p className="text-sm text-muted-foreground">Community Health</p>
                   <p className="text-xl font-semibold" data-testid="text-health-score">
-                    {healthScore}%
+                    {healthScore === null ? "no votes yet" : `${healthScore}%`}
                   </p>
                 </div>
               </CardContent>
@@ -177,7 +181,7 @@ export default function DemandDashboard() {
                 <div>
                   <p className="text-sm text-muted-foreground">Active Proposals</p>
                   <p className="text-xl font-semibold" data-testid="text-active-proposals">
-                    {activeProposals.length || stats?.activeProposals || 3}
+                    {activeProposals.length || stats?.activeProposals || 0}
                   </p>
                 </div>
               </CardContent>
@@ -232,8 +236,10 @@ export default function DemandDashboard() {
                           <span className="font-medium text-sm">{bar.label}</span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="text-sm font-mono font-semibold">{bar.value}%</span>
-                          {bar.value > 50 && (
+                          <span className="text-sm font-mono font-semibold">
+                            {bar.value === null ? "no votes yet" : `${bar.value}%`}
+                          </span>
+                          {bar.value !== null && bar.value > 50 && (
                             <Badge variant="secondary" className="text-xs">
                               <Zap className="h-3 w-3 mr-1" />
                               Boosted
@@ -242,7 +248,7 @@ export default function DemandDashboard() {
                         </div>
                       </div>
                       <div className="relative">
-                        <Progress value={bar.value} className="h-4" />
+                        <Progress value={bar.value ?? 0} className="h-4" />
                         <div
                           className="absolute top-0 h-4 w-0.5 bg-foreground/30"
                           style={{ left: `${bar.quorum}%` }}
@@ -287,11 +293,11 @@ export default function DemandDashboard() {
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <span className="text-sm font-medium">Overall Engagement</span>
                       <span className="text-sm font-mono font-semibold">
-                        {Math.min(healthScore + 10, 100)}%
+                        {healthScore === null ? "no votes yet" : `${Math.min(healthScore + 10, 100)}%`}
                       </span>
                     </div>
                     <div className="relative">
-                      <Progress value={Math.min(healthScore + 10, 100)} className="h-6" />
+                      <Progress value={healthScore === null ? 0 : Math.min(healthScore + 10, 100)} className="h-6" />
                       <div
                         className="absolute top-0 h-6 w-0.5 bg-primary"
                         style={{ left: "75%" }}
@@ -363,7 +369,7 @@ export default function DemandDashboard() {
                   ))}
                   {nudges.length === 0 && (
                     <div className="text-center py-4 text-sm text-muted-foreground">
-                      Community is healthy. No nudges needed.
+                      {healthScore === null ? "no votes yet" : "Community is healthy. No nudges needed."}
                     </div>
                   )}
                 </CardContent>
@@ -394,12 +400,14 @@ export default function DemandDashboard() {
                           fill="none"
                           stroke="hsl(var(--primary))"
                           strokeWidth="12"
-                          strokeDasharray={`${(healthScore / 100) * 314} 314`}
+                          strokeDasharray={`${((healthScore ?? 0) / 100) * 314} 314`}
                           strokeLinecap="round"
                         />
                       </svg>
                       <div className="absolute inset-0 flex items-center justify-center">
-                        <span className="text-2xl font-bold">{healthScore}%</span>
+                        <span className={healthScore === null ? "text-xs font-medium text-center" : "text-2xl font-bold"}>
+                          {healthScore === null ? "no votes yet" : `${healthScore}%`}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -407,7 +415,9 @@ export default function DemandDashboard() {
                     <div className="flex justify-between gap-2">
                       <span className="text-muted-foreground">Demand Diversity</span>
                       <span className="font-medium">
-                        {healthScore >= 70 ? "Balanced" : healthScore >= 40 ? "Moderate" : "Concentrated"}
+                        {healthScore === null
+                          ? "no votes yet"
+                          : healthScore >= 70 ? "Balanced" : healthScore >= 40 ? "Moderate" : "Concentrated"}
                       </span>
                     </div>
                     <div className="flex justify-between gap-2">
@@ -457,28 +467,32 @@ export default function DemandDashboard() {
   );
 }
 
-function calculateHealthScore(bars: DemandBar[]): number {
-  const total = bars.reduce((sum, b) => sum + b.value, 0);
-  if (total === 0) return 65;
+function calculateHealthScore(bars: DemandBar[], totalVotes: number): number | null {
+  // No votes recorded: there is nothing real to score. Do not invent a number.
+  if (totalVotes === 0) return null;
 
   let diversityScore = 0;
   const ideal = 25;
   for (const bar of bars) {
-    const deviation = Math.abs(bar.value - ideal);
+    // bar.value is null only when this category has 0 votes: a real share of 0.
+    const deviation = Math.abs((bar.value ?? 0) - ideal);
     diversityScore += (25 - deviation);
   }
   const normalized = Math.round((diversityScore / 100) * 80) + 20;
-  return Math.min(normalized, 100);
+  // Real shares can be fully concentrated (e.g. [100,0,0,0]) which makes the raw formula negative; clamp to 0-100.
+  return Math.max(0, Math.min(normalized, 100));
 }
 
 function generateAdvisorNudges(
   bars: DemandBar[],
-  healthScore: number,
+  healthScore: number | null,
+  totalVotes: number,
   activeCount: number
 ): AdvisorNudge[] {
   const nudges: AdvisorNudge[] = [];
 
-  const highDemand = bars.find(b => b.value > 50);
+  // Bar-share nudges only when there are real votes; never from placeholders.
+  const highDemand = totalVotes > 0 ? bars.find(b => b.value !== null && b.value > 50) : undefined;
   if (highDemand) {
     nudges.push({
       type: "high-demand",
@@ -489,7 +503,8 @@ function generateAdvisorNudges(
     });
   }
 
-  const lowDemand = bars.find(b => b.value < 10);
+  // A bar showing "no votes yet" (value null) does not get a low-demand nudge.
+  const lowDemand = totalVotes > 0 ? bars.find(b => b.value !== null && b.value < 10) : undefined;
   if (lowDemand) {
     nudges.push({
       type: "low-demand",
@@ -510,7 +525,7 @@ function generateAdvisorNudges(
     });
   }
 
-  if (healthScore < 40) {
+  if (healthScore !== null && healthScore < 40) {
     nudges.push({
       type: "low-health",
       severity: "urgent",
@@ -520,7 +535,7 @@ function generateAdvisorNudges(
     });
   }
 
-  if (healthScore >= 70 && activeCount > 0) {
+  if (healthScore !== null && healthScore >= 70 && activeCount > 0) {
     nudges.push({
       type: "healthy",
       severity: "info",
