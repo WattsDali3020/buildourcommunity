@@ -42,6 +42,15 @@ before(async () => {
   await pool.query(`INSERT INTO property_submissions (id,owner_id,property_type,name,description,street_address,city,state,zip_code,county,estimated_value,funding_goal,status)
     VALUES ('draft1','owner1','vacant_land','D','d','1 Main','Town','GA','30000','Cty',1000,1000,'draft'),
            ('sent1','owner1','vacant_land','S','d','1 Main','Town','GA','30000','Cty',1000,1000,'submitted')`);
+  await pool.query(`INSERT INTO property_submissions (id,owner_id,property_type,name,description,street_address,city,state,zip_code,county,estimated_value,funding_goal,status,ownership_confirmed,terms_accepted)
+    VALUES ('mine1','other1','vacant_land','M','d','1 Main','Town','GA','30000','Cty',1000,1000,'draft',true,true),
+           ('appr1','owner1','vacant_land','A','d','1 Main','Town','GA','30000','Cty',1000,1000,'approved',true,true),
+           ('rej1','owner1','vacant_land','R','d','1 Main','Town','GA','30000','Cty',1000,1000,'rejected',true,true),
+           ('own-draft','owner1','vacant_land','OD','d','1 Main','Town','GA','30000','Cty',1000,1000,'draft',true,true)`);
+  await pool.query(`INSERT INTO submission_documents (id,submission_id,file_name,file_type,file_size,storage_key,document_type) VALUES
+    ('docV','draft1','deed.pdf','application/pdf',10,'/objects/uploads/v','deed'),
+    ('docM','mine1','mine.pdf','application/pdf',10,'/objects/uploads/m','deed')`);
+
   const app = express();
   app.use(express.json());
   app.use((r: any, _res, next) => { const u = r.headers["x-test-user"]; r.session = { userId: typeof u === "string" ? u : undefined }; next(); });
@@ -105,4 +114,33 @@ test("M3: creating a property is admin only and answers with the new property", 
   assert.equal(r.status, 201, r.text);
   assert.equal(r.json.name, "New");
   assert.equal(r.json.ownerId, "admin1");
+});
+
+const docBody = { fileName: "a.pdf", fileType: "application/pdf", fileSize: 10, storageKey: "/objects/uploads/x", documentType: "deed" };
+
+test("F19-1: a document can only be deleted through its own submission", async () => {
+  // other1 owns 'mine1' and pairs it with the document of owner1's draft.
+  const cross = await req("DELETE", "/api/property-submissions/mine1/documents/docV", { user: "other1" });
+  assert.equal(cross.status, 404, cross.text);
+  assert.equal(Number((await row(`SELECT count(*)::int n FROM submission_documents WHERE id='docV'`)).n), 1, "victim document was deleted");
+  assert.equal((await req("DELETE", "/api/property-submissions/draft1/documents/docV", { user: "other1" })).status, 403);
+  assert.equal((await req("DELETE", "/api/property-submissions/mine1/documents/docM", { user: "other1" })).status, 200);
+  assert.equal(Number((await row(`SELECT count(*)::int n FROM submission_documents WHERE id='docM'`)).n), 0);
+});
+
+test("F19-2: /submit works from a draft or rejected submission, never from submitted or approved", async () => {
+  assert.equal((await req("POST", "/api/property-submissions/appr1/submit", { user: "owner1" })).status, 409);
+  assert.equal((await row(`SELECT status FROM property_submissions WHERE id='appr1'`)).status, "approved");
+  assert.equal((await req("POST", "/api/property-submissions/sent1/submit", { user: "owner1" })).status, 409);
+  assert.equal((await req("POST", "/api/property-submissions/own-draft/submit", { user: "owner1" })).status, 200);
+  assert.equal((await row(`SELECT status FROM property_submissions WHERE id='own-draft'`)).status, "submitted");
+  assert.equal((await req("POST", "/api/property-submissions/own-draft/submit", { user: "owner1" })).status, 409);
+  assert.equal((await req("POST", "/api/property-submissions/rej1/submit", { user: "owner1" })).status, 200);
+});
+
+test("F19-3: documents cannot be added after a submission is submitted or approved", async () => {
+  assert.equal((await req("POST", "/api/property-submissions/appr1/documents", { user: "owner1", body: docBody })).status, 409);
+  assert.equal((await req("POST", "/api/property-submissions/sent1/documents", { user: "owner1", body: docBody })).status, 409);
+  assert.equal((await req("POST", "/api/property-submissions/draft1/documents", { user: "owner1", body: docBody })).status, 201);
+  assert.equal((await req("POST", "/api/property-submissions/draft1/documents", { user: "other1", body: docBody })).status, 403);
 });

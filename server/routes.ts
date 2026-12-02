@@ -464,6 +464,12 @@ export async function registerRoutes(
         return res.status(403).json({ error: "You can only submit your own submissions" });
       }
       
+      // Only a draft (or a rejected submission, to try again) can be submitted. An approved or
+      // already submitted one must not be pushed back to "submitted".
+      if (submission.status !== "draft" && submission.status !== "rejected") {
+        return res.status(409).json({ error: "This submission cannot be submitted again" });
+      }
+
       if (!submission.ownershipConfirmed || !submission.termsAccepted) {
         return res.status(400).json({ error: "Please confirm ownership and accept terms before submitting" });
       }
@@ -510,6 +516,9 @@ export async function registerRoutes(
       if (submission.ownerId !== req.session.userId) {
         return res.status(403).json({ error: "You can only add documents to your own submissions" });
       }
+      if (submission.status !== "draft") {
+        return res.status(409).json({ error: "Documents can only be added while the submission is a draft" });
+      }
       
       const { fileName, fileType, fileSize, storageKey, documentType } = req.body;
       
@@ -551,6 +560,12 @@ export async function registerRoutes(
     }
     if (submission.ownerId !== req.session.userId) {
       return res.status(403).json({ error: "You can only delete documents from your own submissions" });
+    }
+    // The document must belong to the submission in the URL, otherwise a user could delete
+    // someone else's document by pairing their own submission id with another document id.
+    const docs = await storage.getSubmissionDocuments(submission.id);
+    if (!docs.some((d) => d.id === req.params.docId)) {
+      return res.status(404).json({ error: "Document not found" });
     }
     const deleted = await storage.deleteSubmissionDocument(req.params.docId);
     if (!deleted) {
