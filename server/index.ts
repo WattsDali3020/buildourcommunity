@@ -5,11 +5,11 @@ import { serveStatic } from "./static";
 import { createServer } from "http";
 import { startScheduler, stopScheduler } from "./services/scheduler";
 import { apiErrorHandler } from "./securityGuards";
-import { requestLogger } from "./requestLogger";
+import { requestLogger, logError } from "./requestLogger";
 
 // Log and keep serving; a stray rejection must not take the site down.
 process.on("unhandledRejection", (reason) => {
-  console.error("[process] unhandled rejection:", reason instanceof Error ? reason.message : reason);
+  logError("[process] unhandled rejection:", reason);
 });
 
 const app = express();
