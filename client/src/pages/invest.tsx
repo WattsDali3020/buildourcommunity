@@ -17,7 +17,7 @@ import type { TokenHolding, Proposal as ProposalType } from "@shared/schema";
 const iconTrayItems: IconTrayItem[] = [
   { id: "portfolio", label: "Portfolio", icon: PieChart },
   { id: "proposals", label: "Proposals", icon: Vote },
-  { id: "buy-tokens", label: "Buy Tokens", icon: Coins },
+  { id: "buy-tokens", label: "Help fund a project", icon: Coins },
   { id: "history", label: "Tx History", icon: History },
 ];
 
@@ -106,30 +106,27 @@ function ProposalsSection() {
 function BuyTokensSection() {
   return (
     <div className="space-y-6">
-      <h3 className="text-xl font-semibold">Buy Tokens</h3>
+      <h3 className="text-xl font-semibold">Help fund a project</h3>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Card className="p-6">
           <h4 className="font-semibold mb-3 flex items-center gap-2"><Coins className="h-5 w-5 text-primary" />How Token Purchasing Works</h4>
           <ul className="space-y-3 text-sm text-muted-foreground">
-            <li className="flex items-start gap-2"><span className="font-bold text-primary">1.</span>Browse available properties and select one to invest in</li>
-            <li className="flex items-start gap-2"><span className="font-bold text-primary">2.</span>Choose the number of tokens (starting at $12.50 each)</li>
+            <li className="flex items-start gap-2"><span className="font-bold text-primary">1.</span>Browse available properties and select one to help fund or back</li>
+            <li className="flex items-start gap-2"><span className="font-bold text-primary">2.</span>Choose how you want to help fund a proposed project</li>
             <li className="flex items-start gap-2"><span className="font-bold text-primary">3.</span>Complete purchase with your connected wallet</li>
-            <li className="flex items-start gap-2"><span className="font-bold text-primary">4.</span>Receive voting power and dividend eligibility</li>
+            <li className="flex items-start gap-2"><span className="font-bold text-primary">4.</span>Receive a say in what gets built, in the proposed design</li>
           </ul>
         </Card>
         <Card className="p-6">
-          <h4 className="font-semibold mb-3 flex items-center gap-2"><DollarSign className="h-5 w-5 text-chart-3" />4-Phase Pricing</h4>
+          <h4 className="font-semibold mb-3 flex items-center gap-2"><DollarSign className="h-5 w-5 text-chart-3" />Community-first phases</h4>
           <div className="space-y-3">
-            <div className="flex justify-between text-sm"><span>County Phase</span><span className="font-semibold">$12.50</span></div>
-            <div className="flex justify-between text-sm"><span>State Phase</span><span className="font-semibold">$18.75</span></div>
-            <div className="flex justify-between text-sm"><span>National Phase</span><span className="font-semibold">$28.13</span></div>
-            <div className="flex justify-between text-sm"><span>International Phase</span><span className="font-semibold">$37.50</span></div>
+            <p className="text-sm text-muted-foreground">County residents can take part first, then a wider group. Educational. Proposed design, not live, not an offer.</p>
           </div>
         </Card>
       </div>
       <div className="text-center">
         <Link href="/properties">
-          <Button size="lg" data-testid="button-browse-to-buy"><ArrowRight className="mr-2 h-4 w-4" />Browse Properties to Invest</Button>
+          <Button size="lg" data-testid="button-browse-to-buy"><ArrowRight className="mr-2 h-4 w-4" />Browse properties</Button>
         </Link>
       </div>
     </div>
@@ -143,7 +140,7 @@ function TxHistorySection() {
       <Card className="p-8 text-center">
         <History className="h-12 w-12 mx-auto text-muted-foreground/50 mb-4" />
         <h4 className="font-medium mb-2">No Transactions Yet</h4>
-        <p className="text-muted-foreground text-sm">Your transaction history will appear here once you make your first investment.</p>
+        <p className="text-muted-foreground text-sm">Your history will appear here once you help fund or back a proposed project.</p>
       </Card>
     </div>
   );
@@ -173,15 +170,15 @@ export default function Invest() {
         <main className="flex-1 bg-muted/30">
           <div className="mx-auto max-w-7xl px-4 py-8">
             <div className="mb-8">
-              <h1 className="text-3xl font-semibold mb-2" data-testid="text-invest-title">Invest</h1>
-              <p className="text-muted-foreground">Manage your portfolio, vote on proposals, and track your investments.</p>
+              <h1 className="text-3xl font-semibold mb-2" data-testid="text-invest-title">Help fund</h1>
+              <p className="text-muted-foreground">Vote on proposals and follow projects you help fund or back.</p>
             </div>
 
             <Card className="max-w-lg mx-auto p-8 text-center">
               <Lock className="h-16 w-16 mx-auto text-muted-foreground/30 mb-6" />
               <h2 className="text-xl font-semibold mb-3">Connect Your Wallet</h2>
               <p className="text-muted-foreground mb-6">
-                Connect your wallet to access your investment portfolio, vote on governance proposals, and manage your token holdings.
+                Connect your wallet to vote on proposals and follow projects you help fund or back.
               </p>
               <div className="space-y-3">
                 <Button size="lg" className="w-full" data-testid="button-connect-wallet">
@@ -207,8 +204,8 @@ export default function Invest() {
       <main className="flex-1 bg-muted/30">
         <div className="mx-auto max-w-7xl px-4 py-8">
           <div className="mb-8">
-            <h1 className="text-3xl font-semibold mb-2" data-testid="text-invest-title">Invest</h1>
-            <p className="text-muted-foreground">Manage your portfolio, vote on proposals, and track your investments.</p>
+            <h1 className="text-3xl font-semibold mb-2" data-testid="text-invest-title">Help fund</h1>
+            <p className="text-muted-foreground">Vote on proposals and follow projects you help fund or back.</p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
@@ -229,8 +226,8 @@ export default function Invest() {
                   <TrendingUp className="h-5 w-5 text-chart-3" />
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">Total Returns</p>
-                  <p className="text-xl font-semibold" data-testid="text-total-returns">$0.00</p>
+                  <p className="text-sm text-muted-foreground">Updates</p>
+                  <p className="text-sm text-muted-foreground" data-testid="text-total-returns">Educational. Proposed design, not live, not an offer.</p>
                 </div>
               </CardContent>
             </Card>
@@ -248,7 +245,7 @@ export default function Invest() {
           </div>
 
           <div className="flex gap-3 mb-8 flex-wrap">
-            <Link href="/properties"><Button data-testid="button-buy-tokens"><Coins className="mr-2 h-4 w-4" />Buy Tokens</Button></Link>
+            <Link href="/properties"><Button data-testid="button-buy-tokens"><Coins className="mr-2 h-4 w-4" />Help fund a project</Button></Link>
             <Link href="/governance"><Button variant="outline" data-testid="button-vote"><Vote className="mr-2 h-4 w-4" />Vote</Button></Link>
           </div>
 

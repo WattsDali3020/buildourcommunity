@@ -347,12 +347,6 @@ function SeasonTimerCard({ season }: { season: SeasonInfo }) {
               <p className="text-xs text-muted-foreground">Days Left</p>
             </div>
             <div className="text-center">
-              <p className="text-2xl font-bold text-chart-3" data-testid="text-bonus-pool">
-                ${(season.bonusPool / 1000).toFixed(0)}K
-              </p>
-              <p className="text-xs text-muted-foreground">Bonus Pool</p>
-            </div>
-            <div className="text-center">
               <p className="text-2xl font-bold text-chart-4" data-testid="text-top-cities-count">{season.topCities.length}</p>
               <p className="text-xs text-muted-foreground">Cities Racing</p>
             </div>
@@ -372,7 +366,7 @@ function RevitaCupSection({ season }: { season: SeasonInfo }) {
           RevitaCup — Top 10
         </CardTitle>
         <CardDescription>
-          Top 10 cities split the ${(season.bonusPool / 1000).toFixed(0)}K seasonal bonus pool
+          Top 10 cities, in the proposed design
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -461,7 +455,7 @@ export default function LeaguePage() {
               RevitaLeague
             </h1>
             <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed" data-testid="text-league-subtitle">
-              Every property is a city. Every investor is a builder. Compete to revitalize.
+              Every property is a city. Every resident can take part as a builder. Compete to revitalize.
             </p>
           </div>
         </div>
