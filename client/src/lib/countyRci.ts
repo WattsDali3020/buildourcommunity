@@ -231,7 +231,7 @@ export function ratioLine(c: CountyRec, k: GroupKey): string | null {
 }
 
 // ---- display labels: Legal pr2_pr3_page_wording_20261201.md rev. 9:34 PM ET (sha256 8e89d532...87fc), section 1, verbatim ----
-// Engine bar keys and names stay in code and data only; visible text uses these 1:1 cost-band labels.
+// Engine bar keys and names stay in code and data only; visible text uses these neutral group labels.
 export const HOUSING_LABELS: Record<string, string> = {
   housing_premium: "Housing group A",
   housing_worker: "Housing group B",

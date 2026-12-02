@@ -132,7 +132,7 @@ export default function CountyMapPage() {
               <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Colour the map by">
                 {BAR_ORDER.map((k) => (
                   <button key={k} type="button" role="radio" aria-checked={bar === k} onClick={() => setBar(k)}
-                    className={`px-3 py-2 rounded border text-sm ${bar === k ? "bg-primary text-primary-foreground" : "bg-background"}`} data-testid={`map-bar-${k}`}>
+                    className={`px-3 py-2 rounded border text-sm ${bar === k ? "bg-[#1f2937] text-white border-[#1f2937]" : "bg-background"}`} data-testid={`map-bar-${k}`}>
                     {COPY.barLabels[k].split(" (")[0]}
                   </button>
                 ))}
