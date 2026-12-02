@@ -24,6 +24,7 @@ import {
 import { getExplorerUrl } from "./services/blockchain";
 import { logAuditEvent } from "./services/auditLog";
 import { sendRevitaScoreApiKey } from "./services/email";
+import { dbErrorCode } from "./safeErrors";
 import { 
   calculateImpactMetrics as revitascoreCalculate, 
   getCountyByName as revitascoreGetCounty, 
@@ -2816,7 +2817,7 @@ export async function registerRoutes(
           dailyLimit: 3,
         }).returning();
       } catch (insertErr: any) {
-        if (insertErr.code === "23505") {
+        if (dbErrorCode(insertErr) === "23505") {
           return res.status(409).json({ error: "An API key already exists for this email. Check your inbox or contact us for support." });
         }
         throw insertErr;
