@@ -6,7 +6,7 @@ import { z } from "zod";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
 import { setupAuth, isAuthenticated, isAdmin, requireKYCApproved } from "./replit_integrations/auth";
 import { createPaymentIntent, isStripeConfigured, verifyPaymentAndGetMetadata, constructWebhookEvent } from "./services/payments";
-import { purchaseRateLimit, voteRateLimit, globalWriteRateLimit } from "./middleware/rateLimit";
+import { purchaseRateLimit, voteRateLimit, globalWriteRateLimit, accessGuessRateLimit, apiKeyLookupRateLimit } from "./middleware/rateLimit";
 import { sendPurchaseConfirmation, sendWaitlistNotification, sendPhaseAdvancementNotification, sendRefundNotification, sendProposalNotification } from "./services/email";
 import { 
   lookupOwnerByAddress, 
@@ -1671,7 +1671,7 @@ export async function registerRoutes(
   });
 
   // Validate an invite or access code
-  app.post("/api/private-offerings/validate-access", async (req: Request, res: Response) => {
+  app.post("/api/private-offerings/validate-access", accessGuessRateLimit, async (req: Request, res: Response) => {
     try {
       const { offeringId, accessCode, inviteCode } = req.body;
 
@@ -2745,7 +2745,7 @@ export async function registerRoutes(
     res.json({ projectTypes: revitascoreGetProjectTypes(), count: revitascoreGetProjectTypes().length });
   });
 
-  app.get("/api/revitascore/:county/:projectType", async (req: Request, res: Response) => {
+  app.get("/api/revitascore/:county/:projectType", apiKeyLookupRateLimit, async (req: Request, res: Response) => {
     try {
       const apiKey = req.headers["x-revitascore-key"] as string | undefined;
       if (!apiKey) {
