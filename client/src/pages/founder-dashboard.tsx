@@ -31,19 +31,19 @@ export default function FounderDashboard() {
   const { data: stats } = useQuery<{
     totalProperties: number;
     totalUsers: number;
-    totalInvested: string;
+    totalBacked: string;
     activeProposals: number;
   }>({
     queryKey: ["/api/stats"],
   });
 
-  const totalInvested = parseFloat(stats?.totalInvested || "0");
+  const totalBacked = parseFloat(stats?.totalBacked || "0");
   const totalProperties = stats?.totalProperties || properties.length || 0;
   const totalUsers = stats?.totalUsers || 0;
 
   const founderCutBps = 100;
   const founderCutPercent = founderCutBps / 100;
-  const totalTreasuryOutflows = totalInvested * 0.7;
+  const totalTreasuryOutflows = totalBacked * 0.7;
   const founderEarningsToDate = totalTreasuryOutflows * (founderCutPercent / 100);
 
   const vestingStartDate = new Date("2025-12-01");
@@ -111,7 +111,7 @@ export default function FounderDashboard() {
                 <div>
                   <p className="text-sm text-muted-foreground">Platform TVL</p>
                   <p className="text-xl font-semibold" data-testid="text-platform-tvl">
-                    ${totalInvested.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                    ${totalBacked.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
                   </p>
                 </div>
               </CardContent>
@@ -232,7 +232,7 @@ export default function FounderDashboard() {
                           <span className="text-sm font-semibold text-primary">
                             ${proj.founderRev.toLocaleString()}
                           </span>
-                          {proj.tvl <= totalInvested * 2 && totalInvested > 0 && (
+                          {proj.tvl <= totalBacked * 2 && totalBacked > 0 && (
                             <Badge variant="outline" className="text-xs">Current pace</Badge>
                           )}
                         </div>
@@ -243,7 +243,7 @@ export default function FounderDashboard() {
                   <div className="p-3 rounded-md bg-muted/50">
                     <p className="text-xs text-muted-foreground">
                       Revenue is 1% of all treasury disbursements (FOUNDER_CUT_BPS = 100). This includes
-                      property development funds, dividend distributions, and operational expenses approved
+                      property development funds and operational expenses approved
                       by the DAO. If projects fail and refunds are issued, no founder revenue is generated.
                     </p>
                   </div>
@@ -280,10 +280,10 @@ export default function FounderDashboard() {
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm text-muted-foreground">TVL Growth</span>
                       <span className="text-sm font-semibold">
-                        ${totalInvested.toLocaleString()}
+                        ${totalBacked.toLocaleString()}
                       </span>
                     </div>
-                    <Progress value={Math.min((totalInvested / 10000000) * 100, 100)} className="h-2" />
+                    <Progress value={Math.min((totalBacked / 10000000) * 100, 100)} className="h-2" />
                     <p className="text-xs text-muted-foreground">Target: $10M TVL</p>
                   </div>
                 </CardContent>
@@ -309,7 +309,7 @@ export default function FounderDashboard() {
                   <div className="flex items-start gap-2">
                     <Badge variant="outline" className="mt-0.5 shrink-0">0%</Badge>
                     <p className="text-muted-foreground">
-                      If projects fail, refunds protect investors and founder earns nothing.
+                      If a project does not go forward, the proposed design includes a way to request a refund, and the founder earns nothing. Educational. Proposed design, not live, not an offer.
                     </p>
                   </div>
                   <div className="flex items-start gap-2">

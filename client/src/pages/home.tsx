@@ -1,258 +1,113 @@
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
-import { GenesisHero } from "@/components/GenesisHero";
-import { CherokeeCommandStrip } from "@/components/CherokeeCommandStrip";
-import { ThreeDoors } from "@/components/ThreeDoors";
-import { FourStepCTA } from "@/components/FourStepCTA";
-import { WaitlistModal } from "@/components/WaitlistModal";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Link } from "wouter";
-import { useState, useRef } from "react";
-import { motion, useScroll, useInView, useSpring } from "framer-motion";
-import {
-  ArrowRight,
-  Shield,
-  CheckCircle2,
-  TrendingUp,
-  Vote,
-  Zap,
-  BarChart3,
-  Lock,
-  MapPin,
-} from "lucide-react";
+import { ArrowRight, Home as HomeIcon, Store, Factory } from "lucide-react";
 
-function ScrollReveal({ children, className }: { children: React.ReactNode; className?: string }) {
-  const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
-  return (
-    <motion.div
-      ref={ref}
-      className={className}
-      initial={{ opacity: 0, y: 40 }}
-      animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 40 }}
-      transition={{ duration: 0.6 }}
-    >
-      {children}
-    </motion.div>
-  );
-}
-
-const phases = [
-  { label: "County", price: "$12.50", multiplier: "1.5x", active: true },
-  { label: "State", price: "$18.75", multiplier: "1.25x", active: false },
-  { label: "National", price: "$28.13", multiplier: "1.0x", active: false },
-  { label: "International", price: "$37.50", multiplier: "0.75x", active: false },
+const cards = [
+  {
+    icon: HomeIcon,
+    title: "Homes",
+    body: "Housing for the people who live here: houses, apartments, a street that needs filling in.",
+    testId: "card-homes",
+  },
+  {
+    icon: Store,
+    title: "Storefronts and local shops",
+    body: "A business on Main Street, a corner store, a place where neighbors spend time and money close to home.",
+    testId: "card-storefronts",
+  },
+  {
+    icon: Factory,
+    title: "Jobs and industrial sites",
+    body: "Workplaces: factories, warehouses, transport and the land they sit on, so people can work near where they live.",
+    testId: "card-jobs",
+  },
 ];
 
-const votingTiers = [
-  { label: "County Investor", multiplier: "1.5x", color: "text-green-400 border-green-500/30 bg-green-500/10" },
-  { label: "State Investor", multiplier: "1.25x", color: "text-blue-400 border-blue-500/30 bg-blue-500/10" },
-  { label: "National Investor", multiplier: "1.0x", color: "text-purple-400 border-purple-500/30 bg-purple-500/10" },
-];
-
-function PhaseTimeline() {
-  const timelineRef = useRef(null);
-  const isTimelineInView = useInView(timelineRef, { once: true, margin: "-80px" });
+export default function Home() {
   return (
-    <div className="order-2 lg:order-1" ref={timelineRef}>
-      <div className="rounded-xl border bg-muted/30 p-6">
-        <div className="flex items-center gap-1 w-full">
-          {phases.map((phase, i) => (
-            <div key={phase.label} className="flex-1 flex flex-col items-center">
-              <div className="text-xs text-muted-foreground mb-2">{phase.label}</div>
-              <div className="relative flex items-center w-full h-1.5">
-                <div className="absolute inset-0 rounded-full bg-muted-foreground/20" />
-                {phase.active && (
-                  <motion.div className="absolute inset-y-0 left-0 rounded-full bg-primary" initial={{ width: "0%" }} animate={isTimelineInView ? { width: "100%" } : { width: "0%" }} transition={{ duration: 1.2, ease: "easeOut", delay: 0.3 }} />
-                )}
-                {phase.active && (
-                  <motion.div className="absolute right-0 h-4 w-4 rounded-full bg-primary border-2 border-background" style={{ top: "50%", transform: "translateY(-50%)" }} initial={{ scale: 0, opacity: 0 }} animate={isTimelineInView ? { scale: 1, opacity: 1 } : { scale: 0, opacity: 0 }} transition={{ scale: { duration: 0.4, delay: 1.4 }, opacity: { duration: 0.4, delay: 1.4 } }} />
-                )}
-              </div>
-              <div className={`font-serif text-lg font-bold mt-2 ${phase.active ? "text-primary" : "text-muted-foreground"}`}>{phase.price}</div>
-              <div className="text-xs text-muted-foreground">per token</div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function HowItWorks() {
-  return (
-    <section className="py-20 md:py-24" data-testid="section-how-it-works">
-      <div className="mx-auto px-5 md:px-10" style={{ maxWidth: "1100px" }}>
-        <ScrollReveal>
-          <div className="text-center mb-16">
-            <p className="text-xs font-semibold uppercase tracking-[1.5px] text-primary mb-4">How It Works</p>
-            <h2 className="font-serif text-3xl lg:text-4xl tracking-tight mb-4" data-testid="text-how-it-works-title">Three Steps to Community Ownership</h2>
-            <p className="text-muted-foreground max-w-2xl mx-auto">From nomination to governance, every step is powered by the community.</p>
+    <div className="min-h-screen flex flex-col">
+      <Header />
+      <main className="flex-1">
+        <section className="py-16 lg:py-24 border-b">
+          <div className="mx-auto max-w-4xl px-4 text-center">
+            <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl tracking-tight mb-6" data-testid="text-hero-title">
+              What could your county use first: homes, shops, or jobs?
+            </h1>
+            <p className="text-lg text-muted-foreground max-w-2xl mx-auto" data-testid="text-hero-subtitle">
+              Build Our Community is a proposed way for people to see what their county is short on, and to have a say in what gets built nearby.
+            </p>
           </div>
-        </ScrollReveal>
-        <div className="space-y-24">
-          <ScrollReveal>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-              <div>
-                <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[1.5px] text-primary mb-4">
-                  <span className="h-6 w-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs">1</span>
-                  Nominate
-                </div>
-                <h3 className="font-serif text-2xl mb-4">Spot a Distressed Property</h3>
-                <p className="text-muted-foreground leading-relaxed mb-6">Nominate it. Neighbors vote. Only those pins become offerings — not every parcel on the map.</p>
-                <Button asChild variant="outline" data-testid="button-nominate">
-                  <Link href="/wishlist"><MapPin className="mr-2 h-4 w-4" />Nominate Property</Link>
-                </Button>
-              </div>
-              <div className="rounded-xl border bg-muted/30 p-8 flex items-center justify-center" style={{ minHeight: 280 }}>
-                <div className="text-center">
-                  <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-primary/10 mb-4">
-                    <MapPin className="h-8 w-8 text-primary" />
-                  </div>
-                  <p className="text-sm text-muted-foreground">Cherokee County alpha.</p>
-                  <p className="text-sm text-muted-foreground">Pins are RevitaHub properties only.</p>
-                </div>
-              </div>
-            </div>
-          </ScrollReveal>
-          <ScrollReveal>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-              <PhaseTimeline />
-              <div className="order-1 lg:order-2">
-                <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[1.5px] text-primary mb-4">
-                  <span className="h-6 w-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs">2</span>
-                  Invest
-                </div>
-                <h3 className="font-serif text-2xl mb-4">Get In Early at $12.50</h3>
-                <p className="text-muted-foreground leading-relaxed mb-6">County-phase price and 1.5x vote weight after KYC and whitelist. Transfers lock until the raise completes.</p>
-                <Button asChild variant="outline" data-testid="button-explore-properties">
-                  <Link href="/properties">Explore Properties<ArrowRight className="ml-2 h-4 w-4" /></Link>
-                </Button>
-              </div>
-            </div>
-          </ScrollReveal>
-          <ScrollReveal>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-              <div>
-                <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[1.5px] text-primary mb-4">
-                  <span className="h-6 w-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs">3</span>
-                  Govern
-                </div>
-                <h3 className="font-serif text-2xl mb-4">Vote on What Gets Built</h3>
-                <p className="text-muted-foreground leading-relaxed mb-6">Token-weighted votes. Impact score ≥ 70 is what unlocks the founder 1% in Escrow — not a Treasury vest.</p>
-                <Button asChild variant="outline">
-                  <Link href="/governance"><Vote className="mr-2 h-4 w-4" />View Proposals</Link>
-                </Button>
-              </div>
-              <div className="rounded-xl border bg-muted/30 p-8">
-                <div className="space-y-3">
-                  {votingTiers.map((tier) => (
-                    <div key={tier.label} className={`flex items-center justify-between rounded-lg border p-4 ${tier.color}`}>
-                      <span className="text-sm font-medium">{tier.label}</span>
-                      <span className="font-serif text-lg font-bold">{tier.multiplier} voting power</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </ScrollReveal>
-        </div>
-      </div>
-    </section>
-  );
-}
+        </section>
 
-function FeatureHighlights() {
-  const features = [
-    { title: "Dynamic Community Vaults", desc: "Pricing, governance, and yield evolve as engagement grows — not static paper shares.", icon: BarChart3 },
-    { title: "4-Phase Pricing Ramp", desc: "County $12.50 → State $18.75 → National $28.13 → International $37.50.", icon: TrendingUp },
-    { title: "75% Engagement Auto-Advance", desc: "PhaseManager advances when engagement hits 75%. The community drives the clock.", icon: Zap },
-    { title: "Vote-to-Earn Governance", desc: "Local voices lead: County 1.5x, State 1.25x, National 1.0x.", icon: Vote },
-    { title: "Transparent Founder Economics", desc: "1% of gross at funding only if impact score is 70+, plus 1% of quarterly income. Paid by Escrow. No Treasury vest.", icon: Lock },
-    { title: "3% APR Investor Protection", desc: "Miss the target and Escrow refunds principal plus 3% APR.", icon: Shield },
-  ];
-  return (
-    <ScrollReveal>
-      <section className="py-20 md:py-24 bg-gradient-premium" data-testid="section-features">
-        <div className="mx-auto px-5 md:px-10" style={{ maxWidth: "1100px" }}>
-          <div className="text-center mb-12">
-            <p className="text-xs font-semibold uppercase tracking-[1.5px] text-primary mb-4">Why RevitaHub</p>
-            <h2 className="font-serif text-3xl lg:text-4xl tracking-tight mb-4" data-testid="text-why-revitahub">Distribution Is the Real Unlock</h2>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {features.map((feature, i) => (
-              <Card key={i} className="border-glow">
-                <CardContent className="p-7">
-                  <div className="h-11 w-11 rounded-lg bg-primary/10 flex items-center justify-center mb-4">
-                    <feature.icon className="h-5 w-5 text-primary" />
+        <section className="py-12 lg:py-16 border-b">
+          <div className="mx-auto max-w-5xl px-4 grid grid-cols-1 md:grid-cols-3 gap-6">
+            {cards.map((card) => (
+              <Card key={card.title} data-testid={card.testId}>
+                <CardContent className="p-6">
+                  <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center mb-4">
+                    <card.icon className="h-6 w-6 text-primary" />
                   </div>
-                  <h3 className="font-serif text-lg mb-2">{feature.title}</h3>
-                  <p className="text-sm text-muted-foreground">{feature.desc}</p>
+                  <h2 className="font-semibold text-lg mb-2">{card.title}</h2>
+                  <p className="text-sm text-muted-foreground">{card.body}</p>
                 </CardContent>
               </Card>
             ))}
           </div>
-        </div>
-      </section>
-    </ScrollReveal>
-  );
-}
+        </section>
 
-function InlineWaitlist({ onOpenWaitlist }: { onOpenWaitlist: () => void }) {
-  return (
-    <ScrollReveal>
-      <section className="py-20 md:py-24 bg-gradient-hero glow-gold">
-        <div className="mx-auto px-5 md:px-10 text-center" style={{ maxWidth: "1100px" }}>
-          <div className="rounded-2xl border bg-card/80 backdrop-blur-sm p-10 lg:p-14">
-            <h2 className="font-serif text-3xl lg:text-4xl mb-4 tracking-tight">Join the waitlist</h2>
-            <p className="text-muted-foreground mb-8 max-w-2xl mx-auto">Cherokee County alpha. KYC before purchase. Tokens are SPV interests, not a Realtor listing.</p>
-            <div className="flex flex-wrap items-center justify-center gap-4 mb-8">
-              {["Fractional SPV interests", "Refund + 3% APR if unfunded", "County-phase $12.50", "Impact-gated founder 1%"].map((item, i) => (
-                <div key={i} className="flex items-center gap-2 text-sm">
-                  <CheckCircle2 className="h-4 w-4 text-primary" />
-                  <span>{item}</span>
-                </div>
-              ))}
-            </div>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Button size="lg" onClick={onOpenWaitlist} data-testid="button-join-waitlist">Join Waitlist<ArrowRight className="ml-2 h-4 w-4" /></Button>
-              <Button size="lg" variant="outline" asChild><Link href="/litepaper">Read the Litepaper</Link></Button>
-            </div>
+        <section className="py-12 lg:py-16 border-b">
+          <div className="mx-auto max-w-3xl px-4">
+            <h2 className="font-serif text-3xl mb-4 tracking-tight">See your county first</h2>
+            <p className="text-muted-foreground leading-relaxed mb-4">
+              I'm building this around one question: before anyone argues about a project, what does the county look like it is short on? The idea is to pick any county in the US and see three demand bars, one for homes, one for shops and offices, and one for factories, warehouses and transport. Then you could zoom into census tracts in that county.
+            </p>
+            <p className="text-muted-foreground leading-relaxed mb-4">
+              A bar is a ranking, not an amount. Uses this county's own public data, compared with all US counties. Each bar shows how this county ranks against all US counties; it is not a count or dollar amount of demand.
+            </p>
+            <p className="text-muted-foreground leading-relaxed mb-4">
+              The bars come from a model I adapted from Jay Forrester's 1969 book, Urban Dynamics, and free public data from the Census Bureau. They are a question to bring to a table, not an answer.
+            </p>
+            <Link href="/about" className="text-primary hover:underline" data-testid="link-how-bars-work">
+              How the bars work<ArrowRight className="ml-1 inline h-4 w-4" />
+            </Link>
           </div>
-        </div>
-      </section>
-    </ScrollReveal>
-  );
-}
+        </section>
 
-function ScrollProgressIndicator() {
-  const { scrollYProgress } = useScroll();
-  const scaleY = useSpring(scrollYProgress, { stiffness: 100, damping: 30, restDelta: 0.001 });
-  return (
-    <motion.div className="fixed right-0 top-0 bottom-0 w-[3px] bg-muted/20 z-50 origin-top hidden lg:block" data-testid="scroll-progress">
-      <motion.div className="absolute top-0 left-0 right-0 bg-primary origin-top" style={{ scaleY, height: "100%" }} />
-    </motion.div>
-  );
-}
+        <section className="py-12 lg:py-16 border-b">
+          <div className="mx-auto max-w-3xl px-4">
+            <h2 className="font-serif text-3xl mb-4 tracking-tight">Help fund and back what gets built nearby</h2>
+            <p className="text-muted-foreground leading-relaxed mb-4">
+              The idea is that people who live in a county could help fund and back homes, storefronts and jobs near them, and have a say in what gets built. What that would look like is still a design on paper.
+            </p>
+            <p className="text-sm font-medium" data-testid="text-disclaimer">
+              Educational. Proposed design, not live, not an offer.
+            </p>
+          </div>
+        </section>
 
-export default function Home() {
-  const [waitlistOpen, setWaitlistOpen] = useState(false);
-  return (
-    <div className="min-h-screen flex flex-col">
-      <Header />
-      <ScrollProgressIndicator />
-      <main className="flex-1">
-        <GenesisHero />
-        <CherokeeCommandStrip />
-        <ThreeDoors />
-        <HowItWorks />
-        <FeatureHighlights />
-        <FourStepCTA />
-        <InlineWaitlist onOpenWaitlist={() => setWaitlistOpen(true)} />
+        <section className="py-12 lg:py-16 border-b">
+          <div className="mx-auto max-w-3xl px-4">
+            <h2 className="font-serif text-3xl mb-4 tracking-tight">Started in Cherokee County, Georgia. Meant for everywhere.</h2>
+            <p className="text-muted-foreground leading-relaxed">
+              The idea began in Cherokee County, Georgia. The plan is for any county in the US to work the same way.
+            </p>
+          </div>
+        </section>
+
+        <section className="py-12 lg:py-16">
+          <div className="mx-auto max-w-3xl px-4 text-center">
+            <h2 className="font-serif text-3xl mb-4 tracking-tight">Questions?</h2>
+            <p className="text-muted-foreground mb-6">Common questions are answered on the FAQ page.</p>
+            <Button asChild variant="outline" data-testid="button-read-faq">
+              <Link href="/faq">Read the FAQ<ArrowRight className="ml-2 h-4 w-4" /></Link>
+            </Button>
+          </div>
+        </section>
       </main>
       <Footer />
-      <WaitlistModal open={waitlistOpen} onOpenChange={setWaitlistOpen} />
     </div>
   );
 }
