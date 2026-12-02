@@ -1,0 +1,11 @@
+{
+  "series": "30-year Fixed-Rate Mortgage",
+  "rate": 0.0721,
+  "rate_date": "2026-11-25",
+  "source": "Freddie Mac Primary Mortgage Market Survey (PMMS), https://www.freddiemac.com/pmms (also FRED MORTGAGE30US)",
+  "retrieved_at": "2026-12-01",
+  "expires_on": "2026-12-05",
+  "expiry_rule": "rate_date + 10 days (Decision A / t892u: about a 10-day expiry). 2026-11-25 + 10 days = 2026-12-05.",
+  "note": "Bootstrap seed (Daniel t922u). When PROJECT_SCORER_ENABLED=1 the server pulls https://www.freddiemac.com/pmms/docs/PMMS_history.csv at startup and weekly (pmmsLive.ts); a validated newer value replaces this one in memory and in var/pmms/last_good.json (not durable on Replit). Live values expire as-of + 14 days. This seed keeps its own 10-day expiry (Decision A). The request path never fetches.",
+  "origin": "seed"
+}

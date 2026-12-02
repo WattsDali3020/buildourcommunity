@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, decimal, timestamp, boolean, pgEnum, serial, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, decimal, timestamp, boolean, pgEnum, serial, jsonb, primaryKey } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { users, sessions, type User, type UpsertUser } from "./models/auth";
@@ -1163,3 +1163,17 @@ export const insertRevitascoreApiKeySchema = createInsertSchema(revitascoreApiKe
 
 export type InsertRevitascoreApiKey = z.infer<typeof insertRevitascoreApiKeySchema>;
 export type RevitascoreApiKey = typeof revitascoreApiKeys.$inferSelect;
+
+/** Durable project-scorer run_id sequence (t910u / Auditor R3-2). run_date is YYYYMMDD in America/New_York. */
+export const runRegistry = pgTable(
+  "run_registry",
+  {
+    projectId: varchar("project_id", { length: 80 }).notNull(),
+    runDate: varchar("run_date", { length: 8 }).notNull(),
+    seq: integer("seq").notNull(),
+    allocatedAt: timestamp("allocated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ name: "run_registry_pkey", columns: [t.projectId, t.runDate, t.seq] })],
+);
+
+export type RunRegistryRow = typeof runRegistry.$inferSelect;

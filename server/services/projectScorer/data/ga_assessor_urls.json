@@ -1,0 +1,974 @@
+{
+  "retrieved_at": "2026-12-01",
+  "source": "Primary: Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01. White County (13311) was omitted from that DOR table; its URL is from the official qPublic Georgia Boards of Assessors directory https://www.qpublic.net/ga/gaassessors/ (curl 200 on 2026-12-01). DeKalb (13089) and Paulding (13223) are listed by DOR but their listed URLs failed verification and are left null; no replacement was guessed.",
+  "verification_method": "A sample of official URLs was checked with curl -L on 2026-12-01. HTTP 200 with assessor/search content counts as verified. HTTP 403 with assessor content is treated as bot-protection on an official listing (URL kept, not guessed). A redirect to an error page or a TLS/connection failure leaves url null with a note.",
+  "coverage": {
+    "counties": 159,
+    "with_url": 157,
+    "url_null": 2,
+    "null_fips": [
+      "13089",
+      "13223"
+    ]
+  },
+  "counties": {
+    "13001": {
+      "name": "Appling",
+      "url": "https://www.qpublic.net/ga/appling/index.html",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "curl 200 https://www.qpublic.net/ga/appling/index.html"
+    },
+    "13003": {
+      "name": "Atkinson",
+      "url": "https://www.qpublic.net/ga/atkinson/index.html",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "curl 200 https://www.qpublic.net/ga/atkinson/"
+    },
+    "13005": {
+      "name": "Bacon",
+      "url": "https://www.qpublic.net/ga/bacon/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13007": {
+      "name": "Baker",
+      "url": "https://www.qpublic.net/ga/baker/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13009": {
+      "name": "Baldwin",
+      "url": "https://www.qpublic.net/ga/baldwin/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13011": {
+      "name": "Banks",
+      "url": "https://www.bankscountyga.org/1602/Record-Search",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13013": {
+      "name": "Barrow",
+      "url": "https://www.qpublic.net/ga/barrow/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13015": {
+      "name": "Bartow",
+      "url": "https://www.qpublic.net/ga/bartow/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13017": {
+      "name": "Ben Hill",
+      "url": "https://www.qpublic.net/ga/benhill/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13019": {
+      "name": "Berrien",
+      "url": "https://www.qpublic.net/ga/berrien/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13021": {
+      "name": "Bibb",
+      "url": "https://www.maconbibbtax.us/#/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13023": {
+      "name": "Bleckley",
+      "url": "https://www.qpublic.net/ga/bleckley/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13025": {
+      "name": "Brantley",
+      "url": "https://www.qpublic.net/ga/brantley/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13027": {
+      "name": "Brooks",
+      "url": "https://www.qpublic.net/ga/brooks/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13029": {
+      "name": "Bryan",
+      "url": "https://www.qpublic.net/ga/bryan/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13031": {
+      "name": "Bulloch",
+      "url": "https://bullochcounty.net/tax-commissioner/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13033": {
+      "name": "Burke",
+      "url": "https://www.qpublic.net/ga/burke/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13035": {
+      "name": "Butts",
+      "url": "https://www.qpublic.net/ga/butts/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13037": {
+      "name": "Calhoun",
+      "url": "https://www.qpublic.net/ga/calhoun/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13039": {
+      "name": "Camden",
+      "url": "https://www.qpublic.net/ga/camden/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13043": {
+      "name": "Candler",
+      "url": "https://www.qpublic.net/ga/candler/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13045": {
+      "name": "Carroll",
+      "url": "https://www.qpublic.net/ga/carroll/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13047": {
+      "name": "Catoosa",
+      "url": "https://www.qpublic.net/ga/catoosa/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13049": {
+      "name": "Charlton",
+      "url": "https://www.qpublic.net/ga/charlton/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13051": {
+      "name": "Chatham",
+      "url": "https://boa.chathamcounty.org/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "curl 200, redirected to https://boa.chathamcountyga.gov/"
+    },
+    "13053": {
+      "name": "Chattahoochee",
+      "url": "https://www.qpublic.net/ga/chattahoochee/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13055": {
+      "name": "Chattooga",
+      "url": "https://www.qpublic.net/ga/chattooga/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13057": {
+      "name": "Cherokee",
+      "url": "https://www.qpublic.net/ga/cherokee/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "curl 200 https://www.qpublic.net/ga/cherokee/"
+    },
+    "13059": {
+      "name": "Clarke",
+      "url": "https://www.qpublic.net/ga/clarke/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13061": {
+      "name": "Clay",
+      "url": "https://www.qpublic.net/ga/clay/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13063": {
+      "name": "Clayton",
+      "url": "https://www.claytoncountyga.gov/government/tax-assessor/property-search-information",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13065": {
+      "name": "Clinch",
+      "url": "https://www.qpublic.net/ga/clinch/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13067": {
+      "name": "Cobb",
+      "url": "https://cobbassessor.org/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "curl 403; redirected to https://assessor.cobbcounty.gov/; official DOR listing retained"
+    },
+    "13069": {
+      "name": "Coffee",
+      "url": "https://coffeecountygov.com/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13071": {
+      "name": "Colquitt",
+      "url": "https://www.qpublic.net/ga/colquitt/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13073": {
+      "name": "Columbia",
+      "url": "https://www.columbiacountyga.gov/157/Tax-Commissioner",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13075": {
+      "name": "Cook",
+      "url": "https://www.qpublic.net/ga/cook/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13077": {
+      "name": "Coweta",
+      "url": "https://www.coweta.ga.us/departments-services/departments-r-z/tax-assessors-office",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13079": {
+      "name": "Crawford",
+      "url": "https://www.qpublic.net/ga/crawford/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13081": {
+      "name": "Crisp",
+      "url": "https://www.qpublic.net/ga/crisp/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13083": {
+      "name": "Dade",
+      "url": "https://www.qpublic.net/ga/dade/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13085": {
+      "name": "Dawson",
+      "url": "https://qpublic.schneidercorp.com/Application.aspx?App=DawsonCountyGA&Layer=Parcels&PageType=Search",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13087": {
+      "name": "Decatur",
+      "url": "https://www.qpublic.net/ga/decatur/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13089": {
+      "name": "DeKalb",
+      "url": null,
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online",
+      "verification": "GA DOR lists https://publicaccess.dekalbtax.org/search/commonsearch.aspx?mode=realprop but a curl check on 2026-12-01 followed a redirect to publicaccess.dekalbtaxga.gov/Main/PageNotRegistered.htm. URL left null; no replacement page was guessed.",
+      "note": "GA DOR lists https://publicaccess.dekalbtax.org/search/commonsearch.aspx?mode=realprop but a curl check on 2026-12-01 followed a redirect to publicaccess.dekalbtaxga.gov/Main/PageNotRegistered.htm. URL left null; no replacement page was guessed.",
+      "dor_url_listed": "https://publicaccess.dekalbtax.org/search/commonsearch.aspx?mode=realprop"
+    },
+    "13091": {
+      "name": "Dodge",
+      "url": "https://www.qpublic.net/ga/dodge/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13093": {
+      "name": "Dooly",
+      "url": "https://www.qpublic.net/ga/dooly/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13095": {
+      "name": "Dougherty",
+      "url": "https://www.qpublic.net/ga/dougherty/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13097": {
+      "name": "Douglas",
+      "url": "https://www.qpublic.net/ga/douglas/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13099": {
+      "name": "Early",
+      "url": "https://www.qpublic.net/ga/early/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13101": {
+      "name": "Echols",
+      "url": "https://www.qpublic.net/ga/echols/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13103": {
+      "name": "Effingham",
+      "url": "https://www.qpublic.net/ga/effingham/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13105": {
+      "name": "Elbert",
+      "url": "https://www.qpublic.net/ga/elbert/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13107": {
+      "name": "Emanuel",
+      "url": "https://www.qpublic.net/ga/emanuel/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13109": {
+      "name": "Evans",
+      "url": "https://www.qpublic.net/ga/evans/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13111": {
+      "name": "Fannin",
+      "url": "https://www.qpublic.net/ga/fannin/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13113": {
+      "name": "Fayette",
+      "url": "https://www.fayettecountyga.gov/assessors_office/mapping.htm",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13115": {
+      "name": "Floyd",
+      "url": "https://www.floydcountytax.com/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13117": {
+      "name": "Forsyth",
+      "url": "https://www.qpublic.net/ga/forsyth/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "curl 200 https://www.qpublic.net/ga/forsyth/"
+    },
+    "13119": {
+      "name": "Franklin",
+      "url": "https://www.qpublic.net/ga/franklin/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13121": {
+      "name": "Fulton",
+      "url": "https://fultonassessor.org/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "curl 403 (bot protection) to https://fultonassessor.org/; official DOR listing retained"
+    },
+    "13123": {
+      "name": "Gilmer",
+      "url": "https://www.gilmerassessors.com/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "curl 403 (bot protection); official DOR listing retained"
+    },
+    "13125": {
+      "name": "Glascock",
+      "url": "https://www.qpublic.net/ga/glascock/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13127": {
+      "name": "Glynn",
+      "url": "https://www.qpublic.net/ga/glynn/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13129": {
+      "name": "Gordon",
+      "url": "https://www.qpublic.net/ga/gordon/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13131": {
+      "name": "Grady",
+      "url": "https://www.qpublic.net/ga/grady/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13133": {
+      "name": "Greene",
+      "url": "https://www.qpublic.net/ga/greene/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13135": {
+      "name": "Gwinnett",
+      "url": "https://www.gwinnettcounty.com",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "curl 200 https://www.gwinnettcounty.com/home (county homepage as listed by DOR)"
+    },
+    "13137": {
+      "name": "Habersham",
+      "url": "https://www.qpublic.net/ga/habersham/index.html",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13139": {
+      "name": "Hall",
+      "url": "https://qpublic.schneidercorp.com/Application.aspx?App=HallCountyGA&Layer=Parcels&PageType=Search",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13141": {
+      "name": "Hancock",
+      "url": "https://www.qpublic.net/ga/hancock/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "curl 403 (WAF) on official qPublic Schneider search; official DOR listing retained"
+    },
+    "13143": {
+      "name": "Haralson",
+      "url": "https://www.qpublic.net/ga/haralson/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13145": {
+      "name": "Harris",
+      "url": "https://www.qpublic.net/ga/harris/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13147": {
+      "name": "Hart",
+      "url": "https://www.qpublic.net/ga/hart/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13149": {
+      "name": "Heard",
+      "url": "https://www.qpublic.net/ga/heard/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13151": {
+      "name": "Henry",
+      "url": "https://www.qpublic.net/ga/henry/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13153": {
+      "name": "Houston",
+      "url": "https://www.qpublic.net/ga/houston/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13155": {
+      "name": "Irwin",
+      "url": "https://www.qpublic.net/ga/irwin/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13157": {
+      "name": "Jackson",
+      "url": "https://www.qpublic.net/ga/jackson/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13159": {
+      "name": "Jasper",
+      "url": "https://www.qpublic.net/ga/jasper/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13161": {
+      "name": "Jeff Davis",
+      "url": "https://www.qpublic.net/ga/jeffdavis/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13163": {
+      "name": "Jefferson",
+      "url": "https://www.qpublic.net/ga/jefferson/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13165": {
+      "name": "Jenkins",
+      "url": "https://www.qpublic.net/ga/jenkins/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13167": {
+      "name": "Johnson",
+      "url": "https://www.qpublic.net/ga/johnson/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13169": {
+      "name": "Jones",
+      "url": "https://qpublic.schneidercorp.com/Application.aspx?App=JonesCountyGA&Layer=Parcels&PageType=Search",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13171": {
+      "name": "Lamar",
+      "url": "https://www.qpublic.net/ga/lamar/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13173": {
+      "name": "Lanier",
+      "url": "https://www.qpublic.net/ga/lanier/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13175": {
+      "name": "Laurens",
+      "url": "https://www.qpublic.net/ga/laurens/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13177": {
+      "name": "Lee",
+      "url": "https://www.qpublic.net/ga/lee/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13179": {
+      "name": "Liberty",
+      "url": "https://www.libertycountyga.com/101/Services",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13181": {
+      "name": "Lincoln",
+      "url": "https://www.qpublic.net/ga/lincoln/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13183": {
+      "name": "Long",
+      "url": "https://www.qpublic.net/ga/long/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13185": {
+      "name": "Lowndes",
+      "url": "https://www.qpublic.net/ga/lowndes/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13187": {
+      "name": "Lumpkin",
+      "url": "https://qpublic.schneidercorp.com/Application.aspx?App=LumpkinCountyGA&Layer=Parcels&PageType=Search",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13189": {
+      "name": "McDuffie",
+      "url": "https://www.qpublic.net/ga/mcduffie/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13191": {
+      "name": "McIntosh",
+      "url": "https://www.qpublic.net/ga/mcintosh/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13193": {
+      "name": "Macon",
+      "url": "https://www.qpublic.net/ga/macon/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13195": {
+      "name": "Madison",
+      "url": "https://www.qpublic.net/ga/madison/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13197": {
+      "name": "Marion",
+      "url": "https://www.qpublic.net/ga/marion/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13199": {
+      "name": "Meriwether",
+      "url": "https://www.qpublic.net/ga/meriwether/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13201": {
+      "name": "Miller",
+      "url": "https://www.qpublic.net/ga/miller/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13205": {
+      "name": "Mitchell",
+      "url": "https://www.qpublic.net/ga/mitchell/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13207": {
+      "name": "Monroe",
+      "url": "https://www.qpublic.net/ga/monroe/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13209": {
+      "name": "Montgomery",
+      "url": "https://www.qpublic.net/ga/montgomery/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13211": {
+      "name": "Morgan",
+      "url": "https://www.qpublic.net/ga/morgan/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13213": {
+      "name": "Murray",
+      "url": "https://www.qpublic.net/ga/murray/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13215": {
+      "name": "Muscogee",
+      "url": "https://www.columbusga.org/TaxAssessors/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13217": {
+      "name": "Newton",
+      "url": "https://www.qpublic.net/ga/newton/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13219": {
+      "name": "Oconee",
+      "url": "https://www.qpublic.net/ga/oconee/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13221": {
+      "name": "Oglethorpe",
+      "url": "https://www.qpublic.net/ga/oglethorpe/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13223": {
+      "name": "Paulding",
+      "url": null,
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online",
+      "verification": "GA DOR lists https://www.paulding.gov/index.aspx but curl on 2026-12-01 failed with a TLS unexpected-EOF error (http also failed). URL left null; no replacement page was guessed.",
+      "note": "GA DOR lists https://www.paulding.gov/index.aspx but curl on 2026-12-01 failed with a TLS unexpected-EOF error (http also failed). URL left null; no replacement page was guessed.",
+      "dor_url_listed": "https://www.paulding.gov/index.aspx"
+    },
+    "13225": {
+      "name": "Peach",
+      "url": "https://www.qpublic.net/ga/peach/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13227": {
+      "name": "Pickens",
+      "url": "https://www.qpublic.net/ga/pickens/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13229": {
+      "name": "Pierce",
+      "url": "https://www.qpublic.net/ga/pierce/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13231": {
+      "name": "Pike",
+      "url": "https://www.qpublic.net/ga/pike/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13233": {
+      "name": "Polk",
+      "url": "https://www.qpublic.net/ga/polk/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13235": {
+      "name": "Pulaski",
+      "url": "https://www.qpublic.net/ga/pulaski/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13237": {
+      "name": "Putnam",
+      "url": "https://www.qpublic.net/ga/putnam/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13239": {
+      "name": "Quitman",
+      "url": "https://www.qpublic.net/ga/quitman/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13241": {
+      "name": "Rabun",
+      "url": "https://www.qpublic.net/ga/rabun/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13243": {
+      "name": "Randolph",
+      "url": "https://www.qpublic.net/ga/randolph/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13245": {
+      "name": "Richmond",
+      "url": "https://www.augustaga.gov/742/Tax-Assessor",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "curl 200 https://www.augustaga.gov/742/Tax-Assessor"
+    },
+    "13247": {
+      "name": "Rockdale",
+      "url": "https://qpublic.schneidercorp.com/Application.aspx?App=RockdaleCountyGA&Layer=Parcels&PageType=Search",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13249": {
+      "name": "Schley",
+      "url": "https://www.qpublic.net/ga/schley/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13251": {
+      "name": "Screven",
+      "url": "https://www.qpublic.net/ga/screven/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13253": {
+      "name": "Seminole",
+      "url": "https://www.qpublic.net/ga/seminole/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13255": {
+      "name": "Spalding",
+      "url": "https://www.qpublic.net/ga/spalding/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13257": {
+      "name": "Stephens",
+      "url": "https://www.qpublic.net/ga/stephens/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13259": {
+      "name": "Stewart",
+      "url": "https://www.qpublic.net/ga/stewart/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13261": {
+      "name": "Sumter",
+      "url": "https://www.qpublic.net/ga/sumter/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13263": {
+      "name": "Talbot",
+      "url": "https://www.qpublic.net/ga/talbot/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13265": {
+      "name": "Taliaferro",
+      "url": "https://www.qpublic.net/ga/taliaferro/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13267": {
+      "name": "Tattnall",
+      "url": "https://www.qpublic.net/ga/tattnall/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13269": {
+      "name": "Taylor",
+      "url": "https://www.qpublic.net/ga/taylor/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13271": {
+      "name": "Telfair",
+      "url": "https://www.qpublic.net/ga/telfair/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13273": {
+      "name": "Terrell",
+      "url": "https://www.qpublic.net/ga/terrell/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13275": {
+      "name": "Thomas",
+      "url": "https://www.qpublic.net/ga/thomas/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13277": {
+      "name": "Tift",
+      "url": "https://www.qpublic.net/ga/tift/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13279": {
+      "name": "Toombs",
+      "url": "https://www.qpublic.net/ga/toombs/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13281": {
+      "name": "Towns",
+      "url": "https://www.qpublic.net/ga/towns/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13283": {
+      "name": "Treutlen",
+      "url": "https://www.qpublic.net/ga/treutlen/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13285": {
+      "name": "Troup",
+      "url": "https://www.qpublic.net/ga/troup/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13287": {
+      "name": "Turner",
+      "url": "https://www.qpublic.net/ga/turner/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13289": {
+      "name": "Twiggs",
+      "url": "https://www.qpublic.net/ga/twiggs/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13291": {
+      "name": "Union",
+      "url": "https://www.qpublic.net/ga/union/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13293": {
+      "name": "Upson",
+      "url": "https://www.qpublic.net/ga/upson/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13295": {
+      "name": "Walker",
+      "url": "https://www.qpublic.net/ga/walker/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13297": {
+      "name": "Walton",
+      "url": "https://www.qpublic.net/ga/walton/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13299": {
+      "name": "Ware",
+      "url": "https://www.qpublic.net/ga/ware/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13301": {
+      "name": "Warren",
+      "url": "https://www.qpublic.net/ga/warren/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13303": {
+      "name": "Washington",
+      "url": "https://www.qpublic.net/ga/washington/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13305": {
+      "name": "Wayne",
+      "url": "https://www.qpublic.net/ga/wayne/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13307": {
+      "name": "Webster",
+      "url": "https://www.qpublic.net/ga/webster/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13309": {
+      "name": "Wheeler",
+      "url": "https://www.qpublic.net/ga/wheeler/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13311": {
+      "name": "White",
+      "url": "https://www.qpublic.net/ga/white/",
+      "source": "Official qPublic Georgia Boards of Assessors directory, https://www.qpublic.net/ga/gaassessors/, retrieved 2026-12-01. County was omitted from the GA DOR Property Records Online table.",
+      "verification": "curl 200 https://www.qpublic.net/ga/white/ (qPublic GA assessors directory; county omitted from the DOR table)"
+    },
+    "13313": {
+      "name": "Whitfield",
+      "url": "https://www.whitfieldpay.com/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13315": {
+      "name": "Wilcox",
+      "url": "https://www.qpublic.net/ga/wilcox/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13317": {
+      "name": "Wilkes",
+      "url": "https://www.qpublic.net/ga/wilkes/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13319": {
+      "name": "Wilkinson",
+      "url": "https://www.qpublic.net/ga/wilkinson/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "Official DOR listing; not in the curl sample."
+    },
+    "13321": {
+      "name": "Worth",
+      "url": "https://www.qpublic.net/ga/worth/",
+      "source": "Georgia Department of Revenue, Property Records Online, https://dor.georgia.gov/property-records-online, retrieved 2026-12-01",
+      "verification": "curl 200 https://www.qpublic.net/ga/worth/"
+    }
+  }
+}

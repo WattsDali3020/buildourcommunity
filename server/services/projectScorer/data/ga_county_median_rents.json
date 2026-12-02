@@ -1,0 +1,652 @@
+{
+  "method": "Official ACS county median monthly gross rent (B25064_E001, renter-occupied units paying cash rent). SUMLEVEL 050. Used as the fallback basis for the implausible-value floor when a county HUD FMR is not on file. The floor is 10% of this median (JUDGMENT, flagged IMPLAUSIBLE_VALUE_FLOOR_JUDGMENT).",
+  "tables": [
+    "B25064"
+  ],
+  "acs_vintage": "ACS 5-year 2020-2024",
+  "source_files": [
+    "acsdt5y2024-b25064.dat"
+  ],
+  "source": "US Census Bureau, American Community Survey 5-Year Estimates, table-based summary files, https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/",
+  "retrieved_at": "2026-12-01",
+  "geography": "Georgia counties",
+  "n": 159,
+  "counties": {
+    "13001": {
+      "median_gross_rent": 739,
+      "moe": 94
+    },
+    "13003": {
+      "median_gross_rent": 657,
+      "moe": 46
+    },
+    "13005": {
+      "median_gross_rent": 743,
+      "moe": 88
+    },
+    "13007": {
+      "median_gross_rent": 631,
+      "moe": 144
+    },
+    "13009": {
+      "median_gross_rent": 923,
+      "moe": 36
+    },
+    "13011": {
+      "median_gross_rent": 827,
+      "moe": 153
+    },
+    "13013": {
+      "median_gross_rent": 1318,
+      "moe": 69
+    },
+    "13015": {
+      "median_gross_rent": 1268,
+      "moe": 72
+    },
+    "13017": {
+      "median_gross_rent": 688,
+      "moe": 50
+    },
+    "13019": {
+      "median_gross_rent": 782,
+      "moe": 93
+    },
+    "13021": {
+      "median_gross_rent": 1066,
+      "moe": 25
+    },
+    "13023": {
+      "median_gross_rent": 799,
+      "moe": 58
+    },
+    "13025": {
+      "median_gross_rent": 755,
+      "moe": 69
+    },
+    "13027": {
+      "median_gross_rent": 809,
+      "moe": 108
+    },
+    "13029": {
+      "median_gross_rent": 1618,
+      "moe": 112
+    },
+    "13031": {
+      "median_gross_rent": 995,
+      "moe": 42
+    },
+    "13033": {
+      "median_gross_rent": 758,
+      "moe": 76
+    },
+    "13035": {
+      "median_gross_rent": 941,
+      "moe": 75
+    },
+    "13037": {
+      "median_gross_rent": 546,
+      "moe": 266
+    },
+    "13039": {
+      "median_gross_rent": 1235,
+      "moe": 65
+    },
+    "13043": {
+      "median_gross_rent": 715,
+      "moe": 67
+    },
+    "13045": {
+      "median_gross_rent": 1153,
+      "moe": 47
+    },
+    "13047": {
+      "median_gross_rent": 993,
+      "moe": 55
+    },
+    "13049": {
+      "median_gross_rent": 540,
+      "moe": 386
+    },
+    "13051": {
+      "median_gross_rent": 1471,
+      "moe": 27
+    },
+    "13053": {
+      "median_gross_rent": 1348,
+      "moe": 66
+    },
+    "13055": {
+      "median_gross_rent": 790,
+      "moe": 100
+    },
+    "13057": {
+      "median_gross_rent": 1799,
+      "moe": 44
+    },
+    "13059": {
+      "median_gross_rent": 1219,
+      "moe": 31
+    },
+    "13061": {
+      "median_gross_rent": 536,
+      "moe": 166
+    },
+    "13063": {
+      "median_gross_rent": 1433,
+      "moe": 25
+    },
+    "13065": {
+      "median_gross_rent": 509,
+      "moe": 103
+    },
+    "13067": {
+      "median_gross_rent": 1730,
+      "moe": 15
+    },
+    "13069": {
+      "median_gross_rent": 710,
+      "moe": 60
+    },
+    "13071": {
+      "median_gross_rent": 818,
+      "moe": 67
+    },
+    "13073": {
+      "median_gross_rent": 1409,
+      "moe": 58
+    },
+    "13075": {
+      "median_gross_rent": 956,
+      "moe": 31
+    },
+    "13077": {
+      "median_gross_rent": 1488,
+      "moe": 83
+    },
+    "13079": {
+      "median_gross_rent": 914,
+      "moe": 216
+    },
+    "13081": {
+      "median_gross_rent": 778,
+      "moe": 30
+    },
+    "13083": {
+      "median_gross_rent": 829,
+      "moe": 81
+    },
+    "13085": {
+      "median_gross_rent": 1626,
+      "moe": 141
+    },
+    "13087": {
+      "median_gross_rent": 838,
+      "moe": 55
+    },
+    "13089": {
+      "median_gross_rent": 1692,
+      "moe": 12
+    },
+    "13091": {
+      "median_gross_rent": 723,
+      "moe": 34
+    },
+    "13093": {
+      "median_gross_rent": 758,
+      "moe": 175
+    },
+    "13095": {
+      "median_gross_rent": 935,
+      "moe": 23
+    },
+    "13097": {
+      "median_gross_rent": 1570,
+      "moe": 49
+    },
+    "13099": {
+      "median_gross_rent": 791,
+      "moe": 81
+    },
+    "13101": {
+      "median_gross_rent": 1017,
+      "moe": 227
+    },
+    "13103": {
+      "median_gross_rent": 1147,
+      "moe": 73
+    },
+    "13105": {
+      "median_gross_rent": 844,
+      "moe": 90
+    },
+    "13107": {
+      "median_gross_rent": 783,
+      "moe": 74
+    },
+    "13109": {
+      "median_gross_rent": 719,
+      "moe": 55
+    },
+    "13111": {
+      "median_gross_rent": 900,
+      "moe": 88
+    },
+    "13113": {
+      "median_gross_rent": 1898,
+      "moe": 87
+    },
+    "13115": {
+      "median_gross_rent": 1014,
+      "moe": 36
+    },
+    "13117": {
+      "median_gross_rent": 2090,
+      "moe": 70
+    },
+    "13119": {
+      "median_gross_rent": 844,
+      "moe": 54
+    },
+    "13121": {
+      "median_gross_rent": 1732,
+      "moe": 16
+    },
+    "13123": {
+      "median_gross_rent": 998,
+      "moe": 83
+    },
+    "13125": {
+      "median_gross_rent": 642,
+      "moe": 407
+    },
+    "13127": {
+      "median_gross_rent": 1135,
+      "moe": 54
+    },
+    "13129": {
+      "median_gross_rent": 937,
+      "moe": 100
+    },
+    "13131": {
+      "median_gross_rent": 779,
+      "moe": 30
+    },
+    "13133": {
+      "median_gross_rent": 924,
+      "moe": 132
+    },
+    "13135": {
+      "median_gross_rent": 1810,
+      "moe": 15
+    },
+    "13137": {
+      "median_gross_rent": 974,
+      "moe": 44
+    },
+    "13139": {
+      "median_gross_rent": 1341,
+      "moe": 49
+    },
+    "13141": {
+      "median_gross_rent": 938,
+      "moe": 250
+    },
+    "13143": {
+      "median_gross_rent": 923,
+      "moe": 26
+    },
+    "13145": {
+      "median_gross_rent": 1048,
+      "moe": 92
+    },
+    "13147": {
+      "median_gross_rent": 844,
+      "moe": 104
+    },
+    "13149": {
+      "median_gross_rent": 917,
+      "moe": 70
+    },
+    "13151": {
+      "median_gross_rent": 1674,
+      "moe": 44
+    },
+    "13153": {
+      "median_gross_rent": 1208,
+      "moe": 38
+    },
+    "13155": {
+      "median_gross_rent": 865,
+      "moe": 48
+    },
+    "13157": {
+      "median_gross_rent": 1126,
+      "moe": 74
+    },
+    "13159": {
+      "median_gross_rent": 970,
+      "moe": 71
+    },
+    "13161": {
+      "median_gross_rent": 650,
+      "moe": 59
+    },
+    "13163": {
+      "median_gross_rent": 731,
+      "moe": 31
+    },
+    "13165": {
+      "median_gross_rent": 535,
+      "moe": 354
+    },
+    "13167": {
+      "median_gross_rent": 647,
+      "moe": 77
+    },
+    "13169": {
+      "median_gross_rent": 964,
+      "moe": 85
+    },
+    "13171": {
+      "median_gross_rent": 878,
+      "moe": 93
+    },
+    "13173": {
+      "median_gross_rent": 913,
+      "moe": 58
+    },
+    "13175": {
+      "median_gross_rent": 863,
+      "moe": 53
+    },
+    "13177": {
+      "median_gross_rent": 1184,
+      "moe": 88
+    },
+    "13179": {
+      "median_gross_rent": 1246,
+      "moe": 56
+    },
+    "13181": {
+      "median_gross_rent": 786,
+      "moe": 74
+    },
+    "13183": {
+      "median_gross_rent": 976,
+      "moe": 92
+    },
+    "13185": {
+      "median_gross_rent": 1052,
+      "moe": 35
+    },
+    "13187": {
+      "median_gross_rent": 1142,
+      "moe": 70
+    },
+    "13189": {
+      "median_gross_rent": 792,
+      "moe": 34
+    },
+    "13191": {
+      "median_gross_rent": 800,
+      "moe": 302
+    },
+    "13193": {
+      "median_gross_rent": 655,
+      "moe": 43
+    },
+    "13195": {
+      "median_gross_rent": 972,
+      "moe": 59
+    },
+    "13197": {
+      "median_gross_rent": 710,
+      "moe": 49
+    },
+    "13199": {
+      "median_gross_rent": 920,
+      "moe": 89
+    },
+    "13201": {
+      "median_gross_rent": 810,
+      "moe": 182
+    },
+    "13205": {
+      "median_gross_rent": 797,
+      "moe": 37
+    },
+    "13207": {
+      "median_gross_rent": 943,
+      "moe": 51
+    },
+    "13209": {
+      "median_gross_rent": 760,
+      "moe": 81
+    },
+    "13211": {
+      "median_gross_rent": 1108,
+      "moe": 84
+    },
+    "13213": {
+      "median_gross_rent": 857,
+      "moe": 29
+    },
+    "13215": {
+      "median_gross_rent": 1106,
+      "moe": 20
+    },
+    "13217": {
+      "median_gross_rent": 1439,
+      "moe": 71
+    },
+    "13219": {
+      "median_gross_rent": 1462,
+      "moe": 227
+    },
+    "13221": {
+      "median_gross_rent": 913,
+      "moe": 89
+    },
+    "13223": {
+      "median_gross_rent": 1772,
+      "moe": 71
+    },
+    "13225": {
+      "median_gross_rent": 940,
+      "moe": 39
+    },
+    "13227": {
+      "median_gross_rent": 1136,
+      "moe": 90
+    },
+    "13229": {
+      "median_gross_rent": 799,
+      "moe": 45
+    },
+    "13231": {
+      "median_gross_rent": 993,
+      "moe": 183
+    },
+    "13233": {
+      "median_gross_rent": 918,
+      "moe": 73
+    },
+    "13235": {
+      "median_gross_rent": 883,
+      "moe": 298
+    },
+    "13237": {
+      "median_gross_rent": 1002,
+      "moe": 192
+    },
+    "13239": {
+      "median_gross_rent": 918,
+      "moe": 216
+    },
+    "13241": {
+      "median_gross_rent": 1047,
+      "moe": 113
+    },
+    "13243": {
+      "median_gross_rent": 606,
+      "moe": 150
+    },
+    "13245": {
+      "median_gross_rent": 1141,
+      "moe": 22
+    },
+    "13247": {
+      "median_gross_rent": 1525,
+      "moe": 80
+    },
+    "13249": {
+      "median_gross_rent": 816,
+      "moe": 132
+    },
+    "13251": {
+      "median_gross_rent": 679,
+      "moe": 27
+    },
+    "13253": {
+      "median_gross_rent": 879,
+      "moe": 86
+    },
+    "13255": {
+      "median_gross_rent": 1113,
+      "moe": 31
+    },
+    "13257": {
+      "median_gross_rent": 820,
+      "moe": 59
+    },
+    "13259": {
+      "median_gross_rent": 607,
+      "moe": 95
+    },
+    "13261": {
+      "median_gross_rent": 857,
+      "moe": 58
+    },
+    "13263": {
+      "median_gross_rent": 816,
+      "moe": 186
+    },
+    "13265": {
+      "median_gross_rent": 638,
+      "moe": 303
+    },
+    "13267": {
+      "median_gross_rent": 699,
+      "moe": 104
+    },
+    "13269": {
+      "median_gross_rent": 630,
+      "moe": 89
+    },
+    "13271": {
+      "median_gross_rent": 712,
+      "moe": 102
+    },
+    "13273": {
+      "median_gross_rent": 745,
+      "moe": 53
+    },
+    "13275": {
+      "median_gross_rent": 1018,
+      "moe": 53
+    },
+    "13277": {
+      "median_gross_rent": 777,
+      "moe": 56
+    },
+    "13279": {
+      "median_gross_rent": 768,
+      "moe": 80
+    },
+    "13281": {
+      "median_gross_rent": 808,
+      "moe": 113
+    },
+    "13283": {
+      "median_gross_rent": 733,
+      "moe": 84
+    },
+    "13285": {
+      "median_gross_rent": 1087,
+      "moe": 29
+    },
+    "13287": {
+      "median_gross_rent": 679,
+      "moe": 95
+    },
+    "13289": {
+      "median_gross_rent": 808,
+      "moe": 220
+    },
+    "13291": {
+      "median_gross_rent": 808,
+      "moe": 100
+    },
+    "13293": {
+      "median_gross_rent": 849,
+      "moe": 34
+    },
+    "13295": {
+      "median_gross_rent": 940,
+      "moe": 32
+    },
+    "13297": {
+      "median_gross_rent": 1175,
+      "moe": 62
+    },
+    "13299": {
+      "median_gross_rent": 789,
+      "moe": 46
+    },
+    "13301": {
+      "median_gross_rent": 690,
+      "moe": 139
+    },
+    "13303": {
+      "median_gross_rent": 858,
+      "moe": 49
+    },
+    "13305": {
+      "median_gross_rent": 846,
+      "moe": 43
+    },
+    "13307": {
+      "median_gross_rent": 658,
+      "moe": 149
+    },
+    "13309": {
+      "median_gross_rent": 581,
+      "moe": 204
+    },
+    "13311": {
+      "median_gross_rent": 1032,
+      "moe": 88
+    },
+    "13313": {
+      "median_gross_rent": 971,
+      "moe": 30
+    },
+    "13315": {
+      "median_gross_rent": 610,
+      "moe": 36
+    },
+    "13317": {
+      "median_gross_rent": 786,
+      "moe": 133
+    },
+    "13319": {
+      "median_gross_rent": 825,
+      "moe": 40
+    },
+    "13321": {
+      "median_gross_rent": 864,
+      "moe": 111
+    }
+  }
+}

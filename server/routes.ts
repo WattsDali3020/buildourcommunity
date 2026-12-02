@@ -31,6 +31,7 @@ import {
   getAllProjectTypes as revitascoreGetProjectTypes, 
   isValidProjectType 
 } from "./services/revitascore";
+import { registerProjectScorerRoutes } from "./services/projectScorer/routes";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -2919,6 +2920,11 @@ export async function registerRoutes(
 
   // Register object storage routes for document uploads
   registerObjectStorageRoutes(app);
+
+  // Project-level scorer (new path). No-op unless PROJECT_SCORER_ENABLED=1.
+  // Does not alter GET /api/revitascore/:county/:projectType.
+  // Daniel S17: POST requires sign-in via the existing isAuthenticated middleware (no new auth or data).
+  registerProjectScorerRoutes(app, { requireAuth: isAuthenticated });
 
   return httpServer;
 }

@@ -1,6 +1,6 @@
 import { build as esbuild } from "esbuild";
 import { build as viteBuild } from "vite";
-import { rm, readFile } from "fs/promises";
+import { rm, readFile, mkdir, cp } from "fs/promises";
 
 // server deps to bundle to reduce openat(2) syscalls
 // which helps cold start times
@@ -59,6 +59,15 @@ async function buildAll() {
     external: externals,
     logLevel: "info",
   });
+
+  // Auditor N12: copy scorer data into dist so a production CJS bundle can load it without the
+  // source tree. Auditor F7 (US round 1): copy it ONCE. dist/projectScorer/data is found by
+  // loadData.dataDir() via both cwd/dist/projectScorer/data and dirname(dist/index.cjs)/projectScorer/data.
+  const dataSrc = "server/services/projectScorer/data";
+  const dataDest = "dist/projectScorer/data";
+  await mkdir(dataDest, { recursive: true });
+  await cp(dataSrc, dataDest, { recursive: true });
+  console.log("copied project scorer data to", dataDest);
 }
 
 buildAll().catch((err) => {

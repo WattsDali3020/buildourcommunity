@@ -1,0 +1,69 @@
+{
+  "source": "BLS QCEW CY2025 annual, own_code 5 (private), from the pinned extract /workspace/artifacts/research/revitascore_work/qcew_2025.csv. Only counties present in this file may be used. Cherokee 13057 is the only area in the pinned extract. Other counties are NOT filled from Cherokee.",
+  "year": 2025,
+  "own_code": 5,
+  "counties": {
+    "13057": {
+      "pay": {
+        "10": 56215,
+        "1024": 68572,
+        "31-33": 67239,
+        "44-45": 38314,
+        "445": 31388,
+        "493": 83351,
+        "621": 74685,
+        "722": 23776
+      },
+      "employment": {
+        "10": {
+          "pay": 56215,
+          "emp": 64008,
+          "estabs": 8186,
+          "disclosure_code": null
+        },
+        "1024": {
+          "pay": 68572,
+          "emp": 7554,
+          "estabs": 1786,
+          "disclosure_code": null
+        },
+        "31-33": {
+          "pay": 67239,
+          "emp": 5795,
+          "estabs": 262,
+          "disclosure_code": null
+        },
+        "44-45": {
+          "pay": 38314,
+          "emp": 12073,
+          "estabs": 758,
+          "disclosure_code": null
+        },
+        "445": {
+          "pay": 31388,
+          "emp": 2734,
+          "estabs": 106,
+          "disclosure_code": null
+        },
+        "493": {
+          "pay": 83351,
+          "emp": 264,
+          "estabs": 13,
+          "disclosure_code": null
+        },
+        "621": {
+          "pay": 74685,
+          "emp": 3726,
+          "estabs": 579,
+          "disclosure_code": null
+        },
+        "722": {
+          "pay": 23776,
+          "emp": 9606,
+          "estabs": 497,
+          "disclosure_code": null
+        }
+      }
+    }
+  }
+}

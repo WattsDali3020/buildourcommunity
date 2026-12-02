@@ -8,7 +8,8 @@
     "build": "tsx script/build.ts",
     "start": "NODE_ENV=production node dist/index.cjs",
     "check": "tsc",
-    "db:push": "drizzle-kit push"
+    "db:push": "drizzle-kit push",
+    "test:project-scorer": "tsx server/services/projectScorer/runTests.ts"
   },
   "dependencies": {
     "@chainlink/contracts": "^1.4.0",

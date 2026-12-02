@@ -1,0 +1,342 @@
+{
+ "title": "Project scorer nationwide tables (feat/project-scorer-us)",
+ "built_at": "2026-12-01",
+ "builder": "scripts/data/project_scorer_us/build_us_scorer_tables.py",
+ "label": "ANALOG data build. Educational. Proposed design, not live, not an offer.",
+ "georgia_rule": "Georgia (state 13) keeps the pinned ga_*.json tables from feat/project-scorer-ga a9426dc for tracts, counties, HUD, BPS, tax and premium housing, so GA results do not move. QCEW is now the nationwide file for every county, including GA; Cherokee 13057 values equal the former pin.",
+ "own_county_rule": "Every row is keyed by the project's own FIPS. No value is copied from another county or state (no Cherokee/Canton fill, no borrowed fixture). Missing stays empty with a reason and the scorer fails closed.",
+ "scorer_sources": {
+  "ACS5_US": {
+   "label": "ACS 2020-2024 (nationwide)",
+   "vintage": "2020-2024",
+   "vintage_end": "2024-12-31",
+   "expires_on": "2027-12-31",
+   "expiry_rule": "vintage_end + 36 months (same as ACS5)",
+   "source": "US Census Bureau ACS 5-year 2020-2024 table-based summary file via data/nationwide-tract-inputs @ 03c9d7b954499a7d1680adfd03e34915febc10f3 (tables kept out of git; sha256 below)",
+   "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/",
+   "retrieved_at": "2026-11-22/2026-12-01",
+   "file": "us/tracts/<ST>.csv, us/us_counties.csv"
+  },
+  "LODES_US": {
+   "label": "LODES 2024 (nationwide)",
+   "vintage": "2024",
+   "vintage_end": "2024-12-31",
+   "expires_on": "2027-12-31",
+   "expiry_rule": "vintage_end + 36 months (Decision J / t891u: LODES 2024)",
+   "source": "LEHD LODES8 release 8.5, data vintage 20261014_0725, WAC+RAC S000/JT00 via data/nationwide-tract-inputs @ 03c9d7b954499a7d1680adfd03e34915febc10f3 (tables kept out of git; sha256 below)",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/",
+   "retrieved_at": "2026-12-01",
+   "file": "us/tracts/<ST>.csv",
+   "gap": "AK WAC (latest 2016), MI WAC (latest 2021) and PR WAC+RAC are not published for 2024; those tracts are NOT_SCORABLE (LODES_NOT_PUBLISHED). No older year is substituted."
+  },
+  "BPS_US": {
+   "label": "BPS 2025 (nationwide)",
+   "vintage": "CY2025",
+   "vintage_end": "2025-12-31",
+   "expires_on": "2027-06-30",
+   "expiry_rule": "vintage_end + 18 months",
+   "source": "US Census Bureau Building Permits Survey county annual co2025a.txt (imputed totals, same columns as ga_bps_2025.json)",
+   "url": "https://www2.census.gov/econ/bps/County/co2025a.txt",
+   "retrieved_at": "2026-12-01T13:36:33Z",
+   "last_modified": "Thu, 14 May 2026 13:45:24 GMT",
+   "sha256": "5d523b1ff172c886ee7f2bc770c82c8c5470b5aaaec5f63441a18c621c80b30e",
+   "file": "us/us_counties.csv"
+  },
+  "HUD_MFI_US": {
+   "label": "HUD FY2026 MFI (nationwide)",
+   "vintage": "FY2026",
+   "vintage_end": "2026-05-01",
+   "expires_on": "2027-11-01",
+   "expiry_rule": "vintage_end + 18 months (same as HUD_MFI)",
+   "source": "HUD FY2026 Section 8 income limits Section8-FY26.xlsx via data/nationwide-tract-inputs @ 03c9d7b954499a7d1680adfd03e34915febc10f3 (tables kept out of git; sha256 below); New England town-level areas resolved per tract with LEHD LODES8 geography crosswalks (ct/me/ma/nh/ri_xwalk.csv.gz, ctycsub).",
+   "url": "https://www.huduser.gov/portal/datasets/il/il26/Section8-FY26.xlsx",
+   "retrieved_at": "2026-12-01",
+   "file": "us/us_counties.csv, us/tracts/<ST>.csv"
+  },
+  "ACS_TAX_US": {
+   "label": "ACS 2020-2024 county tax rates (nationwide)",
+   "vintage": "2020-2024",
+   "vintage_end": "2024-12-31",
+   "expires_on": "2027-12-31",
+   "expiry_rule": "same as ACS5",
+   "source": "ACS 5-year 2020-2024 B25103_E001 / B25077_E001 official county medians (acsdt5y2024-b25103.dat, -b25077.dat)",
+   "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/",
+   "retrieved_at": "2026-12-01",
+   "file": "us/us_counties.csv",
+   "decision": "Daniel t923u, 2026-12-01: keep the ACS effective property-tax rate (B25103 median taxes / B25077 median value). Not pending."
+  },
+  "QCEW": {
+   "label": "QCEW CY2025",
+   "vintage": "CY2025 annual (own_code 5, private)",
+   "vintage_end": "2025-12-31",
+   "expires_on": "2027-06-30",
+   "expiry_rule": "Decision 5 option 3: vintage_end + 18 months = 2027-06-30",
+   "source": "US BLS QCEW 2025 annual single file (2025.annual.singlefile.csv), county rows, own_code 5, NAICS 10/1024/31-33/44-45/445/493/54/621/722. Suppressed cells (disclosure_code N) are stored empty and fail closed.",
+   "url": "https://data.bls.gov/cew/data/files/2025/csv/2025_annual_singlefile.zip",
+   "retrieved_at": "2026-12-01T13:36:33Z",
+   "last_modified": "Fri, 21 Aug 2026 13:12:50 GMT",
+   "sha256": "94ebbc589b1b500671c1fd507e2589a9eeb24dcd30eb07f1ce37b0018643f865",
+   "file": "us/us_qcew_county_own5.csv"
+  },
+  "QCEW_Q": {
+   "label": "QCEW 2026 Q1 (reference only)",
+   "vintage": "2026 Q1",
+   "vintage_end": "2026-03-31",
+   "expires_on": "2027-09-30",
+   "expiry_rule": "vintage_end + 18 months",
+   "source": "US BLS QCEW 2026 quarterly single file (2026.q1-q1.singlefile.csv). Latest quarter published as of 2026-12-01: the 2026 Q2 county API returned 404. Stored for reference; the score uses the annual 2025 pay.",
+   "url": "https://data.bls.gov/cew/data/files/2026/csv/2026_qtrly_singlefile.zip",
+   "retrieved_at": "2026-12-01T13:36:33Z",
+   "last_modified": "Fri, 21 Aug 2026 15:36:22 GMT",
+   "sha256": "27a5d0eeaca62c1823cb0cde06310fd8dd24524cf91d5ce5894e21cb7948fd96",
+   "file": "us/us_qcew_county_own5.csv"
+  },
+  "CBP": {
+   "label": "CBP 2023",
+   "vintage": "2023 (employment: week of March 12, 2023)",
+   "vintage_end": "2023-12-31",
+   "expires_on": "2027-12-31",
+   "expiry_rule": "JUDGMENT: vintage_end + 48 months. Census says 2023 is the most current CBP release and has no planned 2024 release date. Recheck N/residual/emp_nf logic before swapping vintages (SCB-20261201 section 7).",
+   "source": "US Census Bureau County Business Patterns 2023 bulk files cbp23co.zip (county) and cbp23st.zip (state, lfo '-'), size classes n<5 ... n1000_4",
+   "url": "https://www2.census.gov/programs-surveys/cbp/datasets/2023/cbp23co.zip ; https://www2.census.gov/programs-surveys/cbp/datasets/2023/cbp23st.zip",
+   "retrieved_at": "2026-12-01T13:37:47Z (county); state copy from the Modeler's r2/cbp download 2026-12-01 ~8:38 AM ET, sha256 verified",
+   "sha256": {
+    "cbp23co.zip": "e9539e96ceb91608ad44ab1cfc651d7c1ff9b88bddfe7a8ff64134ccde6e9603",
+    "cbp23st.zip": "9fc306ecc4f9633092e2432c2db2acdf53798da0480e6f6beeb953d583b41ede"
+   },
+   "file": "us/us_cbp2023_size_classes.csv"
+  }
+ },
+ "median_gross_rent": {
+  "file": "us/us_county_median_gross_rent.csv",
+  "builder": "scripts/data/project_scorer_us/build_median_rent.py",
+  "source": "US Census Bureau ACS 5-year 2020-2024 B25064_E001/M001, county SUMLEVEL 050, acsdt5y2024-b25064.dat",
+  "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25064.dat",
+  "retrieved_at": "2026-12-01T14:05:01Z",
+  "sha256": "b36e6dc1fcef36b8b307d31b37517b64c80d8b9c70d48c9b1894242860f42eb0",
+  "use": "Implausible-value floor basis (R3-2, 10% JUDGMENT) outside GA; GA keeps ga_county_median_rents.json (159/159 identical). 7 counties have no published estimate (06003, 06091, 48033, 48261, 48269, 48301, 48443): rent floors there fail closed. Sale floor uses the county B25077 median already in us_counties.csv. No HUD FMR file is committed for any state (same as GA), so the FMR branch is unused."
+ },
+ "assessor_links": {
+  "file": "us/us_assessor_links.csv",
+  "built_at": "2026-12-01",
+  "builder": "scripts/data/project_scorer_us/build_assessor_links.py + spot_check_assessors.py",
+  "sources": "Official state government directories only: GA DOR (pinned ga_assessor_urls.json), Texas Comptroller county directory (appraisal district website), Florida DOR Local Officials (PALink), Washington DOR, Idaho State Tax Commission, Nebraska DOR. Raw pages kept in evidence raw/assessor_sources/.",
+  "rule": "URLs copied exactly from the state page (Outlook safelinks unwrapped to their url= target). Every other state is null with a note; no URL guessed. verification = 'listed' or the curl spot-check result. The box egress proxy returns 500 for any plain-http URL, so http URLs were checked in their https form and say so."
+ },
+ "commercial_cost": {
+  "file": "us/us_commercial_cost.csv",
+  "builder": "scripts/data/project_scorer_us/build_commercial_cost.py",
+  "decision": "Daniel t928u, 2026-12-01",
+  "source": "Rider Levett Bucknall, North America Quarterly Construction Cost Report Q3 2026, p.10 Indicative Construction Costs (USD/sf GFA, hard cost)",
+  "url": "https://www.rlb.com/wp-content/uploads/sites/4/2026/09/Q3-2026-QCR.pdf",
+  "retrieved_at": "2026-12-01T14:54:41Z",
+  "sha256": "13884c218026a527cc98302cd6b42453a94931e07187888dc67e62551f332d00",
+  "rule": "County containing the named RLB city only (18 cities, 22 counties). Everything else: COMMERCIAL_COST_NEEDED, no commercial capital component. No default/national/neighbor value."
+ },
+ "input_sha256": {
+  "nationwide/county_indicators_v04.csv.gz": "91abe8362c9344cacc6d016ad968574a019332d503df7da1f1a013185095e832",
+  "nationwide/county_inputs_forrester.ndjson.gz": "48523ec4b0fa435019b9165028a80c03645f811ff341fa9954ff6101bc5a1366",
+  "nationwide/county_reference.csv.gz": "4aa72e5bc6f5c41aaa48b8d9bd5693328b5448139fc3f0651dbf304dbfe08989",
+  "nationwide/hud_income_limits_fy26_areas.csv.gz": "eac96cb396be8f8a413f12282fbae2ae4273c7c3cd6b6a63cc0f4e6935939138",
+  "nationwide/tract_indicators_v04.csv.gz": "b2b377fb43476ab698c9a40b17e2e0745b220fc0d9d57020b412e48d071cfd83",
+  "nationwide/tract_inputs_forrester.ndjson.gz": "3a5a074a6e9a79c623e4bd8e99711005f8f01305a7fce4b95cce5fddb5286656",
+  "nationwide/tract_status.csv.gz": "8e5c7c446c6ed69ec1e4a80ab3a73e3ddf975ebf6ace0d5be6e4b14f292d6d22",
+  "raw/2025_annual_singlefile.zip": "94ebbc589b1b500671c1fd507e2589a9eeb24dcd30eb07f1ce37b0018643f865",
+  "raw/2026_qtrly_singlefile.zip": "27a5d0eeaca62c1823cb0cde06310fd8dd24524cf91d5ce5894e21cb7948fd96",
+  "raw/cbp23co.zip": "e9539e96ceb91608ad44ab1cfc651d7c1ff9b88bddfe7a8ff64134ccde6e9603",
+  "raw/cbp23st.zip": "9fc306ecc4f9633092e2432c2db2acdf53798da0480e6f6beeb953d583b41ede",
+  "raw/co2025a.txt": "5d523b1ff172c886ee7f2bc770c82c8c5470b5aaaec5f63441a18c621c80b30e",
+  "raw/ct_xwalk.csv.gz": "f45765a919738ff9bfa5d6181ead8c3576f50b30fb04d6db2a86bf5510bf8d50",
+  "raw/me_xwalk.csv.gz": "24d52b88681215174db277bd3a8e97c884dffec3e201f3d7bc480233897af9a6",
+  "raw/ma_xwalk.csv.gz": "f6ae976baf392757e85016cc6075eb1b80430dbe68f0d2b05c3f5f42278efacb",
+  "raw/nh_xwalk.csv.gz": "3411c25ba5361aaa7b8298df6a87a768dd34b73dac4f59905f6526a8f7fdd851",
+  "raw/ri_xwalk.csv.gz": "66edee1bc252bae5f083168e63fec8c029701cedc0970cf499d9df62370f73f8",
+  "raw/qcew_2025_annual_county_own5.csv": "f7993a9f19add406575e8b36395625754a9aef1a9e63d54e7b00aebebfd1c3af",
+  "raw/qcew_2026q1_county_own5.csv": "7e76c4b65833dd4f87d22d18aff1f6cbbb7a195248b1b38df9ef341c29b1b1bf",
+  "acs/acsdt5y2024-b25103.dat": "ba3a7cd0955d1d94d8e34632ba9e5e41780a97d4820fa7c534d23da7dfe2e1c8",
+  "acs/acsdt5y2024-b25077.dat": "89eb2153764a2330b23959d8bbc29b3a8f3016f087b990f2a8ea0d5096d9a816"
+ },
+ "file_sha256": {
+  "tracts/AK.csv": "88ec9b2b970dd9097a48dbe2a79a3ca32b99f53d78c88bd18ca7577545fd19f2",
+  "tracts/AL.csv": "aeaab3904c3fad9ce6ae5cadbf2061a02f136a6a020a84f621e02b8ade76ea61",
+  "tracts/AR.csv": "a92fbcd3a2e850b346a62501e557b42947276d588d1959178d617bdc90199f36",
+  "tracts/AZ.csv": "6fbdcaa96a175c84f418671a754cc0e90b0c79d6f0345813d6985adf666605aa",
+  "tracts/CA.csv": "e0919b599fd6c94f2660e219fdaa5e2496d0c4569b0d4380e7545b8582e8990a",
+  "tracts/CO.csv": "a7ad37975a5390405059b53888d9fa7e28569b867e4cf0dcc5a9b3e0f4013eec",
+  "tracts/CT.csv": "6c1d6d794cd5a7cb7475f53469d131819fcd9da1fcbf09780b9df1f31141244a",
+  "tracts/DC.csv": "14a6206cd16e043b32913457405fa5568aef9fe65adc801bad38fdbda3754c4f",
+  "tracts/DE.csv": "5e95ccac6822c1932e22b9d5e3414a5dd5b47bc2361650f3bb15202babebca55",
+  "tracts/FL.csv": "ae27190bb8562846fd4b85a1d3221761f24c682196c9001a4d5a2d30092f2d6e",
+  "tracts/HI.csv": "f1bbb3333c7ec579ea90b516ef64446130c9f4e70e6cada4a0524a7f5f6b4a36",
+  "tracts/IA.csv": "199762a19e462cd35da6fa9c8b22b010c245a07b5b9c44bee6a6fddca2b0c2e5",
+  "tracts/ID.csv": "28dc833ed52ac3377bc1f4a8947c0563d5350762eade424082629f6b44420c49",
+  "tracts/IL.csv": "2b93675257bc64c79b07fed5e4a66242f89fe0a678fe86118a066f990d879cbd",
+  "tracts/IN.csv": "d1ddba781f583edf1b1704552279bf7967ad70bf9255ae23b3fd36804faa5b8f",
+  "tracts/KS.csv": "7a99942c1563a6d35a5c98c714e938515f53997ebded66bfe5cdcef3915c33f0",
+  "tracts/KY.csv": "56f77093c742133ddb52a5311c6b8cf4f58fc3cf2b84aea10119287e4df4b84b",
+  "tracts/LA.csv": "b3bd834519be4a412e9de855bfd162b169cb316f4c095b747af485b3a3c86dbb",
+  "tracts/MA.csv": "aefa5d757125dfe67cbc3704f581742088fef7aea07f5201a538f33c0f5b540f",
+  "tracts/MD.csv": "bd8be8bc45abef4e43f78b0cf6ac3d67e98116e1b441aa515adefd18b04be478",
+  "tracts/ME.csv": "763dd305088b720fc64240eeceafd18be2b4470e68fc92f88cd36cc162e52482",
+  "tracts/MI.csv": "6d4788f54b79d577bbd2cb0760488cddba020a39fe8b48acb15ed61d522e0b90",
+  "tracts/MN.csv": "0fff7a87e1f02a660e7de9d2dd2267eba7e31cb29e93e37d3f1475e89fab1f60",
+  "tracts/MO.csv": "3b07c77366c452572848405ef53fd5ab0230ae2727b0f6b12e0f9a30ab2d5560",
+  "tracts/MS.csv": "b440645a5109cfb2bc14c566e2558eb3efaa9dd2c4fada471d9fc6883feb7f86",
+  "tracts/MT.csv": "43cb6fd5d2f4c2d2b52ecd41d667d8b5a2151807a3fdad2c267fc70472d752fa",
+  "tracts/NC.csv": "874f8c554ed620e15f30219b634273a55f0c3d2124be8166f9ee529d1bddfb23",
+  "tracts/ND.csv": "e5f914075e334fa1f2d8b9c58e3b7064582b8387fd5cd22691794d107777a7c6",
+  "tracts/NE.csv": "37627ef474db8773b939b69f8f2f358d430586f578efe4fd65f061d7ba83c8ae",
+  "tracts/NH.csv": "1e03a5db94f865dc2defda2a8c52085d3ce3a4754ef27cbcfb74720631579662",
+  "tracts/NJ.csv": "f57e9a6513bd219b31a6d5c9994f16c882ea9f5040533ab4f93c8bc2eb5e98cf",
+  "tracts/NM.csv": "042595a91ed3bc5f57100096452c691f65b9b8fe4735f199230af6db7355df29",
+  "tracts/NV.csv": "abde476d22a64feef6a006b8d75a2f0be17ab3fa262e79b65b000aa209aacd5f",
+  "tracts/NY.csv": "19ac7a3bbb5b8bc778308558b36dd43f649c22830204724e3f1dc02116409ac8",
+  "tracts/OH.csv": "8bc930029d9fc2ea03d6affcc08997c2e88d720a4b418889ae598ec9b0998345",
+  "tracts/OK.csv": "2a4e3947dd43dec6ab7f3ab091381782de8c73c21c1dcbda9636f866b235ca09",
+  "tracts/OR.csv": "86bb5d001b91ae6ef0320168b6e98cbddad3dd0cd0ea2a866d684ffe7beba36b",
+  "tracts/PA.csv": "3068a22075424ef9b9e985d939803360563cca21b08d23c89de88575965f5e11",
+  "tracts/PR.csv": "5afe04dff1de4d3f661e629d9a18652334b281a79716b912aacb8cded5f618f2",
+  "tracts/RI.csv": "14ad9cbddcc91eedc8cc6c5db612837e37d8251198ce66f5f69a71b0cb1b550b",
+  "tracts/SC.csv": "8493d2915a5ba64156ea8c37fb2fe526b7fe780f58d0570dc979c6793eaa1691",
+  "tracts/SD.csv": "7125d26adfd8bf2019cba10a28ffe63dc52f319d129cda2d29758854ed523938",
+  "tracts/TN.csv": "21588421be8c0e3eb0cb96e4786971c8a935ee6376953eb61db4b27a141dc312",
+  "tracts/TX.csv": "cd2b945099453f2ecee35c7326f6bd4b966e9235bee1ce220783d193634f9f2d",
+  "tracts/UT.csv": "3a134dbcfd6a510ccbbc6d9548d4def2556a3e39e2b915b71876453682b1e417",
+  "tracts/VA.csv": "3f8842670bd96da6c741478ea071b007ed8d231773c9bc8f20d6a64b93b1d47f",
+  "tracts/VT.csv": "f86a792f0cf710c51978a23be2dcfa8b0d4efeed4ddb4973014c847943f14353",
+  "tracts/WA.csv": "ae28e379d4bb7e07966740413a6cb7fec2db44b7a35ed07371ca92fddcd9c723",
+  "tracts/WI.csv": "62f602923f4b8cff4d86e7747eec5eabf0c834188406c417a808805e517d618e",
+  "tracts/WV.csv": "2cc7b57a50a30db2e7893ea6f8ce4b58bcd71da0ae4e842c599dcf29419d2808",
+  "tracts/WY.csv": "ca9b90d55312da0cb7df955b660b06a3c8d57634c32ec883ecdb194e25a96684",
+  "us_assessor_links.csv": "d5e7780f661fb38a2b24fb7f620a26a25ff044e1c50b16b988b8741ce7a8474e",
+  "us_cbp2023_size_classes.csv": "e6e238ee1c04341b70b1272bbe27d675d06f6d1684bafcf808e5db3d8bf11381",
+  "us_commercial_cost.csv": "1900225fbfbae32053c75219667e20795faa45c542a07f60555673058739fc72",
+  "us_counties.csv": "8165fee7648ce7366588d99a43bb9d17462b5730f38124594fff537f009734ec",
+  "us_county_median_gross_rent.csv": "123dd8610efad872cb6c4949adc88ec5d22464dbf38d5d3ea995759f2d44bc49",
+  "us_qcew_county_own5.csv": "ebfcafe75eed083aa4b506b034e6ec667d345dc3ec35f826c6fda90df46e4a82"
+ },
+ "ga_parity": {
+  "premium_county_idx_mismatch": 0,
+  "premium_counties": 159,
+  "bands_tracts": 2796,
+  "bands_mismatch": 0,
+  "premium_share_tracts": 2753,
+  "premium_share_max_abs_diff": 0.0
+ },
+ "hud_new_england_tracts": {
+  "09190": {
+   "tracts": 146,
+   "single_area": 145,
+   "multi_area": 1,
+   "unmatched": 0
+  },
+  "09120": {
+   "tracts": 79,
+   "single_area": 77,
+   "multi_area": 1,
+   "unmatched": 1
+  },
+  "09130": {
+   "tracts": 45,
+   "single_area": 44,
+   "multi_area": 0,
+   "unmatched": 1
+  },
+  "09180": {
+   "tracts": 68,
+   "single_area": 67,
+   "multi_area": 0,
+   "unmatched": 1
+  },
+  "09150": {
+   "tracts": 26,
+   "single_area": 26,
+   "multi_area": 0,
+   "unmatched": 0
+  },
+  "23005": {
+   "tracts": 81,
+   "single_area": 80,
+   "multi_area": 1,
+   "unmatched": 0
+  },
+  "23019": {
+   "tracts": 46,
+   "single_area": 42,
+   "multi_area": 4,
+   "unmatched": 0
+  },
+  "23031": {
+   "tracts": 59,
+   "single_area": 58,
+   "multi_area": 1,
+   "unmatched": 0
+  },
+  "25003": {
+   "tracts": 40,
+   "single_area": 39,
+   "multi_area": 1,
+   "unmatched": 0
+  },
+  "25005": {
+   "tracts": 131,
+   "single_area": 130,
+   "multi_area": 1,
+   "unmatched": 0
+  },
+  "25009": {
+   "tracts": 174,
+   "single_area": 174,
+   "multi_area": 0,
+   "unmatched": 0
+  },
+  "25017": {
+   "tracts": 357,
+   "single_area": 357,
+   "multi_area": 0,
+   "unmatched": 0
+  },
+  "25021": {
+   "tracts": 154,
+   "single_area": 154,
+   "multi_area": 0,
+   "unmatched": 0
+  },
+  "25023": {
+   "tracts": 111,
+   "single_area": 110,
+   "multi_area": 0,
+   "unmatched": 1
+  },
+  "25027": {
+   "tracts": 191,
+   "single_area": 191,
+   "multi_area": 0,
+   "unmatched": 0
+  },
+  "33011": {
+   "tracts": 103,
+   "single_area": 102,
+   "multi_area": 1,
+   "unmatched": 0
+  },
+  "33015": {
+   "tracts": 73,
+   "single_area": 71,
+   "multi_area": 2,
+   "unmatched": 0
+  },
+  "44005": {
+   "tracts": 24,
+   "single_area": 21,
+   "multi_area": 3,
+   "unmatched": 0
+  },
+  "44009": {
+   "tracts": 31,
+   "single_area": 30,
+   "multi_area": 1,
+   "unmatched": 0
+  }
+ }
+}
