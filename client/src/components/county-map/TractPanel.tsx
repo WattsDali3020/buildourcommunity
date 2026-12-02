@@ -89,7 +89,7 @@ export function TractPanel({ pins, byG, idx, county, state, note, onClear }: {
     <section className="space-y-3 mt-6" data-testid="tract-panel" aria-labelledby="tract-panel-h">
       <h2 id="tract-panel-h" className="font-serif text-xl">{LEGAL_PR2.header}</h2>
       <div className="flex items-baseline justify-between"><p className="text-sm font-semibold">{areas.length === 2 ? "Compare two areas in this county" : "Area in this county"}</p>
-        {areas.length > 0 && onClear && <button type="button" className="text-xs underline" onClick={onClear}>Clear</button>}</div>
+        {areas.length > 0 && onClear && <button type="button" className="text-xs underline min-h-[44px] min-w-[44px]" onClick={onClear}>Clear</button>}</div>
       <p role="status" aria-live="polite" className="text-xs">{note ?? ""}</p>
       {areas.length === 0 ? <p className="text-xs text-muted-foreground">{TRACT_COPY.zoomPrompt} {TRACT_COPY.compareHint}</p>
         : <div className={areas.length === 2 ? "grid gap-3" : ""}>{areas.map((a) => <AreaCard key={a.g} area={a} idx={idx} county={county} state={state} />)}</div>}

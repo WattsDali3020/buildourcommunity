@@ -19,8 +19,8 @@ export function AddressLookup({ onCounty, transport, findPlace }: { onCounty: (c
       }}>
       <label htmlFor="addr" className="block">Or search a county name (for example, Fulton County, Georgia) or a street address</label>
       <div className="flex gap-2 mt-1">
-        <input id="addr" name="addr" type="text" inputMode="text" autoComplete="off" spellCheck={false} className="border rounded px-2 py-1 bg-background min-w-0 flex-1 sm:w-80" aria-describedby="addr-note" />
-        <button type="submit" className="px-3 py-1 rounded border bg-background" disabled={busy} data-testid="address-submit">{busy ? "Looking up\u2026" : "Find county"}</button>
+        <input id="addr" name="addr" type="text" inputMode="text" autoComplete="off" spellCheck={false} className="min-h-[44px] text-base md:text-sm border rounded px-2 py-1 bg-background min-w-0 flex-1 sm:w-80" aria-describedby="addr-note" />
+        <button type="submit" className="min-h-[44px] px-3 py-1 rounded border bg-background" disabled={busy} data-testid="address-submit">{busy ? "Looking up\u2026" : "Find county"}</button>
       </div>
       <p id="addr-note" className="text-xs text-muted-foreground mt-1">{GEOCODER_NOTICE}{" "}
         <a href={CENSUS_PRIVACY_URL} target="_blank" rel="noopener noreferrer" className="underline" data-testid="census-privacy-link">{CENSUS_PRIVACY_LINK_TEXT}</a></p>

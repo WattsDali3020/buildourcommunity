@@ -670,3 +670,10 @@
     max-width: 100% !important;
   }
 }
+
+/* S23 /map phone layout: Leaflet zoom buttons at a 44x44 CSS px tap target (Leaflet default is 30x30 on touch). Scoped to the county map. */
+.leaflet-container[data-testid="county-map"] .leaflet-bar a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+}

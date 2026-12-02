@@ -95,7 +95,7 @@ export function CountyBarsPanel({
               <p className="text-xs text-muted-foreground">Sources: {sourceLine(k, meta, today)}.</p>
               {k === "R" ? (
                 <details className="mt-1" data-testid="nine-bar-R">
-                  <summary className="text-xs cursor-pointer">Nine-bar detail behind this figure</summary>
+                  <summary className="text-xs cursor-pointer py-[14px]">Nine-bar detail behind this figure</summary>
                   <ul className="text-xs mt-1 space-y-1">
                     {meta.mapping.R.bars.map((bk) => {
                       const [sc, cov] = county.b[bk] ?? [null, 0];
@@ -124,7 +124,7 @@ export function CountyBarsPanel({
                 </details>
               ) : (
                 <details className="mt-1" data-testid={`inputs-${k}`}>
-                  <summary className="text-xs cursor-pointer">Inputs behind this figure</summary>
+                  <summary className="text-xs cursor-pointer py-[14px]">Inputs behind this figure</summary>
                   <table className="text-xs mt-2 w-full">
                     <thead><tr><th className="text-left">Input</th><th className="text-right">Value</th><th className="text-left pl-2">Source</th></tr></thead>
                     <tbody>
