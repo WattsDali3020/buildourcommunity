@@ -1,5 +1,6 @@
 import express, { type Request, Response, NextFunction } from "express";
 import helmet from "helmet";
+import { helmetOptions } from "./securityHeaders";
 import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
@@ -7,46 +8,7 @@ import { startScheduler, stopScheduler } from "./services/scheduler";
 
 const app = express();
 
-app.use(helmet({
-  contentSecurityPolicy: {
-    directives: {
-      defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://cdn.apple-mapkit.com"],
-      styleSrc: ["'self'", "'unsafe-inline'", "https://cdn.apple-mapkit.com"],
-      imgSrc: ["'self'", "data:", "blob:", "https:", "http:"],
-      fontSrc: ["'self'", "data:"],
-      connectSrc: [
-        "'self'",
-        "https://*.mapbox.com",
-        "https://*.replit.com",
-        "wss://*.replit.com",
-        "https://api.stripe.com",
-        "https://*.base.org",
-        "https://mainnet.base.org",
-        "https://*.infura.io",
-        "https://*.alchemy.com",
-        "https://*.walletconnect.com",
-        "wss://*.walletconnect.com",
-        "https://*.walletconnect.org",
-        "wss://*.walletconnect.org",
-        "https://raw.githubusercontent.com",
-        "https://cdn.apple-mapkit.com",
-        "https://*.apple-mapkit.com",
-        "https://*.apple.com",
-        "https://*.tile.openstreetmap.org",
-      ],
-      frameSrc: ["'self'", "https://js.stripe.com"],
-      workerSrc: ["'self'", "blob:"],
-      childSrc: ["'self'", "blob:"],
-      objectSrc: ["'none'"],
-      baseUri: ["'self'"],
-      formAction: ["'self'"],
-    },
-  },
-  crossOriginEmbedderPolicy: false,
-  // Base Account / Coinbase Smart Wallet popups fail when COOP is same-origin.
-  crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
-}));
+app.use(helmet(helmetOptions));
 const httpServer = createServer(app);
 
 declare module "http" {
