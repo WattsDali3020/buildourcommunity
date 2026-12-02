@@ -1,0 +1,21 @@
+
+==== R/C/I v1.2 (AP-17..AP-20) | ln LR_C n=3131 mean=0.2381 sd=0.4376 | ln LR_I n=3077 mean=0.3239 sd=0.6807
+US private workers per CBP job 0.9678 (v1 all-class ratio was higher); JOB_CENTER cut W/J < 0.7742
+null headline counts (of 3222): C 91, I 145 | JOB_CENTER badges 206 | ln LR_C z<=-2: 37, z>=+2: 124
+R clip test: counties with any housing bar at +-1: 113 of 3222
+  13057 Cherokee County GA (suburban): R=83 (test: unclipped 83.6, without UH 74.5) C=72 I=57 JOB_CENTER=False (W/J=1.854) LOW_N=[]
+     C: workers 69 | growth 76 (ann 0.0398; top driver {'naics2': '62', 'job_change': 2445, 'net_change': 7485, 'noise_flag_2023': 'H'})
+     I: workers 66 | growth 48 (ann 0.0011; top driver {'naics2': '31', 'job_change': -733, 'net_change': 47, 'noise_flag_2023': 'G'})
+     raw {'W_C': 89686, 'W_I': 22413, 'J_C': 50845, 'J_I': 10374, 'J_total': 67429, 'W_cov_total': 125043.0, 'data_center_jobs_removed': 36}
+  26163 Wayne County MI (urban core, legacy industrial): R=53 (test: unclipped 53.3, without UH 57.9) C=38 I=45 JOB_CENTER=False (W/J=0.958) LOW_N=[]
+     C: workers 30 | growth 46 (ann -0.0003; top driver {'naics2': '54', 'job_change': 14803, 'net_change': -518, 'noise_flag_2023': 'G'})
+     I: workers 41 | growth 49 (ann 0.0042; top driver {'naics2': '48', 'job_change': 4363, 'net_change': 2799, 'noise_flag_2023': 'G'})
+     raw {'W_C': 417606, 'W_I': 184652, 'J_C': 465221, 'J_I': 168379, 'J_total': 665558, 'W_cov_total': 637875.0, 'data_center_jobs_removed': 1822}
+  54047 McDowell County WV (rural): R=34 (test: unclipped 33.8, without UH 29.4) C=71 I=65 JOB_CENTER=False (W/J=1.176) LOW_N=['I', 'I_growth']
+     C: workers 34 | growth 100 (ann 0.0842; top driver {'naics2': '62', 'job_change': 457, 'net_change': 490, 'noise_flag_2023': 'H'})
+     I: workers 78 | growth 52 (ann 0.0133; top driver {'naics2': '48', 'job_change': 19, 'net_change': 9, 'noise_flag_2023': 'G'})
+     raw {'W_C': 1639, 'W_I': 516, 'J_C': 1713, 'J_I': 174, 'J_total': 2253, 'W_cov_total': 2650.0, 'data_center_jobs_removed': 0}
+  13121 Fulton County GA (urban core, extra): R=74 (test: unclipped 75.0, without UH 72.7) C=28 I=42 JOB_CENTER=True (W/J=0.518) LOW_N=[]
+     C: workers 0 | growth 56 (ann 0.0135; top driver {'naics2': '55', 'job_change': -21199, 'net_change': 37736, 'noise_flag_2023': 'G'})
+     I: workers 10 | growth 74 (ann 0.0778; top driver {'naics2': '48', 'job_change': 45729, 'net_change': 45924, 'noise_flag_2023': 'H'})
+     raw {'W_C': 379757, 'W_I': 79812, 'J_C': 716325, 'J_I': 171631, 'J_total': 928068, 'W_cov_total': 481086.0, 'data_center_jobs_removed': 13022}

@@ -1,0 +1,15 @@
+==== R/C/I v1.1 (AP-8) | growth peers C n=3131 mean=0.0045 sd=0.0332 | I n=3049 mean=0.0069 sd=0.0752
+null headline counts (of 3222): C 80, I 145 | growth null C 91, I 173 | JOB_CENTER badges 196
+scale check: ln LR_C skew/clipping -> counties with z<=-2: 45, z>=+2: 94 (of 3142)
+  13057 Cherokee County GA (suburban): R=83 C=70 I=50 JOB_CENTER=False (W/J=2.208) LOW_N=[]
+     C sub-bars: workers 62 (z 0.469, pct 71.3) | growth 77 (z 1.093, ann 0.0408)
+     I sub-bars: workers 52 (z 0.068, pct 60.1) | growth 48 (z -0.077, ann 0.0011)
+  26163 Wayne County MI (urban core, legacy industrial): R=53 C=36 I=42 JOB_CENTER=False (W/J=1.138) LOW_N=[]
+     C sub-bars: workers 24 (z -1.037, pct 12.7) | growth 47 (z -0.112, ann 0.0008)
+     I sub-bars: workers 35 (z -0.615, pct 27.1) | growth 49 (z -0.036, ann 0.0042)
+  54047 McDowell County WV (rural): R=34 C=71 I=69 JOB_CENTER=False (W/J=1.669) LOW_N=['I', 'I_growth']
+     C sub-bars: workers 34 (z -0.634, pct 25.4) | growth 100 (z 2.292, ann 0.0806)
+     I sub-bars: workers 87 (z 1.469, pct 92.3) | growth 52 (z 0.085, ann 0.0133)
+  13121 Fulton County GA (urban core, extra): R=74 C=24 I=36 JOB_CENTER=True (W/J=0.622) LOW_N=[]
+     C sub-bars: workers 0 (z -2.384, pct 0.9) | growth 57 (z 0.289, ann 0.0141)
+     I sub-bars: workers 0 (z -2.044, pct 0.4) | growth 74 (z 0.943, ann 0.0778)
