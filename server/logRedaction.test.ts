@@ -140,17 +140,77 @@ test("the shared error handler logs a redacted summary for a database error", as
   for (const secret of ["SECRETKEY", "person@", "params:", "insert into"]) assert.equal(text.includes(secret), false, `log contains ${secret}`);
 });
 
-test("no server source passes a caught error object straight to console.error or console.warn", async () => {
+test("an error thrown after next() logs a summary, so short query parameters do not survive", async () => {
+  const lines: string[] = [];
+  const app = express();
+  installAsyncErrorHandling(app);
+  app.get("/api/late", async (_req, res, next) => { next(); throw Object.assign(new Error("Failed query: insert into k values ($1, $2)\nparams: k1,ab"), { cause: { code: "23505" } }); }, (_req, res) => { res.json({ ok: true }); });
+  app.use(apiErrorHandler);
+  const server = createServer(app);
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  const orig = console.error;
+  console.error = (...a: unknown[]) => { lines.push(a.join(" ")); };
+  try {
+    assert.equal((await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/late`)).status, 200);
+    await new Promise((r) => setTimeout(r, 50));
+  } finally { console.error = orig; await new Promise<void>((r) => server.close(() => r())); }
+  const text = lines.join("\n");
+  assert.match(text, /error after next\(\).*23505/s);
+  for (const secret of ["k1,ab", "params", "insert into"]) assert.equal(text.includes(secret), false, `log contains ${secret}`);
+});
+
+const BAD_VARIANTS: Record<string, string> = {
+  plain: `try {} catch (error) { console.error("x", error); }`,
+  warn: `try {} catch (e) { console.warn("x", e); }`,
+  log: `try {} catch (err) { console.log("x", err); }`,
+  info: `try {} catch (err) { console.info("x", err); }`,
+  template: "try {} catch (err) { console.error(`failed: ${err}`); }",
+  templateMessage: "try {} catch (err) { console.error(`failed: ${err.message}`); }",
+  message: `try {} catch (err) { console.error("x", err.message); }`,
+  redactOnly: `try {} catch (err) { console.error("x", redactForLog(err.message)); }`,
+  asMessage: `try {} catch (emailErr) { console.error("x", (emailErr as Error)?.message); }`,
+  stringify: `try {} catch (err) { console.error("x", JSON.stringify(err)); }`,
+  stringCall: `try {} catch (err) { console.error("x", String(err)); }`,
+  objectWrap: `try {} catch (err) { console.error("x", { error: err }); }`,
+  multiLine: `try {} catch (err) {\n  console.error(\n    "x",\n    err,\n  );\n}`,
+  alias: `const log = console.error; try {} catch (err) { log("x", err); }`,
+  boundAlias: `const log = console.error.bind(console); try {} catch (err) { log("x", err); }`,
+  destructured: `const { error } = console; try {} catch (err) { error("x", err); }`,
+  callbackRef: `doIt().catch(console.error);`,
+  callbackAlias: `const log = console.error; doIt().catch(log);`,
+  promiseParam: `doIt().catch((reason) => console.error("x", reason));`,
+  promiseParamRenamed: `doIt().catch((boom) => console.error("x", boom));`,
+  catchRenamed: `try {} catch (boom) { console.error("x", boom); }`,
+};
+const GOOD_VARIANTS: Record<string, string> = {
+  describe: `try {} catch (err) { console.error("x", describeError(err)); }`,
+  logError: `try {} catch (err) { logError("x", err); }`,
+  staticText: `console.error("[Webhook] Property not found");`,
+  templateNoError: "console.log(`[Webhook] Property ${propertyId} not found`);",
+  propertyNamedError: `console.log("x", result.error);`,
+  keyNamedError: `console.log("x", { error: "static" });`,
+  templateDescribe: "try {} catch (err) { console.error(`failed: ${describeError(err)}`); }",
+};
+
+test("the source scan catches every way of printing a raw error (and accepts the safe forms)", async () => {
+  const { scanSource } = await import("./logScanTestLib");
+  for (const [name, code] of Object.entries(BAD_VARIANTS)) {
+    assert.ok(scanSource(code).length > 0, `variant not caught: ${name}`);
+  }
+  for (const [name, code] of Object.entries(GOOD_VARIANTS)) {
+    assert.deepEqual(scanSource(code), [], `safe form flagged: ${name}`);
+  }
+  assert.equal(Object.keys(BAD_VARIANTS).length >= 16, true);
+});
+
+test("no server source prints a caught error, its message or a console method callback without describeError", async () => {
   const { readdirSync, readFileSync, statSync } = await import("fs");
   const { join } = await import("path");
+  const { scanSource } = await import("./logScanTestLib");
   const files: string[] = [];
-  const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (p.endsWith(".ts") && !p.endsWith(".test.ts") && !p.endsWith(".livecheck.ts")) files.push(p); } };
+  const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (p.endsWith(".ts") && !/\.(test|livecheck)\.ts$/.test(p) && !p.endsWith("logScanTestLib.ts") && !p.endsWith("safeErrors.ts")) files.push(p); } };
   walk(new URL(".", import.meta.url).pathname);
   const bad: string[] = [];
-  for (const f of files) {
-    readFileSync(f, "utf8").split("\n").forEach((l, i) => {
-      if (/console\.(error|warn)\([^)]*,\s*(err|error|\w+Err|\w+Error|reason|e)\s*\)/.test(l) && !/safeErrors/.test(f)) bad.push(`${f}:${i + 1}: ${l.trim()}`);
-    });
-  }
+  for (const f of files) for (const h of scanSource(readFileSync(f, "utf8"), f)) bad.push(`${f}:${h.line}: ${h.text}  (${h.why})`);
   assert.deepEqual(bad, []);
 });

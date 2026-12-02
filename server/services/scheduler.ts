@@ -110,9 +110,9 @@ export function startScheduler(intervalMs: number = 60000): void {
     }
   }, intervalMs);
   
-  checkFundingDeadlines().catch(console.error);
-  checkPhaseAdvancement().catch(console.error);
-  updateProposalStatuses().catch(console.error);
+  checkFundingDeadlines().catch((err) => logError("[Scheduler] checkFundingDeadlines failed:", err));
+  checkPhaseAdvancement().catch((err) => logError("[Scheduler] checkPhaseAdvancement failed:", err));
+  updateProposalStatuses().catch((err) => logError("[Scheduler] updateProposalStatuses failed:", err));
 }
 
 export function stopScheduler(): void {
