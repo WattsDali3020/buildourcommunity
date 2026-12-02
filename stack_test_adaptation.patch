@@ -1,0 +1,72 @@
+diff --git a/server/ownershipAssignment.test.ts b/server/ownershipAssignment.test.ts
+index 675b4f8..776dcd0 100644
+--- a/server/ownershipAssignment.test.ts
++++ b/server/ownershipAssignment.test.ts
+@@ -56,6 +56,7 @@ before(async () => {
+   app.use((r: any, _res, next) => { const u = r.headers["x-test-user"]; r.session = { userId: typeof u === "string" ? u : undefined }; next(); });
+   server = createServer(app);
+   await registerRoutes(server, app);
++  (await import("./softGateTestSupport")).openSoftMarketingGateForTests(app); // the gate is covered by softMarketingPhase.test.ts
+   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+ });
+diff --git a/server/purchaseEnumAndErrors.test.ts b/server/purchaseEnumAndErrors.test.ts
+index 5e9cd54..a8fbaae 100644
+--- a/server/purchaseEnumAndErrors.test.ts
++++ b/server/purchaseEnumAndErrors.test.ts
+@@ -73,6 +73,7 @@ before(async () => {
+   });
+   server = createServer(app);
+   await registerRoutes(server, app);
++  (await import("./softGateTestSupport")).openSoftMarketingGateForTests(app); // the gate is covered by softMarketingPhase.test.ts
+   // Same final handler index.ts installs (absent on the "before" code, where Express's default applies).
+   if (guards.apiErrorHandler) app.use(guards.apiErrorHandler);
+   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+diff --git a/server/rateLimitNormalize.test.ts b/server/rateLimitNormalize.test.ts
+index 95add34..2ad5804 100644
+--- a/server/rateLimitNormalize.test.ts
++++ b/server/rateLimitNormalize.test.ts
+@@ -58,6 +58,7 @@ before(async () => {
+   app.use((r: any, _res, next) => { r.session = {}; next(); });
+   server = createServer(app);
+   await registerRoutes(server, app);
++  (await import("./softGateTestSupport")).openSoftMarketingGateForTests(app); // the gate is covered by softMarketingPhase.test.ts
+   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+ });
+diff --git a/server/revitascoreNoEmail.test.ts b/server/revitascoreNoEmail.test.ts
+index 56626e2..f5d72bf 100644
+--- a/server/revitascoreNoEmail.test.ts
++++ b/server/revitascoreNoEmail.test.ts
+@@ -27,6 +27,7 @@ before(async () => {
+   app.use((r: any, _res, next) => { r.session = {}; next(); });
+   server = createServer(app);
+   await registerRoutes(server, app);
++  (await import("./softGateTestSupport")).openSoftMarketingGateForTests(app); // the gate is covered by softMarketingPhase.test.ts
+   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+ });
+diff --git a/server/revitascoreRegister.test.ts b/server/revitascoreRegister.test.ts
+index 12ebf94..f8e8cd4 100644
+--- a/server/revitascoreRegister.test.ts
++++ b/server/revitascoreRegister.test.ts
+@@ -66,6 +66,7 @@ before(async () => {
+   app.use((r: any, _res, next) => { r.session = {}; next(); });
+   server = createServer(app);
+   await registerRoutes(server, app);
++  (await import("./softGateTestSupport")).openSoftMarketingGateForTests(app); // the gate is covered by softMarketingPhase.test.ts
+   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+ });
+diff --git a/server/securityHotfix.test.ts b/server/securityHotfix.test.ts
+index 188b55f..bd934da 100644
+--- a/server/securityHotfix.test.ts
++++ b/server/securityHotfix.test.ts
+@@ -96,6 +96,7 @@ before(async () => {
+   });
+   server = createServer(app);
+   await registerRoutes(server, app);
++  (await import("./softGateTestSupport")).openSoftMarketingGateForTests(app); // the gate is covered by softMarketingPhase.test.ts
+   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+ });
