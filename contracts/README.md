@@ -27,7 +27,6 @@ Fractional property ownership tokens with phase-based pricing, whitelist-only tr
 ### 2. Escrow.sol
 Purchase and refund handling with:
 - 100% funding requirement
-- 3% APR refund if the offering fails
 - AML / sanctions gate on purchase
 - **Payment 1:** 1% of gross to founderWallet only if funding completes **and** Governance impact score ≥ 70
 - **Payment 2:** 1% of quarterly property income

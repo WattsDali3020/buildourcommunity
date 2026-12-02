@@ -1,7 +1,7 @@
 # RevitaHub — AI-Nudged RevitalDAO
 
 ## Overview
-RevitaHub is a community-owned real estate revitalization platform built on Base (Coinbase L2). It uses blockchain tokenization to enable fractional property ownership, empowering communities to invest in distressed properties and transform them into neighborhood assets. Key features include a $12.50 minimum token pricing for broad financial inclusion, DAO governance with AI-moderated voting, a 4-phase pricing ramp (County → State → National → International), and transparent 1% founder economics. The platform aims to be a blank-state, pre-launch configuration with empty database tables and API-driven pages.
+RevitaHub is a community-owned real estate revitalization platform built on Base (Coinbase L2). It uses blockchain tokenization to enable fractional property ownership, empowering communities to help fund or back projects that turn vacant properties into neighborhood assets. Educational. Proposed design, not live, not an offer. Key features in the proposed design include DAO governance with AI-moderated voting and transparent 1% founder economics. The platform aims to be a blank-state, pre-launch configuration with empty database tables and API-driven pages.
 
 ## User Preferences
 Preferred communication style: Simple, everyday language.
@@ -31,19 +31,18 @@ Preferred communication style: Simple, everyday language.
 ### Information Architecture (Section Restructure)
 - **Two-Layer Pattern**: All main sections use surface (headline stats) + depth (expandable sub-sections via IconTray chips)
 - **Reusable Components**: `IconTray` (pill-shaped chips, configurable max items, amber/gold active state) and `ExpandableSection` (accordion with 0.3s cubic-bezier animation, URL hash deep-linking)
-- **Main Sections**: Explore (/explore), Community (/community), Participate (/participate), Learn (/learn), Invest (/invest)
+- **Main Sections**: Community (/community), Participate (/participate), Learn (/learn)
 - **Consolidated Pages**: Community merges Impact Simulator + Wishlist; Participate merges Services + League; Learn merges How It Works + Litepaper
-- **Legacy Route Redirects**: /wishlist → /community#wishlist, /impact → /community#gdp-simulator, /services → /participate#directories, /league → /participate#revitaleague, /litepaper → /learn#blockchain-101, /how-it-works → /learn#process-guide
+- **Legacy Route Redirects**: /wishlist → /community#wishlist, /impact → /community#gdp-simulator, /services → /participate#directories, /league → /participate#revitaleague, /how-it-works → /learn#process-guide
 
 ### Core Features
 - **Wallet Connection**: RainbowKit + wagmi for Base network.
 - **KYC Verification**: User identity verification with admin approval, enforced via middleware.
-- **Investor Onboarding Gate**: Linear flow (Auth → KYC Submit → KYC Approved → Risk Disclosure Acknowledged → Purchase Unlocked).
+- **Onboarding Gate**: Linear flow (Auth → KYC Submit → KYC Approved → Risk Disclosure Acknowledged → Purchase Unlocked).
 - **Token Purchase Flow**: Phase restrictions, per-person limits, payment processing, two-phase payment reconciliation.
-- **Investor Dashboard**: Portfolio metrics, voting power, KYC status, holdings, refund requests.
+- **Dashboard**: Portfolio metrics, voting power, KYC status, holdings, refund requests.
 - **Governance Voting**: API-backed proposals with token-weighted voting.
 - **Admin Panel**: Property/nomination approval, KYC management, payment reconciliation, professional verification (approve/reject/suspend), and project-professional matching (invite/select verified professionals for active offerings).
-- **Investor Protection API**: 3% APR refund calculation for unfunded properties.
 - **Impact Simulator**: Georgia county-level adoption scenarios, GDP multiplier projections, and founder revenue scaling. Deterministic scoring engine using ARC-calibrated percentile formulas (BEA RIMS II, DOL/HUD, CDC SVI).
 - **RevitaScore API**: B2B scoring endpoint (`GET /api/revitascore/:county/:projectType`) with API key auth (`X-RevitaScore-Key` header), free/pro/enterprise tiers, daily rate limiting, audit logging. Discovery endpoints at `/api/revitascore/counties` and `/api/revitascore/project-types` (no auth). Admin key issuance via `POST /api/admin/revitascore/keys`. Self-serve registration at `/revitascore` (public page, no login required) with email delivery of keys. Admin list view at `GET /api/admin/revitascore/keys`.
 - **Community Wishlist**: Zip-code-driven business voting and community need submission.
@@ -66,7 +65,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Smart Contract Architecture
 - **PropertyToken.sol**: ERC-1155 tokens with phase-based voting power, transfer locks.
-- **Escrow.sol**: Handles token purchases, 3% APR refunds, token burning, 1% founder fee (impact-gated at funding + quarterly distributions via Chainlink).
+- **Escrow.sol**: Funding escrow contract (proposed design, not deployed).
 - **Governance.sol**: Manages DAO voting with phase-weighted voting, gasless signatures.
 - **PhaseManager.sol**: Chainlink Automation for phase advancement.
 - **Treasury.sol**: Manages DAO funds (pure pass-through), 2-of-3 multi-sig, relayer reimbursements, reserve verification.
