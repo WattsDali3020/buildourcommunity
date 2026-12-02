@@ -68,7 +68,7 @@ export type DetailMap = Record<string, Record<string, [number | null, number | n
 export const COPY = {
   header: "County early estimates",
   subhead:
-    "Choose a county to see early estimates for homes, storefronts and local businesses, and industrial sites. Educational. Proposed design, not live, not an offer.",
+    "Choose a county to see early estimates for homes, storefronts and local businesses, and industrial sites. You can then zoom to a census tract or block group. Educational. Proposed design, not live, not an offer.",
   perBar: "Early estimate \u2014 model output, not an appraisal, not a valuation, not advice.",
   whatItIs:
     "Early, automated estimates for educational use. Uses this county's own public data, compared with all US counties. Each bar shows how this county ranks against all US counties; it is not a count or dollar amount of demand.",
