@@ -101,6 +101,24 @@ export function toPublicWish(wish: Record<string, any>) {
   return { id, title, description, category, location, zipCode, votes, createdAt };
 }
 
+// Public view of a service bid: no bidder contact email.
+export function toPublicServiceBid(bid: Record<string, any>) {
+  const { contactEmail: _contactEmail, ...rest } = bid;
+  return rest;
+}
+
+// Public view of a nomination vote: no voter user id.
+export function toPublicVote(vote: Record<string, any>) {
+  const { id, nominationId, desiredUse, votedAt } = vote;
+  return { id, nominationId, desiredUse, votedAt };
+}
+
+// Public view of a professional profile: no licence number, insurance policy number or phone.
+export function toPublicProfessional<T extends Record<string, any>>(profile: T) {
+  const { licenseNumber: _l, insurancePolicyNumber: _i, phoneNumber: _p, ...rest } = profile;
+  return rest;
+}
+
 // ---- async error handling (M1) ----
 import type { Express, ErrorRequestHandler, RequestHandler } from "express";
 
@@ -113,13 +131,20 @@ function wrapHandler(fn: unknown): unknown {
   // Skip non-functions and 4-argument error handlers.
   if (typeof fn !== "function" || fn.length >= 4) return fn;
   const wrapped: RequestHandler = (req, res, next) => {
+    // Pass control on at most once, even if the handler both calls next() and then fails.
+    let passed = false;
+    const once: typeof next = (arg?: any) => {
+      if (passed) return;
+      passed = true;
+      next(arg);
+    };
     try {
-      const result = (fn as RequestHandler)(req, res, next) as unknown;
+      const result = (fn as RequestHandler)(req, res, once) as unknown;
       if (result && typeof (result as Promise<unknown>).catch === "function") {
-        (result as Promise<unknown>).catch(next);
+        (result as Promise<unknown>).catch(once);
       }
     } catch (err) {
-      next(err);
+      once(err);
     }
   };
   return wrapped;
@@ -147,5 +172,7 @@ export const apiErrorHandler: ErrorRequestHandler = (err, _req, res, next) => {
   const status = Number(err?.status || err?.statusCode) || 500;
   const safeStatus = status >= 400 && status < 600 ? status : 500;
   if (safeStatus >= 500) console.error("[error]", err?.message ?? err);
-  res.status(safeStatus).json({ message: safeStatus >= 500 ? "Internal Server Error" : err?.message || "Request failed" });
+  // Only errors that mark themselves safe to show (err.expose, e.g. body-parser) keep their text.
+  const message = safeStatus >= 500 ? "Internal Server Error" : err?.expose === true && err?.message ? err.message : "Request failed";
+  res.status(safeStatus).json({ message });
 };
