@@ -41,6 +41,25 @@ export const DISABLED_ROUTES: readonly DisabledRoute[] = [
   { method: "POST", path: "/api/proposals/:id/vote" },
   { method: "GET", path: "/api/users/:userId/holdings" },
   { method: "GET", path: "/api/users/:userId/voting-power/:offeringId" },
+  // Added after the S24 security audit (M6): unauthenticated writes, owner-response links, and
+  // intake of property and owner details, plus the reads that expose them.
+  { method: "POST", path: "/api/wishes/:id/vote" },
+  { method: "POST", path: "/api/nominations" },
+  { method: "POST", path: "/api/nominations/:id/vote" },
+  { method: "GET", path: "/api/nominations" },
+  { method: "GET", path: "/api/nominations/:id" },
+  { method: "GET", path: "/api/owner-response/:token" },
+  { method: "POST", path: "/api/owner-response/:token" },
+  { method: "POST", path: "/api/private-offerings/validate-access" },
+  { method: "GET", path: "/api/private-offerings/:offeringId/invites" },
+  { method: "POST", path: "/api/property-submissions" },
+  { method: "GET", path: "/api/property-submissions" },
+  { method: "GET", path: "/api/property-submissions/:id" },
+  { method: "PATCH", path: "/api/property-submissions/:id" },
+  { method: "POST", path: "/api/property-submissions/:id/submit" },
+  { method: "GET", path: "/api/property-submissions/:id/documents" },
+  { method: "POST", path: "/api/property-submissions/:id/documents" },
+  { method: "DELETE", path: "/api/property-submissions/:submissionId/documents/:docId" },
 ];
 
 const compiledRoutes = DISABLED_ROUTES.map((route) => ({

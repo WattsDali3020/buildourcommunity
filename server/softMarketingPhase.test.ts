@@ -29,33 +29,22 @@ const SAMPLE_BODY = {
 const LEFT_ON_WRITES: Array<[string, string]> = [
   ["POST", "/api/properties"],
   ["POST", "/api/proposals"],
-  ["POST", "/api/property-submissions"],
-  ["PATCH", "/api/property-submissions/sub-1"],
-  ["POST", "/api/property-submissions/sub-1/submit"],
   ["PATCH", "/api/property-submissions/sub-1/status"],
-  ["POST", "/api/property-submissions/sub-1/documents"],
-  ["DELETE", "/api/property-submissions/sub-1/documents/doc-1"],
-  ["POST", "/api/nominations"],
-  ["POST", "/api/nominations/nom-1/vote"],
   ["POST", "/api/owner-lookup/address"],
   ["POST", "/api/owner-lookup/coordinates"],
   ["POST", "/api/nominations/nom-1/approve"],
   ["POST", "/api/nominations/nom-1/lookup-owner"],
   ["POST", "/api/nominations/nom-1/notify-owner"],
-  ["POST", "/api/owner-response/tok-1"],
   ["POST", "/api/tokenize"],
   ["POST", "/api/offerings/off-1/advance-phase"],
   ["POST", "/api/user/acknowledge-risks"],
   ["PATCH", "/api/user/email-preferences"],
   ["POST", "/api/admin/reconciliation/purch-1/retry"],
   ["POST", "/api/admin/reconciliation/purch-1/refund"],
-  ["POST", "/api/private-offerings/validate-access"],
-  ["GET", "/api/private-offerings/off-1/invites"],
   ["POST", "/api/properties/prop-1/grants"],
   ["PATCH", "/api/grants/grant-1"],
   ["DELETE", "/api/grants/grant-1"],
   ["POST", "/api/wishes"],
-  ["POST", "/api/wishes/wish-1/vote"],
   ["GET", "/api/service-bids"],
   ["PATCH", "/api/service-bids/bid-1/status"],
   ["POST", "/api/professionals/apply"],
@@ -165,7 +154,8 @@ test("matcher pauses only the approved write routes", () => {
     assert.equal(matchesDisabledWrite(route.method, path), true, `${route.method} ${path}`);
     assert.equal(matchesDisabledWrite(route.method, `${path}/`), true, `trailing slash ${path}`);
     assert.equal(matchesDisabledWrite(route.method, `${path}?x=1`), true, `query ${path}`);
-    if (route.method !== "GET") {
+    const getAlsoPaused = DISABLED_ROUTES.some((r) => r.method === "GET" && r.path === route.path);
+    if (route.method !== "GET" && !getAlsoPaused) {
       assert.equal(matchesDisabledWrite("GET", path), false, `GET ${path}`);
     }
   }
@@ -204,9 +194,7 @@ test("matcher pauses only the approved write routes", () => {
     ["HEAD", "/api/user/holdings"],
     ["GET", "/API/User/Holdings"],
     ["HEAD", "/API/User/Holdings"],
-    ["POST", "/api/Nominations/n1/vote"],
     ["POST", "/API/WISHES"],
-    ["HEAD", "/api/private-offerings/off-1/invites"],
     ["GET", "/api/Service-Bids"],
   ];
   for (const [method, path] of stillOpen) {
@@ -239,6 +227,7 @@ test("paused writes return 503 and do not run the handler or echo the body", asy
 
     for (const route of DISABLED_ROUTES) {
       if (route.method === "GET") continue;
+      if (DISABLED_ROUTES.some((r) => r.method === "GET" && r.path === route.path)) continue;
       const path = examplePath(route.path);
       const result = await send(port, "GET", path);
       assert.equal(result.status, 200, `GET ${path}`);
@@ -259,13 +248,8 @@ test("left-on routes still reach their handlers", async () => {
       ["GET", "/api/user/holdings"],
       ["GET", "/api/revitascore/counties"],
       ["POST", "/api/wishes"],
-      ["POST", "/api/wishes/wish-1/vote"],
-      ["POST", "/api/nominations/nom-1/vote"],
-      ["POST", "/api/private-offerings/validate-access"],
       ["POST", "/api/user/acknowledge-risks"],
       ["POST", "/api/proposals"],
-      ["POST", "/api/property-submissions"],
-      ["POST", "/api/nominations"],
       ["POST", "/api/properties/prop-1/grants"],
       ["PATCH", "/api/grants/grant-1"],
       ["DELETE", "/api/grants/grant-1"],
@@ -278,7 +262,6 @@ test("left-on routes still reach their handlers", async () => {
       ["PATCH", "/api/user/email-preferences"],
       ["POST", "/api/uploads/request-url"],
       ["POST", "/api/offerings/off-1/professionals/invite"],
-      ["GET", "/api/private-offerings/off-1/invites"],
     ];
 
     for (const [method, path] of samples) {
@@ -360,8 +343,6 @@ test("mixed-case paths and HEAD on gated GETs return 503 and do not reach handle
       ["GET", "/api/wishes"],
       ["HEAD", "/api/wishes"],
       ["GET", "/api/Service-Bids"],
-      ["HEAD", "/api/private-offerings/off-1/invites"],
-      ["POST", "/api/Nominations/n1/vote"],
       ["POST", "/API/WISHES"],
     ];
     for (const [method, path] of open) {
