@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import React from "react";
-import { BAR_NOTE_DISPLAY, COPY, GROWTH_BLANK_JUDGMENT, HOVER_BANNED, barNote, growthMissingText, safeHover, HOUSING_LABELS, HOUSING_TOOLTIP, METHOD_NOTES, runLabel, inputRows, detailValue, SUB_COPY, SECTOR_COPY, HOUSING_COPY, percentileText, bannedHits, colorFor, describe, fmt, isStale, sourceLine, type CountyRciData, type CountyRec } from "../../client/src/lib/countyRci";
+import { BAR_NOTE_DISPLAY, COPY, GROWTH_BLANK_JUDGMENT, HOVER_BANNED, growthMissingText, safeHover, HOUSING_LABELS, HOUSING_TOOLTIP, METHOD_NOTES, runLabel, inputRows, detailValue, SUB_COPY, SECTOR_COPY, HOUSING_COPY, percentileText, bannedHits, colorFor, describe, fmt, isStale, sourceLine, type CountyRciData, type CountyRec } from "../../client/src/lib/countyRci";
 
 (globalThis as any).React = React; // tsx compiles with the classic JSX runtime
 const { CountyBarsPanel, PageStatement } = await import("../../client/src/components/county-map/CountyBarsPanel");
@@ -106,6 +106,8 @@ t("Auditor 5: corrections paragraph is on the page (contact itself is checked by
   const tx = text(renderToStaticMarkup(React.createElement(PageStatement, { meta: data.meta })));
   assert.ok(tx.includes("Corrections: If you own property in the area shown"));
   assert.ok(tx.includes("https://github.com/WattsDali3020/buildourcommunity/issues/new?title=Data%20correction"));
+  assert.ok(tx.includes("opening a GitHub issue (requires a GitHub account)"));
+  assert.ok(!tx.includes("Report a data correction"), "page must not claim a label that does not exist");
 });
 t("Auditor 6 + nits: scale says 50 is typical; rent shows $ and source label; detail-load failure is stated", () => {
   assert.ok(METHOD_NOTES.scale.includes("50 is the typical county") && !/0 is the typical county\)/.test(JSON.stringify(METHOD_NOTES)));
@@ -166,8 +168,7 @@ t("Legal labels (pr2_pr3_page_wording sha 8e89d532, section 1): Housing group A/
 
 t("Legal option B hover: no rendered text, title or aria-* contains low-income, idle, stress, underemployed, poor areas; override exact", () => {
   assert.equal(BAR_NOTE_DISPLAY.labor_underemployed, "Surplus = workers in the county not matched to local jobs (model estimate).");
-  assert.equal(barNote("labor_underemployed"), "Surplus = workers in the county not matched to local jobs (model estimate).");
-  assert.equal(barNote("housing_underemployed"), null, "engine notes without a Legal override are never shown");
+    assert.equal(BAR_NOTE_DISPLAY.housing_underemployed, undefined, "engine notes without a Legal override are never shown");
   const attrs = (html: string) => Array.from(html.matchAll(/\s(?:title|aria-[a-z]+)="([^"]*)"/g)).map((m) => m[1]);
   const pages = [...allHtml, renderToStaticMarkup(React.createElement(CountyBarsPanel, { county: by.get("13057")!, meta: data.meta, detail: detail["13057"], today: new Date("2026-12-01") }))];
   let n2 = 0;

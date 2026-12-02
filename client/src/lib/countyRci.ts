@@ -87,9 +87,9 @@ export const COPY = {
   } as Record<GroupKey, string>,
   barNote:
     "If a bar cannot be computed from this county's own data, it shows \u201cNot scorable\u201d for that bar only; it is not filled from another county. Other counties are used only as the comparison group.",
-  // Legal L46 Corrections paragraph. The contact is a GitHub Issues link (title prefilled "Data correction"; label "Report a data correction").
+  // Legal L46 Corrections paragraph. The contact is a GitHub Issues link (title prefilled "Data correction"); opening an issue needs a GitHub account. Contact choice is still Daniel's decision.
   corrections:
-    "Corrections: If you own property in the area shown and believe the inputs or a source listing were applied to the wrong geography or are out of date, request a review by opening a GitHub issue labelled \u201cReport a data correction\u201d at " + CORRECTIONS_URL + ". We do not publish owner names. We may show \u201cNot scorable\u201d while a report is under review.",
+    "Corrections: If you own property in the area shown and believe the inputs or a source listing were applied to the wrong geography or are out of date, request a review by opening a GitHub issue (requires a GitHub account) at " + CORRECTIONS_URL + ". We do not publish owner names. We may show \u201cNot scorable\u201d while a report is under review.",
 } as const;
 
 /** Legal L44: "[PROJECT or ANALOG] — run ID [county-rci-YYYYMMDD-rNN] — [date, America/New_York]. Comparison group: all US counties, [source, vintage]." */
@@ -253,7 +253,6 @@ export const BAR_NOTE_DISPLAY: Record<string, string> = {
   labor_underemployed: "Surplus = workers in the county not matched to local jobs (model estimate).",
 };
 export const HOVER_BANNED = [/low-income homes/i, /poor areas/i, /low-income/i, /\bidle\b/i, /\bstress/i, /underemployed/i];
-export function barNote(key: string): string | null { return BAR_NOTE_DISPLAY[key] ?? null; }
 /** Hover text from data passes only when it has none of the hover-banned words. */
 export function safeHover(s: string | null | undefined): string | undefined { return s && !HOVER_BANNED.some((r) => r.test(s)) ? s : undefined; }
 /** FactChecker growth-blank fix (UI only; county_rci.json meta text deferred to a later PR per the Auditor's round-3 ruling (a)). */
