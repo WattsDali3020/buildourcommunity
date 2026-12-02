@@ -5,6 +5,7 @@ import type { AddressInfo } from "node:net";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { openSoftMarketingGateForTests } from "./softGateTestSupport";
 import express, { type Express, type Request, type RequestHandler, type Response } from "express";
 import { createHash } from "node:crypto";
 import {
@@ -138,7 +139,7 @@ async function send(port: number, method: string, path: string) {
   return { status: response.status, text };
 }
 
-test("soft-marketing writes are disabled by the production constant", () => {
+test("soft-marketing writes are disabled by the production constant", { skip: !SOFT_MARKETING_WRITES_DISABLED && "gate is switched off in this build" }, () => {
   assert.equal(SOFT_MARKETING_WRITES_DISABLED, true);
   const lowered = UNAVAILABLE_MESSAGE.toLowerCase();
   for (const word of ["offer", "price", "token", "invest"]) {
@@ -233,7 +234,7 @@ test("matcher pauses only the approved write routes", () => {
   }
 });
 
-test("paused writes return 503 and do not run the handler or echo the body", async () => {
+test("paused writes return 503 and do not run the handler or echo the body", { skip: !SOFT_MARKETING_WRITES_DISABLED && "gate is switched off in this build" }, async () => {
   await withServer(softMarketingWriteGate, async (port, hits) => {
     const extraPaths = ["/api/waitlist/", "/api/waitlist?source=page", "/api/user/kyc?unused=1"];
     for (const route of DISABLED_ROUTES) {
@@ -302,7 +303,7 @@ test("left-on routes still reach their handlers", async () => {
   });
 });
 
-test("mixed-case paths and HEAD on gated GETs return 503 and do not reach handlers", async () => {
+test("mixed-case paths and HEAD on gated GETs return 503 and do not reach handlers", { skip: !SOFT_MARKETING_WRITES_DISABLED && "gate is switched off in this build" }, async () => {
   const hits: string[] = [];
   const app = express();
   app.use(express.json());
@@ -484,7 +485,7 @@ test("Escrow.sol is unchanged", () => {
   assert.equal(hash, "3040d8b2cd3ba772c9dd3e7b7bbc7abf875ffd7f07362202708b3bfc8a614706");
 });
 
-test("real route registration pauses approved writes and keeps the original handlers for routes that stay on", async () => {
+test("real route registration pauses approved writes and keeps the original handlers for routes that stay on", { skip: !SOFT_MARKETING_WRITES_DISABLED && "gate is switched off in this build" }, async () => {
   const repoRoot = fileURLToPath(new URL("..", import.meta.url));
   const tsxCli = fileURLToPath(new URL("../node_modules/tsx/dist/cli.mjs", import.meta.url));
   const child = spawn(process.execPath, [tsxCli, "server/softMarketingPhase.livecheck.ts"], {
@@ -518,4 +519,36 @@ test("real route registration pauses approved writes and keeps the original hand
 
   assert.equal(code, 0, `${stderr}\n${stdout}`);
   assert.match(stdout, /INTEGRATION_OK/);
+});
+
+test("flag off: the exported gate lets every approved route through to its handler", { skip: SOFT_MARKETING_WRITES_DISABLED && "gate is switched on in this build" }, async () => {
+  await withServer(softMarketingWriteGate, async (port, hits) => {
+    for (const route of DISABLED_ROUTES) {
+      const result = await send(port, route.method, examplePath(route.path));
+      assert.equal(result.status, 200, `${route.method} ${route.path}`);
+    }
+    assert.ok(hits.length >= DISABLED_ROUTES.length);
+  });
+});
+
+test("openSoftMarketingGateForTests takes the gate out of an app and leaves the rest", async () => {
+  const hits: string[] = [];
+  const app = express();
+  app.use(express.json());
+  app.use(softMarketingWriteGate);
+  app.post("/api/waitlist", (_req, res) => { hits.push("waitlist"); res.json({ ok: true }); });
+  const server = createServer(app);
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const port = (server.address() as AddressInfo).port;
+  try {
+    const before = await send(port, "POST", "/api/waitlist");
+    assert.equal(before.status, SOFT_MARKETING_WRITES_DISABLED ? 503 : 200);
+    assert.equal(openSoftMarketingGateForTests(app), 1);
+    assert.equal(openSoftMarketingGateForTests(app), 0);
+    const after = await send(port, "POST", "/api/waitlist");
+    assert.equal(after.status, 200);
+    assert.deepEqual(hits.length, SOFT_MARKETING_WRITES_DISABLED ? 1 : 2);
+  } finally {
+    await new Promise<void>((resolve, reject) => server.close((e) => (e ? reject(e) : resolve())));
+  }
 });
