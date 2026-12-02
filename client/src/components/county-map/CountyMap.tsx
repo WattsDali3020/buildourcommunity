@@ -1,6 +1,6 @@
 // Leaflet choropleth: US counties coloured by one bar; when zoomed in on the selected county, its census tracts or
 // block groups (lazy-loaded, state-level static files) shaded by their own bar (comparison group: same county, Modeler tract v1.3). Static data only (no API, no DB).
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { BASEMAP, type Basemap } from "@/lib/mapTiles";
@@ -103,6 +103,10 @@ export function CountyMap({ geojson, byGeoid, bar, selected, onSelect, areas, pi
     }).addTo(map.current);
   }, [areas, bar, pins.join(","), demand]);
 
+  // The phone map is taller before a pick; tell Leaflet the container size changed before the fit below uses it.
+  // Only when the container height really changed (phone, before vs after the pick); on other widths this does nothing.
+  useEffect(() => { const m = map.current; if (m && el.current && m.getSize().y !== el.current.clientHeight) m.invalidateSize({ animate: false }); }, [!!selected]);
+
   useEffect(() => {
     if (!map.current || !layer.current || !selected) return;
     layer.current.eachLayer((l: any) => {
@@ -111,5 +115,7 @@ export function CountyMap({ geojson, byGeoid, bar, selected, onSelect, areas, pi
     if (initialView && !restored.current) { restored.current = true; map.current.setView(initialView.ll, initialView.z); }
   }, [selected, geojson]);
 
-  return <div ref={el} className="h-[240px] sm:h-[420px] md:h-[560px] w-full rounded-lg border" data-testid="county-map" role="application" aria-label="Map of U.S. counties coloured by the selected early-estimate bar; zoom in on a county to see its census tracts or block groups" />;
+  // Phone (below sm) before a county is picked: a taller map (as tall as the first screen allows, 240px to 420px), set through a CSS variable so the
+  // class string never changes (React must not rewrite the class list Leaflet put on this element). Picked, and from sm up, the sizes are unchanged.
+  return <div ref={el} className="h-[var(--mh,240px)] sm:h-[420px] md:h-[560px] w-full rounded-lg border" style={selected ? undefined : ({ "--mh": "clamp(240px, calc(100svh - 362px), 420px)" } as CSSProperties)} data-testid="county-map" role="application" aria-label="Map of U.S. counties coloured by the selected early-estimate bar; zoom in on a county to see its census tracts or block groups" />;
 }
