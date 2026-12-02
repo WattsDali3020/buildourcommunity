@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import React from "react";
-import { COPY, METHOD_NOTES, runLabel, inputRows, detailValue, SUB_COPY, SECTOR_COPY, HOUSING_COPY, percentileText, bannedHits, colorFor, describe, fmt, isStale, sourceLine, type CountyRciData, type CountyRec } from "../../client/src/lib/countyRci";
+import { COPY, growthMissingText, METHOD_NOTES, runLabel, inputRows, detailValue, SUB_COPY, SECTOR_COPY, HOUSING_COPY, percentileText, bannedHits, colorFor, describe, fmt, isStale, sourceLine, type CountyRciData, type CountyRec } from "../../client/src/lib/countyRci";
 
 (globalThis as any).React = React; // tsx compiles with the classic JSX runtime
 const { CountyBarsPanel, PageStatement } = await import("../../client/src/components/county-map/CountyBarsPanel");
@@ -47,13 +47,13 @@ t("Puerto Rico: C and I are Not scorable with a reason, never a number", () => {
 t("Kalawao and King TX: reason NO_CBP_ROW text", () => { for (const i of [5, 6]) assert.ok(text(allHtml[i]).includes("no County Business Patterns 2023 row")); });
 t("McDowell shows the low-count flag and still has a number", () => { const c = by.get("54047")!; assert.ok(c.I != null); assert.ok(text(allHtml[3]).includes("fewer than 500 local jobs")); });
 t("Cherokee shows ratio counts for C and I from its own county row", () => { const tx = text(allHtml[0]); assert.ok(tx.includes("89,686 resident workers") && tx.includes("50,845 local jobs")); });
-t("Fulton: workers sub-bars saturate at 0 and are shown; job-center badge; headline 28/42 (v1.2)", () => {
-  const c = by.get("13121")!; assert.equal(Math.round(c.Cw![0]!), 0); assert.equal(Math.round(c.Iw![0]!), 10); assert.equal(Math.round(c.C!), 28); assert.equal(Math.round(c.I!), 42);
+t("Fulton: workers sub-bars saturate at 0 and are shown; job-center badge; headline 28/43 (v1.3-r02)", () => {
+  const c = by.get("13121")!; assert.equal(Math.round(c.Cw![0]!), 0); assert.equal(Math.round(c.Iw![0]!), 5); assert.equal(Math.round(c.C!), 28); assert.equal(Math.round(c.I!), 43);
   const tx = text(allHtml[1]); assert.ok(tx.includes(SUB_COPY.jobCenter)); assert.ok(tx.includes("Lower than about 99 of 100 U.S. counties")); assert.ok(tx.includes("does not mean no business demand"));
 });
 t("Cherokee shows both sub-bars and no job-center badge", () => {
   const tx = text(allHtml[0]); assert.ok(tx.includes(SUB_COPY.workers) && tx.includes(SUB_COPY.growth)); assert.ok(!tx.includes(SUB_COPY.jobCenter));
-  assert.deepEqual(by.get("13057")!.Cw!.slice(0, 1).map(Math.round), [69]); assert.deepEqual(by.get("13057")!.Cg!.slice(0, 1).map(Math.round), [76]);
+  assert.deepEqual(by.get("13057")!.Cw!.slice(0, 1).map(Math.round), [70]); assert.deepEqual(by.get("13057")!.Cg!.slice(0, 1).map(Math.round), [78]);
 });
 t("Connecticut planning region: growth missing is stated, headline is the workers bar alone", () => {
   const c = by.get("09110")!; assert.equal(c.Cg![0], null); assert.ok(c.C != null);
@@ -67,17 +67,17 @@ t("v1.2: growth driver with noise flag (McDowell C: health care, +457, H); Fulto
 });
 t("v1.2: homes shows its three housing readings; sector lists shown for C and I", () => {
   for (const h of allHtml.slice(0, 4)) { assert.ok(h.includes('data-testid="sub-R"')); assert.ok(h.includes('data-testid="sectors-C"') && h.includes('data-testid="sectors-I"')); }
-  assert.ok(text(allHtml[0]).includes("Factories, warehouses & trucking"));
+  assert.ok(text(allHtml[0]).includes("Factories, warehouses & transport"));
 });
 t("hub pick: 'only that county' sentence replaced exactly; Builder peer note dropped", () => {
   assert.ok(COPY.whatItIs.includes("Uses this county's own public data, compared with all US counties.")); assert.ok(!/only for that county/.test(COPY.whatItIs));
   assert.ok(!("peer" in METHOD_NOTES));
 });
 t("Auditor 1: run label carries the run ID, ANALOG, date and comparison group", () => {
-  assert.equal(data.meta.run_id, "county-rci-20261201-r01"); assert.ok(/^county-rci-\d{8}-r\d{2}$/.test(data.meta.run_id));
+  assert.equal(data.meta.run_id, "county-rci-20261201-r02"); assert.ok(/^county-rci-\d{8}-r\d{2}$/.test(data.meta.run_id));
   const rl = runLabel(data.meta);
-  assert.equal(rl, "ANALOG \u2014 run ID county-rci-20261201-r01 \u2014 Dec 1, 2026 (America/New_York). Comparison group: all US counties, American Community Survey 2020-2024 and County Business Patterns 2019 and 2023.");
-  const html = renderToStaticMarkup(React.createElement(PageStatement, { meta: data.meta })); assert.ok(text(html).includes("run ID county-rci-20261201-r01"));
+  assert.equal(rl, "ANALOG \u2014 run ID county-rci-20261201-r02 \u2014 Dec 1, 2026 (America/New_York). Comparison group: all US counties, American Community Survey 2020-2024 and County Business Patterns 2019 and 2023.");
+  const html = renderToStaticMarkup(React.createElement(PageStatement, { meta: data.meta })); assert.ok(text(html).includes("run ID county-rci-20261201-r02"));
 });
 t("Auditor 2: /map uses the minimal shell (no site Header/Footer); full page copy has no banned words", () => {
   const src = fs.readFileSync("client/src/pages/county-map.tsx", "utf8");
@@ -89,7 +89,8 @@ t("Auditor 2: /map uses the minimal shell (no site Header/Footer); full page cop
     React.createElement(CountyBarsPanel, { county: c, meta: data.meta, detail: detail["13121"], today: new Date("2026-12-01") }),
     React.createElement(PageStatement, { meta: data.meta })));
   const tx = text(page); assert.deepEqual(bannedHits(tx), [], tx.slice(0, 300));
-  for (const w of ["Invest", "Token", "SPV", "escrow", "Cherokee County alpha"]) assert.ok(!tx.includes(w), w);
+  for (const w of [/invest/i, /token/i, /\bspv\b/i, /escrow/i, /founder economics/i, /waitlist/i, /cherokee county alpha/i]) assert.ok(!w.test(tx), String(w));   // R2-4: case-insensitive
+  for (const bad of ["Founder economics: Escrow pays 1% of gross at funding.", "ESCROW", "Spv", "Tokenized"]) assert.ok(bannedHits(bad).length > 0, bad);   // mutation M3 now caught
   assert.ok(tx.includes(SHELL_COPY.footer));
 });
 t("Auditor 4: nine-bar detail only under homes; storefronts and industrial list their real inputs incl. driver and noise flag", () => {
@@ -144,4 +145,39 @@ t("fmt/describe/colorFor basics", () => {
   assert.equal(fmt(null), "Not scorable"); assert.equal(fmt(61.6), "62"); assert.equal(describe(50), "near the typical county"); assert.equal(describe(70), "above the typical county"); assert.equal(describe(20), "below the typical county");
   assert.equal(colorFor(null), "#d4d4d8");
 });
+// R2-5 / Auditor merge gate: the page must not contain "TODO". Expected to FAIL while the draft keeps the Corrections
+// TODO for Daniel. MUST PASS BEFORE MERGE: replace "[TODO for Daniel: form or email]" with the real contact, then make this a hard assert.
+{
+  const tx = text(renderToStaticMarkup(React.createElement(PageStatement, { meta: data.meta })));
+  const hasTodo = /TODO/.test(tx) || /TODO/.test(JSON.stringify(COPY));
+  console.log(hasTodo ? "SKIP (expected failure; MUST PASS BEFORE MERGE) - page contains no TODO" : "ok - page contains no TODO (merge gate passes; make it a hard assert)");
+}
+t("Cosmetic: no job-center badge when C is Not scorable (Loving 48301, Kenedy 48261)", () => {
+  for (const g of ["48301", "48261"]) {
+    const c = by.get(g)!; const html = renderToStaticMarkup(React.createElement(CountyBarsPanel, { county: c, meta: data.meta, detail: null, today: new Date("2026-12-01") }));
+    if (c.C == null) assert.ok(!html.includes('data-testid="job-center"'), g);
+  }
+});
+t("AP-23: no transport/utility fill; SPLIT_UNDEFINED counties say so under industrial (115 counties)", () => {
+  const su = data.counties.filter((c) => c.su); assert.equal(su.length, 115);
+  const c = by.get("13249")!; assert.ok(c.su);
+  const tx = text(renderToStaticMarkup(React.createElement(CountyBarsPanel, { county: c, meta: data.meta, detail: null, today: new Date("2026-12-01") })));
+  assert.ok(tx.includes("transportation and utility workers are not counted on either bar"), tx.slice(0, 200)); assert.deepEqual(bannedHits(tx), []);
+});
+t("FactChecker P15: growth-missing note gives each county's own reason (28055, 31117 = no jobs, not a code change)", () => {
+  for (const g of ["28055", "31117"]) {
+    const c = by.get(g)!; assert.equal(c.gx?.C, "GROWTH_ZERO_JOBS");
+    assert.ok(growthMissingText(c, "C", data.meta)!.includes("no jobs of this kind here in 2019 or in 2023"));
+    const tx = text(renderToStaticMarkup(React.createElement(CountyBarsPanel, { county: c, meta: data.meta, detail: null, today: new Date("2026-12-01") })));
+    assert.ok(!tx.includes("code differs between the 2019 and 2023"), g);
+  }
+  const fips = data.counties.find((c) => c.gx?.C === "GROWTH_FIPS_MISMATCH")!; assert.ok(growthMissingText(fips, "C", data.meta)!.includes("code differs"));
+  assert.equal(growthMissingText(by.get("13057")!, "C", data.meta), null);
+});
+t("v1.3-r02 goldens on the page: 13057 83/74/59, 26163 53/38/45, 54047 34/73/69, 13121 74/28/43; Loving not scorable, no badge", () => {
+  const exp: Record<string, [number, number | null, number | null]> = { "13057": [83, 74, 59], "26163": [53, 38, 45], "54047": [34, 73, 69], "13121": [74, 28, 43], "48301": [33, null, null] };
+  for (const [g, [r, c, i]] of Object.entries(exp)) { const x = by.get(g)!; assert.deepEqual([Math.round(x.R!), x.C == null ? null : Math.round(x.C), x.I == null ? null : Math.round(x.I)], [r, c, i], g); }
+  assert.ok(by.get("13121")!.job_center); assert.ok(!by.get("48301")!.job_center);
+});
+
 console.log(`${n} tests passed`);

@@ -11,9 +11,11 @@ export interface CountyRec {
   p: number | null; // ACS 2020-2024 population
   R: number | null; C: number | null; I: number | null; // 0-100, 50 = typical U.S. county; null = not scorable
   LR_C: number | null; LR_I: number | null; // resident workers / local jobs of that kind
-  w?: [number, number, number, number]; // W_C, J_C, W_I, J_I (resident workers and CBP jobs)
+  w?: [number, number, number, number]; // W_C, J_C, W_I, J_I (near-matched resident workers and CBP jobs)
+  gx?: Partial<Record<"C" | "I", string>>; // why job growth is missing (FactChecker P15): GROWTH_FIPS_MISMATCH | GROWTH_ZERO_JOBS | GROWTH_BELOW_FLOOR_50
+  su?: 1; // SPLIT_UNDEFINED (spec AP-23): no 48-49 or 22 jobs, transportation/utility workers left unallocated (resident workers and CBP jobs)
   Cw?: SubBar; Cg?: GrowthBar; Iw?: SubBar; Ig?: GrowthBar; // C and I sub-bars (spec v1.1, AP-8)
-  wj?: [number, number]; // all employed residents (ACS C24010), all local jobs (CBP 2023)
+  wj?: [number, number]; // near-matched private resident workers excl. public administration (ACS C24070, W_cov_total), all local jobs (CBP 2023)
   job_center?: true;
   dc?: number; // data-center jobs (NAICS 518210) removed from C
   Cd?: Driver; Id?: Driver;
@@ -106,7 +108,7 @@ export const METHOD_NOTES = {
 // Sub-bar labels and badge: Modeler spec v1.1 section 3.1 (proposed plain-English labels). Headline labels stay Legal's.
 export const SECTOR_COPY: Record<"C" | "I", string> = {
   C: "Shops, offices & services: retail, information, finance, real estate, professional and admin services, education, health care, arts, food and lodging, other services. Data centers are left out.",
-  I: "Factories, warehouses & trucking: manufacturing, wholesale trade, transportation and warehousing.",
+  I: "Factories, warehouses & transport: manufacturing, wholesale trade, transportation and warehousing.",
 };
 export const HOUSING_COPY = {
   heading: "The three housing readings behind this figure",
@@ -117,7 +119,7 @@ export const SUB_COPY = {
   workers: "Local workers needing jobs here",
   growth: "Job growth here (2019 to 2023)",
   jobCenter: "Job center: more jobs than residents, workers commute in",
-  jobCenterRule: "Shown when resident workers per local job are below 0.8 times the U.S. ratio.",
+  jobCenterRule: "Shown when resident workers per local job are below 0.8 times the U.S. ratio, with at least 50 workers and 50 jobs.",
   growthMissing: "Job growth not available: this county\u2019s code differs between the 2019 and 2023 business files, so the headline uses the worker reading alone.",
   note: "A low reading in a job center means no unmet local-worker demand: the county already has more jobs than its residents fill. It does not mean no business demand.",
 } as const;
@@ -129,6 +131,12 @@ export function percentileText(p: number | null | undefined): string | null {
   if (r >= 99) return "Higher than about 99 of 100 U.S. counties";
   if (r <= 1) return "Lower than about 99 of 100 U.S. counties";
   return r >= 50 ? `Higher than about ${r} of 100 U.S. counties` : `Lower than about ${100 - r} of 100 U.S. counties`;
+}
+
+/** Growth-missing note with this county's own reason (FactChecker P15), or null when growth is present. */
+export function growthMissingText(c: CountyRec, k: "C" | "I", meta: CountyRciMeta): string | null {
+  const code = c.gx?.[k]; if (!code) return null;
+  return meta.reason_codes[code] ?? code;
 }
 
 /** Inputs behind C or I (Auditor finding 4): the worker-to-jobs ratio and job growth, not engine bars. */
@@ -156,7 +164,7 @@ export function detailValue(feature: string, v: number | null | undefined): stri
   return String(v);
 }
 
-export const LOW_N_TEXT = "Low count: fewer than 500 local jobs of this kind, so read this figure with care.";
+export const LOW_N_TEXT = "Low count: fewer than 500 local jobs or resident workers of this kind, so read this figure with care.";
 export const BAR_ORDER: GroupKey[] = ["R", "C", "I"];
 
 /** Bars are 0-100 with 50 = typical U.S. county. +-12.5 matches the engine's +-0.25 band on its -1..1 scale. */
@@ -227,7 +235,7 @@ export const BANNED_PATTERNS: RegExp[] = [
   /\binvest(?:s|ed|ing|ment|ments|or|ors)?\b/i, /\breturns?\b/i, /\bROI\b/, /\bAPR\b/, /\byield\b/i, /\bdividends?\b/i,
   /\bprices?\b/i, /\btokens?\b/i, /\braise\b/i, /\bprofit\b/i, /\bgains?\b/i, /\bappreciation\b/i, /\bguaranteed?\b/i,
   /coming soon/i, /\bwaitlist\b/i, /\bsign[- ]?up\b/i, /\bblight(?:ed)?\b/i, /\bslum\b/i, /\bdistressed\b/i, /\bangier\b/i, /\bappraisal\b|\bappraised\b|\bvaluation\b/i,
-  /\$\s?\d/, /\bhelp fund\b/i, /\bback(?:ing)? (?:this|a|the) project/i,
+  /\$\s?\d/, /\bhelp fund\b/i, /\bescrow\b/i, /\bspv\b/i, /founder economics/i, /\btokeniz/i, /\bwaitlist/i, /\bback(?:ing)? (?:this|a|the) project/i,
 ];
 // Phrases that Legal explicitly allows in negative form only.
 const ALLOWED_NEGATIONS: RegExp[] = [

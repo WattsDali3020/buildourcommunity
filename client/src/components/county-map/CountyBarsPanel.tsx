@@ -1,7 +1,7 @@
 // Presentational panel: three bars (homes / storefronts / industrial) for one county, with the required labels.
 // No router, query or DOM dependencies so it can be rendered to a string in tests.
 import {
-  BAR_ORDER, COPY, LOW_N_TEXT, METHOD_NOTES, SUB_COPY, SECTOR_COPY, HOUSING_COPY, driverText, detailValue, inputRows, runLabel, describe, fmt, groupValue, percentileText, ratioLine, reasonText, sourceLine, subBars,
+  BAR_ORDER, COPY, growthMissingText, LOW_N_TEXT, METHOD_NOTES, SUB_COPY, SECTOR_COPY, HOUSING_COPY, driverText, detailValue, inputRows, runLabel, describe, fmt, groupValue, percentileText, ratioLine, reasonText, sourceLine, subBars,
   type CountyRciMeta, type CountyRec, type GroupKey,
 } from "@/lib/countyRci";
 
@@ -81,13 +81,14 @@ export function CountyBarsPanel({
                         )}
                       </div>
                     ))}
-                    {sb.growth[0] == null && <p className="text-xs" data-testid={`growth-missing-${k}`}>{SUB_COPY.growthMissing}</p>}
+                    {sb.growth[0] == null && growthMissingText(county, k as "C" | "I", meta) && <p className="text-xs" data-testid={`growth-missing-${k}`}>{growthMissingText(county, k as "C" | "I", meta)}</p>}
                     {(sb.workers[0] ?? 100) <= 20 && <p className="text-xs text-muted-foreground">{SUB_COPY.note}</p>}
                     {county.low_n?.includes(`${k}_growth`) && <p className="text-xs">{LOW_N_TEXT}</p>}
                   </div>
                 );
               })()}
-              {k === "C" && county.job_center && <p className="text-xs font-medium mt-1" data-testid="job-center" title={SUB_COPY.jobCenterRule}>{SUB_COPY.jobCenter}</p>}
+              {k === "I" && county.su ? <p className="text-xs text-muted-foreground" data-testid="split-undefined">{meta.reason_codes.SPLIT_UNDEFINED}</p> : null}
+              {k === "C" && county.job_center && county.C != null && county.I != null && <p className="text-xs font-medium mt-1" data-testid="job-center" title={SUB_COPY.jobCenterRule}>{SUB_COPY.jobCenter}</p>}
               {county.low_n?.includes(k) && <p className="text-xs" data-testid={`low-n-${k}`}>{LOW_N_TEXT}</p>}
               <p className="text-xs text-muted-foreground">Sources: {sourceLine(k, meta, today)}.</p>
               {k === "R" ? (
