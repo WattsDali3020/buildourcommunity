@@ -70,7 +70,7 @@ export const CORRECTIONS_URL = "https://github.com/WattsDali3020/buildourcommuni
 export const COPY = {
   header: "County early estimates",
   subhead:
-    "Choose a county to see early estimates for homes, storefronts and local businesses, and industrial sites. Educational. Proposed design, not live, not an offer.",
+    "Choose a county to see early estimates for homes, storefronts and local businesses, and industrial sites. You can then zoom to a census tract or block group. Educational. Proposed design, not live, not an offer.",
   perBar: "Early estimate \u2014 model output, not an appraisal, not a valuation, not advice.",
   whatItIs:
     "Early, automated estimates for educational use. Uses this county's own public data, compared with all US counties. Each bar shows how this county ranks against all US counties; it is not a count or dollar amount of demand.",
@@ -253,11 +253,9 @@ export const FEATURE_LABELS: Record<string, string> = {
   vacancy_rate: "Vacancy rate",
   median_gross_rent: "Median gross rent",
 };
-// Formula / bar-note hover text (Legal pick, Dec 1, 2026 9:32 PM ET). Display-side override only: county_rci.json and the
-// engine keep their notes. Visitors never see or hover "stress", "idle" or "low-income"; any engine note not listed here is not shown.
-export const BAR_NOTE_DISPLAY: Record<string, string> = {
-  labor_underemployed: "Surplus = workers in the county not matched to local jobs (model estimate).",
-};
+// Auditor N-R6-a (PR2): BAR_NOTE_DISPLAY removed. The labor bars are not shown anywhere on the page, so the Legal
+// "Surplus = ..." override had no place to render; engine bar notes are never shown. county_rci.json is unchanged.
+// safeHover stays: it guards the live formula hover in the nine-bar detail table (CountyBarsPanel).
 export const HOVER_BANNED = [/low-income homes/i, /poor areas/i, /low-income/i, /\bidle\b/i, /\bstress/i, /underemployed/i];
 /** Hover text from data passes only when it has none of the hover-banned words. */
 export function safeHover(s: string | null | undefined): string | undefined { return s && !HOVER_BANNED.some((r) => r.test(s)) ? s : undefined; }

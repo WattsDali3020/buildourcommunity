@@ -170,7 +170,7 @@ export function PageStatement({ meta }: { meta: CountyRciMeta }) {
       <p data-testid="run-label">Run label: {runLabel(meta)}</p>
       <p data-testid="corrections">
         {COPY.corrections.split(CORRECTIONS_URL)[0]}
-        <a href={CORRECTIONS_URL} target="_blank" rel="noopener noreferrer" className="underline">{CORRECTIONS_URL}</a>
+        <a href={CORRECTIONS_URL} target="_blank" rel="noopener noreferrer" className="underline break-all">{CORRECTIONS_URL}</a>
         {COPY.corrections.split(CORRECTIONS_URL)[1]}
       </p>
       <p className="text-xs text-muted-foreground">
