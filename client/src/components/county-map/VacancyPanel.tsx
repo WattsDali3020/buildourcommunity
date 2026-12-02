@@ -11,6 +11,7 @@ function Readings({ pair, where, group, testid }: { pair: VacPair | undefined; w
         return (
           <li key={k} data-reading={k}>
             <p className="font-medium">{V.readingLabel[k]}</p>
+            {k === "b" && <p data-testid="vacancy-age-condition">{V.ageNotCondition}</p>}
             <p>{t.body}</p>
             {t.pct && <p title={V.pctTooltip}>{t.pct} <span className="text-muted-foreground">{V.pctTooltip}</span></p>}
           </li>
@@ -51,6 +52,7 @@ export function VacancyPanel({ county, countyName, state, countyPair, tractFile,
       )}
       <p className="text-[11px] text-muted-foreground mt-3" data-testid="vacancy-run-label">{V.runLabel}</p>
       <p className="text-[11px] text-muted-foreground" data-testid="vacancy-source">{V.source}</p>
+      <p className="text-[11px] text-muted-foreground" data-testid="vacancy-moe-note">{V.moeNote}</p>
     </section>
   );
 }

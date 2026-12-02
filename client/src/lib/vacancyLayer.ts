@@ -31,10 +31,13 @@ export const VACANCY_COPY = {
   intro: "These figures are counts or shares of housing units listed as vacant in the American Community Survey (B25004 / B25001, 2020-2024). They are not a finding about the condition of any particular building, and they are not a blight or redevelopment designation.",
   /** BUILDER: the second reading is not a vacancy count, so it gets its own one-line intro. */
   introAge: "The second reading counts housing units by the year they were built (American Community Survey B25034, 2020-2024). A building\u2019s age is not a finding about its condition.",
+  /** LEGAL pr23_vacancy_strings_check_20261202.md (sha 95a5e604): pre-1960 subheading, verbatim; the age-not-condition line stays. */
+  ageHeading: "Older housing (built before 1960)",
+  ageNotCondition: "A building\u2019s age is not a finding about its condition.",
   /** BUILDER: separate readings, never combined; independent of the demand bars. */
   separate: "The two readings are shown separately and are never combined into one score. This layer does not change the demand bars.",
-  /** Modeler sub-labels (distress_vacancy_feed.md sec. 3). */
-  readingLabel: { o: "Homes vacant for other reasons (not for rent, sale or seasonal)", b: "Homes built before 1960" } as Record<ReadingKey, string>,
+  /** Other-vacant sub-label from the Modeler (distress_vacancy_feed.md sec. 3); pre-1960 subheading is Legal's ageHeading. */
+  readingLabel: { o: "Homes vacant for other reasons (not for rent, sale or seasonal)", b: "Older housing (built before 1960)" } as Record<ReadingKey, string>,
   /** LEGAL sec. 3 "When displayable", placeholders filled. */
   displayO: (where: string, n: number, s: number, d: number) =>
     `In this ${where}, ${fmt(n)} housing units were listed as vacant in ACS table B25004 (\u201cOther vacant\u201d), 2020-2024. Share: ${s.toFixed(1)}% of ${fmt(d)} housing units (ACS table B25001, 2020-2024). Early estimate \u2014 source count, not an appraisal, not a valuation, not advice.`,
@@ -52,6 +55,8 @@ export const VACANCY_COPY = {
   pctLine: (p: number, group: string) => `Percentile: ${p.toFixed(1)}, compared with ${group}.`,
   runLabel: `Run label: COUNTY RUN, DV-e8eb718-20261201 \u2014 December 1, 2026 (America/New_York).`,
   source: "U.S. Census Bureau \u2014 American Community Survey 5-year, tables B25004, B25001 and B25034 \u2014 2020-2024 \u2014 used for: Empty or worn-out buildings.",
+  /** LEGAL pr23 check (95a5e604) optional line, next to the source notes. */
+  moeNote: "ACS figures are survey estimates with margins of error; small areas can swing year to year.",
   /** BUILDER states. */
   blockGroups: "This layer is built for counties and census tracts; switch the geography to census tracts to see neighborhood figures.",
   notBuiltState: "Neighborhood figures for this layer are built for Georgia, Michigan and West Virginia only; the county figures below cover every US county.",

@@ -43,6 +43,20 @@ t("Legal sec. 3 strings are verbatim (file sha 8e89d532)", () => {
   assert.ok(L.includes("Public layer title requested by the hub: **Empty or worn-out buildings**")); assert.equal(V.layerName, "Empty or worn-out buildings");
 });
 
+t("Legal 12:41 AM ET Dec 2 (pr23_vacancy_strings_check_20261202.md, sha 95a5e604): pre-1960 subheading and ACS margins-of-error line, verbatim; age-not-condition line stays", () => {
+  assert.equal(V.ageHeading, "Older housing (built before 1960)");
+  assert.equal(V.readingLabel.b, "Older housing (built before 1960)");
+  assert.equal(V.ageNotCondition, "A building\u2019s age is not a finding about its condition.");
+  assert.ok(V.introAge.endsWith(V.ageNotCondition));
+  assert.equal(V.moeNote, "ACS figures are survey estimates with margins of error; small areas can swing year to year.");
+  const tx = text(panel({}));
+  assert.ok(tx.includes("Older housing (built before 1960)"));
+  assert.ok(tx.includes("A building\u2019s age is not a finding about its condition."));
+  assert.ok(tx.includes("ACS figures are survey estimates with margins of error; small areas can swing year to year."));
+  const html = panel({});
+  assert.ok(/data-testid="vacancy-moe-note"/.test(html) && /data-testid="vacancy-age-condition"/.test(html));
+});
+
 t("percentile tooltip verbatim from the Modeler's feed (FactChecker v6); run label COUNTY RUN + DV run ID", () => {
   assert.equal(V.pctTooltip, "The percentile is the share of other areas in the same comparison group with a strictly lower rate. It is not a score and not a label for any home or owner.");
   if (need(FEED)) assert.ok(fs.readFileSync(FEED, "utf8").includes("`" + V.pctTooltip + "`"));
