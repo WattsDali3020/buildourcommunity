@@ -1,0 +1,197 @@
+{
+ "comparison_group": "Tracts (or block groups) in the same county with population >= 300; own-state areas when the county has fewer than 5 or an input does not vary within the county (Modeler v1.3 AP-24..26)",
+ "engine_sha256": "5b40dbf96120472ba31d2c29a58fbc12871c3e59a3bb3eac7009f8733140364d",
+ "label": "ANALOG",
+ "levels": {
+  "bg": "block group",
+  "tract": "census tract"
+ },
+ "no_lodes_states": {
+  "02": "Alaska: not enough data (no LODES workplace files after 2016)",
+  "72": "Puerto Rico: not enough data (not in LODES)"
+ },
+ "peer_codes": {
+  "c": "same county",
+  "s": "own state: fewer than 5 areas in this county",
+  "s0": "own state for homes: an input does not vary within this county"
+ },
+ "reason_codes": {
+  "NO_JOBS": "No jobs of this kind are located here, so the worker reading cannot be computed.",
+  "NO_LODES": "Not enough data: Census job-location files (LODES) do not cover this state for recent years.",
+  "POP_UNDER_300": "Fewer than 300 residents: not compared with other areas (peer rule)."
+ },
+ "run_id": "tract-rci-20261201-r01",
+ "sources": {
+  "acs": {
+   "expires_on": "2027-12-31",
+   "label": "U.S. Census Bureau, American Community Survey 5-year, tracts and block groups",
+   "vintage": "2020-2024"
+  },
+  "geometry": {
+   "encoding": "tract-rci-compact-1 (delta-encoded integers, see client/src/lib/tractRci.ts)",
+   "label": "U.S. Census Bureau cartographic boundary files 1:500,000, tracts and block groups",
+   "simplified": "Douglas-Peucker tolerance 0.0003 degrees, coordinates rounded to 4 decimals",
+   "url": "https://www2.census.gov/geo/tiger/GENZ2024/shp/",
+   "vintage": "2024"
+  },
+  "lodes": {
+   "label": "U.S. Census Bureau, LEHD Origin-Destination Employment Statistics (LODES 8.5), workplace and residence area files",
+   "release": "data vintage 20261014_0725",
+   "url": "https://lehd.ces.census.gov/data/lodes/LODES8/"
+  }
+ },
+ "spec": "equation_spec_tract.md (Modeler, Dec 1, 2026; sha256 750d8170...eb46, builds on county v1.3-r02 ea1f4855)",
+ "spec_version": "tract v1.3 (same-county peers, AP-24..27)",
+ "states": {
+  "13": {
+   "counts": {
+    "bg": {
+     "C_null": 65,
+     "I_null": 1565,
+     "R_null": 740,
+     "no_geometry_match": 5,
+     "peer_fallback": {
+      "counties": 159,
+      "county": 149,
+      "sd0": 1,
+      "too_few": 9
+     },
+     "peers": 7344,
+     "pop_under_300": 97
+    },
+    "tract": {
+     "C_null": 2,
+     "I_null": 124,
+     "R_null": 37,
+     "no_geometry_match": 5,
+     "peer_fallback": {
+      "counties": 159,
+      "county": 110,
+      "sd0": 0,
+      "too_few": 49
+     },
+     "peers": 2783,
+     "pop_under_300": 8
+    }
+   },
+   "files": {
+    "bg": {
+     "bytes": 3373433,
+     "features": 7441,
+     "file": "13_bg.json",
+     "sha256": "efef17fc0c54984fe6291fd06b9603d6c81afbe1c8299790c866de4752a8a0bb"
+    },
+    "tract": {
+     "bytes": 1606813,
+     "features": 2791,
+     "file": "13_tract.json",
+     "sha256": "85372756402c273b4b04b48f072ba86e767a26816251782ba0e8a1eedab6c98b"
+    }
+   },
+   "growth_from": 2019,
+   "lodes_year": 2024,
+   "note": null,
+   "postal": "GA"
+  },
+  "26": {
+   "counts": {
+    "bg": {
+     "C_null": 121,
+     "I_null": 2420,
+     "R_null": 133,
+     "no_geometry_match": 46,
+     "peer_fallback": {
+      "counties": 83,
+      "county": 82,
+      "sd0": 0,
+      "too_few": 1
+     },
+     "peers": 8026,
+     "pop_under_300": 314
+    },
+    "tract": {
+     "C_null": 8,
+     "I_null": 289,
+     "R_null": 17,
+     "no_geometry_match": 46,
+     "peer_fallback": {
+      "counties": 83,
+      "county": 76,
+      "sd0": 0,
+      "too_few": 7
+     },
+     "peers": 2899,
+     "pop_under_300": 72
+    }
+   },
+   "files": {
+    "bg": {
+     "bytes": 2838577,
+     "features": 8340,
+     "file": "26_bg.json",
+     "sha256": "26d9102536d809f27d8933e9163e9e6b537a9ed35218f75ad086543e906b2274"
+    },
+    "tract": {
+     "bytes": 1080689,
+     "features": 2971,
+     "file": "26_tract.json",
+     "sha256": "c06781a8e29bdcc5996d148040662daa22b57bd658e2c88f19ad38699462f291"
+    }
+   },
+   "growth_from": 2017,
+   "lodes_year": 2021,
+   "note": "outdated (2021): Michigan LODES workplace files for 2022-2024 are not published",
+   "postal": "MI"
+  },
+  "54": {
+   "counts": {
+    "bg": {
+     "C_null": 10,
+     "I_null": 403,
+     "R_null": 6,
+     "no_geometry_match": 0,
+     "peer_fallback": {
+      "counties": 55,
+      "county": 54,
+      "sd0": 0,
+      "too_few": 1
+     },
+     "peers": 1617,
+     "pop_under_300": 22
+    },
+    "tract": {
+     "C_null": 1,
+     "I_null": 28,
+     "R_null": 1,
+     "no_geometry_match": 0,
+     "peer_fallback": {
+      "counties": 55,
+      "county": 38,
+      "sd0": 0,
+      "too_few": 17
+     },
+     "peers": 546,
+     "pop_under_300": 0
+    }
+   },
+   "files": {
+    "bg": {
+     "bytes": 1165199,
+     "features": 1639,
+     "file": "54_bg.json",
+     "sha256": "3b2f3c5fe68177b07b734e3b03cd404ae0d84fd641f8025348405438eccf3267"
+    },
+    "tract": {
+     "bytes": 556423,
+     "features": 546,
+     "file": "54_tract.json",
+     "sha256": "2e365e0b7dbc933cacbb176ef7cb2a403a53934acff448d75d67b98eebb08cdb"
+    }
+   },
+   "growth_from": 2019,
+   "lodes_year": 2024,
+   "note": null,
+   "postal": "WV"
+  }
+ }
+}
