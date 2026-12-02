@@ -6,6 +6,8 @@ import { MapLegend } from "@/components/county-map/MapLegend";
 import { MapFooter } from "@/components/county-map/MapFooter";
 import { AddressLookup } from "@/components/county-map/AddressLookup";
 import { LayerPanel } from "@/components/county-map/LayerPanel";
+import { VacancyPanel } from "@/components/county-map/VacancyPanel";
+import { VACANCY_STATES, type VacCountyFile, type VacTractFile } from "@/lib/vacancyLayer";
 import { BASEMAP, BASEMAP_CHOICES } from "@/lib/mapTiles";
 import {
   PARCEL_LAYER_STUB, STATE_NAMES, TRACT_COPY, addPin, topAreaPins, areaName, levelForZoom, sourceLineTract, toFeatureCollection,
@@ -23,6 +25,7 @@ const URL0 = typeof location !== "undefined" ? parseMapHash(location.hash) : {};
 
 const BASE = "/data/county-rci/";
 const TBASE = "/data/tract-rci/";
+const VBASE = "/data/vacancy/";   // PR3 layer: fetched only after the layer is switched on
 const fileCache = new Map<string, Promise<any>>();
 // Lazy loading (9:25 PM scope): first paint fetches only the light county index + outlines. The full county file is fetched
 // when a state or county is picked; the detail file when a county is picked; a state's tract/block-group file only on zoom.
@@ -94,6 +97,17 @@ export default function CountyMapPage() {
   }, [sel, level, tidx, afile, stEntry, liteCur]);
   const [demandOn, setDemandOn] = useState(true);
   const [pinsOn, setPinsOn] = useState(true);
+  // ---- PR3 "Empty or worn-out buildings" (off by default; never changes the demand bars) ----
+  const [vacOn, setVacOn] = useState(false);
+  const [vacUS, setVacUS] = useState<VacCountyFile | null>(null);
+  const [vacTr, setVacTr] = useState<VacTractFile | null>(null);
+  const [vacErr, setVacErr] = useState(false);
+  const vacStateBuilt = (VACANCY_STATES as readonly string[]).includes(stFips);
+  useEffect(() => { if (vacOn && !vacUS) getOnce<VacCountyFile>(VBASE + "us_counties.json").then(setVacUS).catch(() => setVacErr(true)); }, [vacOn, vacUS]);
+  useEffect(() => {
+    if (!vacOn || !vacStateBuilt || vacTr?.state === stFips) return;
+    getOnce<VacTractFile>(VBASE + stFips + "_tract.json").then(setVacTr).catch(() => setVacErr(true));
+  }, [vacOn, vacStateBuilt, stFips, vacTr]);
   const [basemap, setBasemap] = useState(() => [...PROD_BASEMAPS, ...(BASEMAP.id === "osm" ? [OSM_DEV_BASEMAP] : [])].find((b) => b.id === URL0.m) ?? BASEMAP);
   // URL state (deep-linkable; replaceState only, nothing stored). The address typed in the search box is never put in the URL.
   useEffect(() => {
@@ -183,7 +197,11 @@ export default function CountyMapPage() {
               )}
             </div>
             <div className="lg:sticky lg:top-4 lg:self-start lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto min-w-0" data-testid="pinned-panel" aria-live="polite">
-              <LayerPanel demand={demandOn} onDemand={setDemandOn} pins={pinsOn} onPins={setPinsOn} basemaps={BASEMAP_CHOICES} basemap={basemap} onBasemap={setBasemap} />
+              <LayerPanel demand={demandOn} onDemand={setDemandOn} pins={pinsOn} onPins={setPinsOn} basemaps={BASEMAP_CHOICES} basemap={basemap} onBasemap={setBasemap} vacancy={vacOn} onVacancy={setVacOn} />
+              {vacOn && (
+                <VacancyPanel county={sel} countyName={liteCur?.n ?? ""} state={stateName(stFips, liteCur?.s)} countyPair={sel ? (vacUS ? vacUS.counties[sel] : null) : null}
+                  tractFile={vacTr?.state === stFips ? vacTr : null} tractFileExpected={vacStateBuilt} pins={pins} level={level} loadError={vacErr} />
+              )}
               {!sel && <p className="text-sm" data-testid="no-county">{PAGE_STATES.noCounty}</p>}
               {sel && !liteCur && index && <p role="alert" className="text-sm" data-testid="unknown-county">{PAGE_STATES.unknownCounty}</p>}
               {sel && liteCur && !cur && !dataErr && <p role="status" className="text-sm">{PAGE_STATES.loadingCounty}</p>}
