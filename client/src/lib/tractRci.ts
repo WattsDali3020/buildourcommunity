@@ -1,9 +1,11 @@
 // Tract / block-group zoom (PR2): types, copy, geometry decoding and helpers. Pure TypeScript (no React, no DOM, no Leaflet).
 // Educational. Proposed design, not live, not an offer.
 // Data: client/public/data/tract-rci/<state>_<tract|bg>.json, built by scripts/data/tract_rci/build_tract_rci.py
-// then scripts/data/tract_rci/apply_r02.py, which copies the Modeler's r02 values (run RCI-TRACT-e8eb718-20261201, ANALOG;
+// then scripts/data/tract_rci/apply_r02.py, which copies the Modeler's r02 values (run RCI-TRACT-e8eb718-20261201-r01, COUNTY RUN;
 // floor <50 -> null, 50-149 LOW_N, same-county peers, JOB_CENTER vs county ratio, no neighbour fill). Page text: equation_spec.md
-// v1.3-r03 (sha256 08c7b69c...); numbers pinned to county v1.3-r02 (ea1f4855...).
+// v1.3-r04 (sha256 87f2e921...); numbers pinned to county v1.3-r02 (ea1f4855...).
+// Changelog: Dec 1, 2026 11:30 PM ET, label-only data change: run ID RCI-TRACT-e8eb718-20261201 -> RCI-TRACT-e8eb718-20261201-r01 and
+// kind ANALOG -> COUNTY RUN (hub R1-2). No value changed: 23,215 scored areas re-diffed against the Modeler re-run, 0 value diffs.
 import type { GroupKey } from "@/lib/countyRci";
 
 export type Level = "county" | "tract" | "bg";
@@ -142,17 +144,24 @@ export const MOE_NOTE = "Estimates: built from American Community Survey 5-year 
 export const LOW_N_TRACT = "Low count: between 50 and 149 local workers or jobs of this kind here (now, or in the growth start year), so read this figure with care.";
 
 /** LODES year shown on every tract / block-group card and popover (Modeler lodes_year / lodes_year_fallback). Builder text, flagged for Legal. */
+// Wording: Legal pr21_builder_strings_check_20261201.md (sha cb1cb183) item 2, verbatim with the year and state filled in.
 export function lodesYearText(e: StateEntry | undefined, stateName: string): string {
-  if (!e?.lodes_year) return "Job data (LODES): not available for this state.";
-  if (e.lodes_year_fallback) return `Job data year: LODES ${e.lodes_year} (older year used: ${stateName}’s newer LODES workplace files are not published; growth from ${e.growth_from}). lodes_year_fallback: yes.`;
-  return `Job data year: LODES ${e.lodes_year} (growth from ${e.growth_from}). lodes_year_fallback: no.`;
+  if (!e?.lodes_year) return "Job data: Census job-location data (LODES) is not available for this state.";
+  if (e.lodes_year_fallback) return `Job data year: LODES ${e.lodes_year}, an older year, because ${stateName}\u2019s newer job-location files are not published. Growth from ${e.growth_from}.`;
+  return `Job data year: Census job-location data (LODES) ${e.lodes_year}, growth from ${e.growth_from}.`;
 }
-/** Modeler data_center_limitation "LODES is 2-digit; 518210 cannot be removed", in plain words. Builder text, flagged for Legal. */
-export const DATA_CENTER_NOTE = "Limit: LODES counts jobs only by 2-digit industry sector, so data-center jobs (NAICS 518210) cannot be removed from these counts.";
+/** Modeler data_center_limitation "LODES is 2-digit; 518210 cannot be removed": Legal's optional plainer wording (cb1cb183 item 3),
+ *  plus FactChecker: the 518210 clause is our inference from the sector coding, so the page says so. */
+export const DATA_CENTER_NOTE = "Limit: Census job-location data (LODES) groups jobs only by broad industry sector, so data-center jobs (NAICS 518210) can\u2019t be removed from these counts. This is our inference from how LODES codes industries, not a Census Bureau statement.";
+/** County-level sector note that must not appear on tract or block-group cards (Legal cb1cb183 item 3). */
+export const COUNTY_ONLY_DATA_CENTER_CLAUSE = "Data centers are left out.";
+/** Run label on tract and block-group cards (Legal cb1cb183 + hub 11:22 PM: COUNTY RUN, uppercase run ID). */
+export const TRACT_RUN_KIND = "COUNTY RUN";
+export const runLabelTract = (runId: string) => `Run label: ${TRACT_RUN_KIND}, ${runId}`;
 
 export const AREA_BAR_SHORT: Record<GroupKey, string> = { R: "Homes", C: "Storefronts and local businesses", I: "Factories, warehouses & transport" };
 /** No new commuting or "job surplus" claim (Legal section 2): the rule only, as a plain description. */
-export const JOB_CENTER_TRACT = "Job center: fewer resident workers per local job than 0.8 times this county\u2019s own ratio (LODES), with at least 50 workers and 50 jobs.";
+export const JOB_CENTER_TRACT = "Job center: fewer resident workers per local job, counting jobs of every kind, than 0.8 times this county\u2019s own ratio (LODES), with at least 50 workers and 50 jobs.";
 
 export interface AreaBarView { bar: GroupKey; value: number | null; subs: [number | null, number | null] | null; reason: string | null; lowN: boolean }
 export function areaBars(a: AreaRec, idx: TractIndex): AreaBarView[] {
@@ -210,7 +219,9 @@ export const PIN_TYPES: Record<GroupKey, { type: string; label: string; color: s
   C: { type: "mixed-use", label: "Storefronts and local businesses", color: "#6d28d9" },
   I: { type: "industrial", label: "Factories, warehouses & transport", color: "#a16207" },
 };
-export interface TopPin { bar: GroupKey; g: string; value: number; lat: number; lng: number }
+export interface TopPin { bar: GroupKey; g: string; value: number; lat: number; lng: number; lowN?: boolean }
+/** Auditor (non-blocking): a pin on a low-count area says so in its label and marker. */
+export const PIN_LOW_N = "Low count: read with care.";
 function centroid(q: number[][][], scale: number): [number, number] {
   const ring = decodeGeometry([q.reduce((a, b) => (b[0].length > a[0].length ? b : a))], scale) as GeoJSON.Polygon;
   const pts = ring.coordinates[0]; let x = 0, y = 0; for (const [a, b] of pts) { x += a; y += b; }
@@ -222,12 +233,12 @@ export function topAreaPins(file: AreaFile, countyFips: string): TopPin[] {
   for (const bar of ["R", "C", "I"] as GroupKey[]) {
     let best: AreaRec | null = null;
     for (const a of file.features) if (a.g.startsWith(countyFips) && !a.x && a[bar] != null && (!best || (a[bar] as number) > (best[bar] as number))) best = a;
-    if (best) { const [lat, lng] = centroid(best.q, file.scale); out.push({ bar, g: best.g, value: best[bar] as number, lat, lng }); }
+    if (best) { const [lat, lng] = centroid(best.q, file.scale); const lowN = bar !== "R" && !!(best.ln?.includes(bar) || best.ln?.includes(`${bar}_growth`)); out.push({ bar, g: best.g, value: best[bar] as number, lat, lng, ...(lowN ? { lowN } : {}) }); }
   }
   return out;
 }
 export function pinText(p: TopPin, idx: TractIndex): string {
-  return `${areaName(p.g)}: highest ${PIN_TYPES[p.bar].label} reading among neighborhoods in this county, ${Math.round(p.value)} of 100. A neighborhood, not a project or property. ${LEGAL_PR2.perBar} ${sourceLineTract(idx, p.g.slice(0, 2))}`;
+  return `${areaName(p.g)}: highest ${PIN_TYPES[p.bar].label} reading among neighborhoods in this county, ${Math.round(p.value)} of 100.${p.lowN ? ` ${PIN_LOW_N}` : ""} A neighborhood, not a project or property. ${LEGAL_PR2.perBar} ${sourceLineTract(idx, p.g.slice(0, 2))}`;
 }
 
 // ---- right-panel layer toggles (design reference). Layers without real data are disabled. ----
