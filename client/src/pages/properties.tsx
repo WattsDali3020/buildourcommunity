@@ -2,7 +2,6 @@ import { useState, useCallback, useMemo } from "react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { PropertyCard, type Property } from "@/components/PropertyCard";
-import { ROICalculator } from "@/components/ROICalculator";
 import { IconTray, type IconTrayItem } from "@/components/IconTray";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -57,8 +56,7 @@ function PropertyMarkerPopup({ property }: { property: PropertyWithCoords }) {
             <Progress value={fundingPercent} className="h-1.5" />
           </div>
           <div className="flex justify-between mt-2 text-xs">
-            <span className="text-muted-foreground">${property.tokenPrice}/token</span>
-            <span className="font-medium text-chart-3">{property.projectedROI}% ROI</span>
+            <span className="text-muted-foreground">Help fund this project</span>
           </div>
         </CardContent>
       </Card>
@@ -98,12 +96,11 @@ export default function Properties() {
     location: { city: p.city, state: p.state },
     type: p.propertyType as Property["type"],
     image: p.imageUrl || undefined,
-    tokenPrice: 12.50,
+    tokenPrice: 0,
     totalTokens: 0,
     tokensSold: 0,
     fundingGoal: parseFloat(p.fundingGoal || "0"),
     fundingRaised: 0,
-    projectedROI: parseFloat(p.projectedROI || "0"),
     communityBenefits: p.communityBenefits || [],
     latitude: 34.2368,
     longitude: -84.4908,
@@ -193,7 +190,7 @@ export default function Properties() {
               <Building2 className="h-12 w-12 mx-auto text-muted-foreground/50 mb-4" />
               <h3 className="text-lg font-medium mb-2">No Properties Available Yet</h3>
               <p className="text-muted-foreground max-w-md mx-auto mb-6">
-                Be the first to submit a property for community revitalization. Once approved, properties will appear here for investment.
+                Be the first to submit a property for community revitalization. Once approved, properties will appear here so residents can help fund or back a project.
               </p>
               <Link href="/submit">
                 <Button data-testid="button-submit-property">Submit a Property</Button>
@@ -232,8 +229,7 @@ export default function Properties() {
                         </div>
                         <p className="text-xs text-muted-foreground">{property.location.city}, {property.location.state}</p>
                         <div className="flex justify-between mt-2 text-xs">
-                          <span>${property.tokenPrice}/token</span>
-                          <span className="text-chart-3">{property.projectedROI}% ROI</span>
+                          <span className="text-muted-foreground">Help fund this project</span>
                         </div>
                       </CardContent>
                     </Card>
@@ -253,8 +249,6 @@ export default function Properties() {
                           <h4 className="font-semibold">{p.name}</h4>
                           <div className="text-sm space-y-1">
                             <div className="flex justify-between"><span className="text-muted-foreground">Location</span><span>{p.location.city}, {p.location.state}</span></div>
-                            <div className="flex justify-between"><span className="text-muted-foreground">Token Price</span><span>${p.tokenPrice}</span></div>
-                            <div className="flex justify-between"><span className="text-muted-foreground">ROI</span><span>{p.projectedROI}%</span></div>
                             <div className="flex justify-between"><span className="text-muted-foreground">Funded</span><span>{fundingPct}%</span></div>
                           </div>
                         </div>
@@ -346,8 +340,7 @@ export default function Properties() {
                           <Progress value={fundingPercent} className="h-1.5" />
                         </div>
                         <div className="flex justify-between text-xs">
-                          <span className="text-muted-foreground">${property.tokenPrice}/token</span>
-                          <span className="font-medium text-chart-3">{property.projectedROI}% ROI</span>
+                          <span className="text-muted-foreground">Help fund this project</span>
                         </div>
                         <Link href={`/properties/${property.id}`}>
                           <Button size="sm" className="w-full mt-3" data-testid={`button-view-map-${property.id}`}>
@@ -361,19 +354,10 @@ export default function Properties() {
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-              <div className="lg:col-span-3">
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                   {filteredProperties.map((property) => (
                     <PropertyCard key={property.id} property={property} />
                   ))}
-                </div>
-              </div>
-              <div className="lg:col-span-1">
-                <div className="sticky top-20 z-50">
-                  <ROICalculator />
-                </div>
-              </div>
             </div>
           )}
         </div>
