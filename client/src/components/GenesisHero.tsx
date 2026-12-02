@@ -145,10 +145,10 @@ export function GenesisHero() {
           </span>
           <h1 className="font-serif text-5xl sm:text-6xl md:text-7xl tracking-tight mb-5 text-white drop-shadow-lg" data-testid="text-hero-title">
             Build Your Community,{" "}
-            <span className="text-gradient-animated italic">One Token at a Time</span>
+            <span className="text-gradient-animated italic">homes, local businesses and jobs</span>
           </h1>
           <p className="text-base sm:text-lg text-gray-300 max-w-2xl mx-auto mb-6 font-light" data-testid="text-hero-subtitle">
-            Pins are RevitaHub properties only — not every parcel. Nominate, vote, then KYC before any purchase.
+            Pins are RevitaHub properties only — not every parcel. Nominate, vote, then help fund or back a project.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pointer-events-auto">
             <Button size="lg" asChild className="min-w-[200px]" data-testid="button-explore-properties">
@@ -187,9 +187,9 @@ export function GenesisHero() {
               <div className="text-center" data-testid="stat-engagement">
                 <div className="flex items-center justify-center gap-2 mb-1">
                   <DollarSign className="h-4 w-4 text-primary" />
-                  <span className="font-serif text-2xl font-bold text-primary">$12.50</span>
+                  <span className="font-serif text-2xl font-bold text-primary">—</span>
                 </div>
-                <p className="text-xs uppercase tracking-widest text-gray-400 font-semibold">Min. investment</p>
+                <p className="text-xs uppercase tracking-widest text-gray-400 font-semibold">Help fund (proposed)</p>
               </div>
             </div>
           </div>

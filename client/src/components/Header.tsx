@@ -1,24 +1,19 @@
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "./ThemeToggle";
-import { WalletButton } from "./WalletButton";
 import { Building2, Menu, X } from "lucide-react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useAccount } from "wagmi";
 import type { User } from "@shared/schema";
 
 const PROFESSIONAL_ROLES = ["contractor", "realtor", "attorney", "engineer", "architect", "lender", "inspector", "appraiser"];
 
-// Phase 0 public nav: map, nominate, learn, dashboard. Extra desks stay routed, not featured.
+// Public nav: no buying, funding or properties links while those routes are removed.
 const basePublicNavLinks = [
   { href: "/", label: "Home" },
-  { href: "/explore", label: "Explore" },
   { href: "/nominate", label: "Nominate" },
   { href: "/learn", label: "Learn" },
 ];
-
-const investNavLink = { href: "/invest", label: "Invest" };
 
 const authenticatedNavLinks = [
   { href: "/dashboard", label: "Dashboard" },
@@ -27,7 +22,6 @@ const authenticatedNavLinks = [
 export function Header() {
   const [location] = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { isConnected } = useAccount();
 
   const { data: user } = useQuery<User | null>({
     queryKey: ["/api/auth/user"],
@@ -35,18 +29,9 @@ export function Header() {
 
   const isProfessional = user?.role && PROFESSIONAL_ROLES.includes(user.role);
 
-  const publicNavLinks = isConnected
-    ? [
-        basePublicNavLinks[0],
-        basePublicNavLinks[1],
-        investNavLink,
-        ...basePublicNavLinks.slice(2),
-      ]
-    : basePublicNavLinks;
+  const publicNavLinks = basePublicNavLinks;
 
-  const filteredAuthLinks = isConnected
-    ? authenticatedNavLinks.filter(l => l.href !== "/dashboard")
-    : authenticatedNavLinks;
+  const filteredAuthLinks = authenticatedNavLinks;
 
   const allLinks = user
     ? [
@@ -62,7 +47,7 @@ export function Header() {
         <div className="flex h-16 items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2" data-testid="link-home">
             <Building2 className="h-7 w-7 text-primary" />
-            <span className="font-serif text-xl tracking-tight">RevitaHub</span>
+            <span className="font-serif text-xl tracking-tight">Build Our Community</span>
           </Link>
 
           <nav className="hidden lg:flex items-center gap-1">
@@ -82,9 +67,6 @@ export function Header() {
 
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            <div className="hidden sm:block">
-              <WalletButton />
-            </div>
             <Button
               variant="ghost"
               size="icon"
@@ -112,9 +94,6 @@ export function Header() {
                   </Button>
                 </Link>
               ))}
-              <div className="pt-2">
-                <WalletButton />
-              </div>
             </div>
           </nav>
         )}
