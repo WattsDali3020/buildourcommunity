@@ -30,7 +30,6 @@ import Professionals from "@/pages/professionals";
 import ProfessionalApply from "@/pages/professional-apply";
 import ProfessionalDashboard from "@/pages/professional-dashboard";
 import RevitaScore from "@/pages/revitascore";
-import CherokeeCommandPage from "@/pages/cherokee-command";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -52,7 +51,6 @@ function Router() {
       <Route path="/business" component={BusinessLayer} />
       <Route path="/grants" component={Grants} />
       <Route path="/demand" component={DemandDashboard} />
-      <Route path="/command" component={CherokeeCommandPage} />
       <Route path="/founder" component={FounderDashboard} />
       <Route path="/treasury" component={Treasury} />
       <Route path="/terms" component={Terms} />

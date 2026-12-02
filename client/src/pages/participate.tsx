@@ -28,13 +28,7 @@ import {
 } from "lucide-react";
 import { Link } from "wouter";
 import { insertServiceBidSchema, type ServiceBid } from "@shared/schema";
-import {
-  generateLeagueCities,
-  getCurrentSeason,
-  getRankBadge,
-  LEAGUES,
-  type LeagueType,
-} from "@/lib/league-data";
+import { type LeagueType } from "@/lib/league-data";
 
 const LEAGUE_ICONS: Record<LeagueType, typeof TrendingUp> = {
   gdp: TrendingUp,
@@ -208,114 +202,12 @@ function DirectoriesSection() {
 }
 
 function RevitaLeagueSection() {
-  const [activeLeague, setActiveLeague] = useState<LeagueType>("gdp");
-  const cities = useMemo(() => generateLeagueCities(25), []);
-  const season = useMemo(() => getCurrentSeason(cities), [cities]);
-
-  const sorted = [...cities].sort((a, b) => b.scores[activeLeague] - a.scores[activeLeague]);
-  const top3 = sorted.slice(0, 3);
-  const medals = ["text-yellow-400", "text-slate-300", "text-amber-600"];
-
   return (
     <div className="space-y-6">
       <div>
         <h3 className="text-xl font-semibold mb-2" data-testid="text-league-title">RevitaLeague</h3>
         <p className="text-muted-foreground text-sm">Every property is a city. Residents can help fund or back a project. Score coming soon.</p>
       </div>
-
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                <Timer className="h-5 w-5 text-primary" />
-              </div>
-              <div>
-                <p className="font-semibold" data-testid="text-season-name">Season {season.number} — {season.name}</p>
-                <p className="text-sm text-muted-foreground">RevitaCup Competition</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-6 flex-wrap">
-              <div className="text-center">
-                <p className="text-2xl font-bold text-primary" data-testid="text-days-remaining">{season.daysRemaining}</p>
-                <p className="text-xs text-muted-foreground">Days Left</p>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <div className="flex items-center gap-2 flex-wrap">
-        {LEAGUES.map(league => {
-          const Icon = LEAGUE_ICONS[league.id];
-          const isActive = activeLeague === league.id;
-          return (
-            <Button key={league.id} variant={isActive ? "default" : "outline"} size="sm" onClick={() => setActiveLeague(league.id)} data-testid={`button-league-tab-${league.id}`}>
-              <Icon className="h-4 w-4 mr-1.5" />{league.name}
-            </Button>
-          );
-        })}
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {top3.map((city, idx) => {
-          const badge = getRankBadge(idx + 1);
-          const LeagueIcon = LEAGUE_ICONS[activeLeague];
-          return (
-            <Card key={city.id} data-testid={`card-top3-${idx + 1}`}>
-              <CardContent className="p-4">
-                <div className="flex items-center gap-2 mb-3">
-                  <Crown className={`h-5 w-5 ${medals[idx]}`} />
-                  <Badge variant="outline" className={badge.color}>{badge.label}</Badge>
-                </div>
-                <h4 className="font-semibold text-base mb-1" data-testid={`text-top3-name-${idx + 1}`}>{city.name}</h4>
-                <p className="text-xs text-muted-foreground mb-3">{city.county.name} County, GA</p>
-                <div className="flex items-center gap-2">
-                  <LeagueIcon className="h-4 w-4 text-primary" />
-                  <span className="text-sm text-muted-foreground" data-testid={`text-top3-score-${idx + 1}`}>Score coming soon</span>
-                </div>
-                <div className="flex items-center gap-1 mt-2">
-                  <TrendIcon trend={city.trend} />
-                  <span className="text-xs text-muted-foreground capitalize">{city.trend}</span>
-                  <span className="text-xs text-muted-foreground ml-auto">{city.seasonWins} wins</span>
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
-
-      <Card>
-        <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm" data-testid={`table-leaderboard-${activeLeague}`}>
-              <thead>
-                <tr className="border-b text-left">
-                  <th className="py-2 px-3 font-medium text-muted-foreground">Rank</th>
-                  <th className="py-2 px-3 font-medium text-muted-foreground">City</th>
-                  <th className="py-2 px-3 font-medium text-muted-foreground hidden sm:table-cell">County</th>
-                  <th className="py-2 px-3 font-medium text-muted-foreground text-right">Score</th>
-                  <th className="py-2 px-3 font-medium text-muted-foreground text-center">Trend</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sorted.map((city, idx) => {
-                  const badge = getRankBadge(idx + 1);
-                  return (
-                    <tr key={city.id} className={`border-b last:border-0 ${idx < 10 ? "bg-primary/5" : ""}`} data-testid={`row-leaderboard-${city.id}`}>
-                      <td className="py-2.5 px-3"><Badge variant="outline" className={`${badge.color} text-xs`}>{badge.label}</Badge></td>
-                      <td className="py-2.5 px-3 font-medium">{city.name}</td>
-                      <td className="py-2.5 px-3 text-muted-foreground hidden sm:table-cell">{city.county.name}</td>
-                      <td className="py-2.5 px-3 text-right text-muted-foreground">Score coming soon</td>
-                      <td className="py-2.5 px-3 text-center"><div className="flex justify-center"><TrendIcon trend={city.trend} /></div></td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 }
