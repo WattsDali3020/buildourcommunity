@@ -7,24 +7,36 @@ was re-run unchanged except that its output paths point to a scratch folder and 
 also dumps every scored area (all_scored.json). The re-run's tracts_{13057,26163,54047}.json
 are byte-identical to the Modeler's files (see evidence modeler_rerun_cmp.txt).
 
+Changelog: Dec 1, 2026 11:30 PM ET, label-only data change (hub R1-2): run ID RCI-TRACT-e8eb718-20261201 ->
+RCI-TRACT-e8eb718-20261201-r01, kind ANALOG -> COUNTY RUN. No value changed (23,215 scored areas re-diffed, 0 value diffs).
+
 This script copies those values into client/public/data/tract-rci/{st}_{tract,bg}.json.
 Geometry and the housing sub-bar readings (Rs) come from build_tract_rci.py.
 No value is filled from a neighbouring area: an area with no Modeler record is shown as
 not scorable (POP_UNDER_300).
 """
-import argparse, hashlib, json, os, re
+import argparse, gzip, hashlib, json, os, re
 
-RUN_ID = "RCI-TRACT-e8eb718-20261201"
+RUN_ID = "RCI-TRACT-e8eb718-20261201-r01"   # hub R1-2 (Dec 1, 2026 11:22 PM ET); label-only change from RCI-TRACT-e8eb718-20261201
+RUN_KIND = "COUNTY RUN"                    # real-county outputs (hub R1-2), not ANALOG
 DATA_CENTER_LIMIT = "LODES is 2-digit; 518210 cannot be removed"
 LODES = {"13": {"lodes_year": 2024, "lodes_growth_from": 2019, "lodes_year_fallback": False, "lodes_note": None},
          "54": {"lodes_year": 2024, "lodes_growth_from": 2019, "lodes_year_fallback": False, "lodes_note": None},
          "26": {"lodes_year": 2021, "lodes_growth_from": 2017, "lodes_year_fallback": True,
                 "lodes_note": "OUTDATED: MI LODES WAC 2022-2024 not published; 2021 used (hub pick H-LODES)"}}
+ALL_SCORED_DEFAULT = "/workspace/artifacts/builds/tract_bg_zoom_20261201/v2_r02/modeler_rerun/all_scored.json.gz"   # evidence copy (sha256 in rerun_identity.txt)
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 def sha(p):
     h = hashlib.sha256()
     with open(p, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""): h.update(b)
+    return h.hexdigest()
+
+def json_sha(p):
+    """sha256 of the uncompressed all_scored.json (same value for the .json and the .json.gz evidence copy)."""
+    h = hashlib.sha256()
+    with (gzip.open(p, "rb") if p.endswith(".gz") else open(p, "rb")) as f:
         for b in iter(lambda: f.read(1 << 20), b""): h.update(b)
     return h.hexdigest()
 
@@ -66,7 +78,7 @@ def overlay(feat, s):
     return rec
 
 def apply(all_scored, data_dir, states=("13", "26", "54")):
-    with open(all_scored) as fh: A = json.load(fh)
+    with (gzip.open(all_scored, "rt") if all_scored.endswith(".gz") else open(all_scored)) as fh: A = json.load(fh)
     idx_p = os.path.join(data_dir, "index.json")
     with open(idx_p) as fh: index = json.load(fh)
     report = {}
@@ -94,18 +106,18 @@ def apply(all_scored, data_dir, states=("13", "26", "54")):
                                "low_n": sum(1 for f in feats if f.get("ln")), "job_center": sum(1 for f in feats if f.get("jc"))}
             e.update(LODES[st]); e["data_center_limitation"] = DATA_CENTER_LIMIT
             report["%s_%s" % (st, lv)] = e["counts"][lv]
-    index.update({"run_id": RUN_ID, "label": "ANALOG", "data_center_limitation": DATA_CENTER_LIMIT,
-                  "spec": "equation_spec_tract.md v1.3-r02 (tract freeze); page text from equation_spec.md v1.3-r03 (sha256 08c7b69c...); numbers pinned to county v1.3-r02 (ea1f4855...)",
+    index.update({"run_id": RUN_ID, "label": RUN_KIND, "data_center_limitation": DATA_CENTER_LIMIT,
+                  "spec": "equation_spec_tract.md v1.3-r02 (tract freeze); page text from equation_spec.md v1.3-r04 (sha256 87f2e921...); numbers pinned to county v1.3-r02 (ea1f4855...)",
                   "rules": {"floor_null_below": 50, "low_n_below": 150, "peers": "same-county areas with population >= 300 (own state when fewer than 5)",
                             "job_center": "workers living here / jobs here below 0.8 x the county ratio, with at least 50 of each", "neighbor_fill": False},
-                  "modeler_values": {"script": "tract_bars_recompute.py (research/county_demand_bars_20261201)", "all_scored_sha256": sha(all_scored)}})
+                  "modeler_values": {"script": "tract_bars_recompute.py (research/county_demand_bars_20261201)", "all_scored_sha256": json_sha(all_scored)}})
     index["reason_codes"]["NOT_ENOUGH_DATA"] = "Not enough data: fewer than 50 workers or jobs of this kind."
     with open(idx_p, "w") as fh: json.dump(index, fh, indent=1, sort_keys=True)
     return report
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--all-scored", default="/workspace/scratch/pr2/modeler_rerun/all_scored.json")
+    ap.add_argument("--all-scored", default=ALL_SCORED_DEFAULT)
     ap.add_argument("--data", default=os.path.join(ROOT, "client", "public", "data", "tract-rci"))
     a = ap.parse_args()
     print(json.dumps(apply(a.all_scored, a.data), indent=1))

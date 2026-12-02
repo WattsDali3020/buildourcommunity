@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import React from "react";
 import { COPY, HOVER_BANNED, bannedHits, colorFor } from "../../client/src/lib/countyRci";
 import {
-  MOE_NOTE, LEGAL_PR2, DATA_CENTER_NOTE, LOW_N_TRACT, JOB_CENTER_TRACT, lodesYearText, LEGAL_PR2_SHA256, LAYER_COPY, PIN_TYPES, TRACT_COPY, ZOOM, PARCEL_LAYER_STUB, addPin, areaBars, areaName, decodeGeometry, levelForZoom, pinText, popupHtml, rankLine, shadeValue, toFeatureCollection, topAreaPins,
+  MOE_NOTE, LEGAL_PR2, DATA_CENTER_NOTE, COUNTY_ONLY_DATA_CENTER_CLAUSE, PIN_LOW_N, LOW_N_TRACT, JOB_CENTER_TRACT, lodesYearText, LEGAL_PR2_SHA256, LAYER_COPY, PIN_TYPES, TRACT_COPY, ZOOM, PARCEL_LAYER_STUB, addPin, areaBars, areaName, decodeGeometry, levelForZoom, pinText, popupHtml, rankLine, shadeValue, toFeatureCollection, topAreaPins,
   type AreaFile, type TractIndex,
 } from "../../client/src/lib/tractRci";
 import { OSM_DEV_BASEMAP, PROD_BASEMAPS, USGS_BASEMAP, selectBasemap } from "../../client/src/lib/mapTiles";
@@ -65,14 +65,16 @@ t("area card renders the Legal structure: title, subhead without restacked discl
   for (const l of ["Housing group A", "Housing group B", "Housing group C"]) assert.ok(tx.includes(l + " \u2014 "), l);
   assert.equal((html.match(/title="Model housing group based on home costs/g) ?? []).length, 3); assert.ok(tx.includes(TT));
   for (const bad of ["Higher-cost", "Mid-range", "Lower-cost", "Premium housing", "Worker housing", "Underemployed"]) assert.ok(!tx.includes(bad), bad);
-  assert.ok(tx.includes("ANALOG \u2014 run ID RCI-TRACT-e8eb718-20261201 \u2014 December 1, 2026 (America/New_York). Comparison group: other neighborhoods in this county,"));
+  assert.ok(tx.includes("Run label: COUNTY RUN, RCI-TRACT-e8eb718-20261201-r01") && !tx.includes("ANALOG"));
+  assert.ok(tx.includes("December 1, 2026 (America/New_York). Comparison group: other neighborhoods in this county,"));
   assert.ok(tx.includes("U.S. Census Bureau \u2014 American Community Survey 5-year, tracts and block groups \u2014 2020-2024 \u2014 used for: Homes."));
   const fb = files["54_tract"].features.find((x) => x.p?.[0] === "s" && !x.x)!; const tf = text(card(fb, "Some County", "West Virginia"));
   assert.ok(tf.includes(LEGAL_PR2.rankState("West Virginia")) && tf.includes("Comparison group: other neighborhoods in West Virginia"));
 });
 
 t("r02 acceptance tracts (Modeler run RCI-TRACT-e8eb718-20261201): values, JOB_CENTER, LOW_N, Not scorable with the floor reason, LODES year and data-center limit on the card and popover", () => {
-  assert.equal(idx.run_id, "RCI-TRACT-e8eb718-20261201"); assert.equal(idx.label, "ANALOG");
+  assert.equal(idx.run_id, "RCI-TRACT-e8eb718-20261201-r01"); assert.equal(idx.label, "COUNTY RUN");
+  for (const f of Object.values(files)) assert.equal((f as any).run_id, "RCI-TRACT-e8eb718-20261201-r01");
   const by = (g: string) => files[`${g.slice(0, 2)}_tract`].features.find((x) => x.g === g)!;
   const a = by("13057091001"), b = by("26163517200"), c = by("54047954503");
   assert.deepEqual([a.R, a.C, a.Cs, a.I, a.Is, a.jc], [69, 23, [0, 48], 34, [20, 48], 1]);
@@ -84,19 +86,36 @@ t("r02 acceptance tracts (Modeler run RCI-TRACT-e8eb718-20261201): values, JOB_C
   assert.ok(tc.includes(JOB_CENTER_TRACT), "JOB_CENTER shows even when I is null");
   assert.ok(tc.includes("Not scorable.") && tc.includes("Reason: " + LEGAL_PR2.nullReason));
   assert.equal(LOW_N_TRACT, "Low count: between 50 and 149 local workers or jobs of this kind here (now, or in the growth start year), so read this figure with care.");
-  assert.equal(DATA_CENTER_NOTE, "Limit: LODES counts jobs only by 2-digit industry sector, so data-center jobs (NAICS 518210) cannot be removed from these counts.");
-  assert.ok(tb.includes("Job data year: LODES 2021 (older year used: Michigan\u2019s newer LODES workplace files are not published; growth from 2017). lodes_year_fallback: yes."));
-  assert.ok(ta.includes("Job data year: LODES 2024 (growth from 2019). lodes_year_fallback: no.") && tc.includes("lodes_year_fallback: no."));
+  assert.equal(DATA_CENTER_NOTE, "Limit: Census job-location data (LODES) groups jobs only by broad industry sector, so data-center jobs (NAICS 518210) can\u2019t be removed from these counts. This is our inference from how LODES codes industries, not a Census Bureau statement.");
+  // Legal pr21_builder_strings_check (sha cb1cb183) item 2, verbatim; no raw field name in public copy
+  assert.ok(tb.includes("Job data year: LODES 2021, an older year, because Michigan\u2019s newer job-location files are not published. Growth from 2017."));
+  assert.ok(ta.includes("Job data year: Census job-location data (LODES) 2024, growth from 2019.") && tc.includes("Job data year: Census job-location data (LODES) 2024, growth from 2019."));
+  assert.equal(lodesYearText(undefined, "Alaska"), "Job data: Census job-location data (LODES) is not available for this state.");
+  for (const t2 of [ta, tb, tc]) { assert.ok(!t2.includes("lodes_year_fallback")); assert.ok(!t2.includes(COUNTY_ONLY_DATA_CENTER_CLAUSE), "county-only clause on a tract card"); assert.ok(!t2.includes("ANALOG")); }
+  assert.equal(JOB_CENTER_TRACT, "Job center: fewer resident workers per local job, counting jobs of every kind, than 0.8 times this county\u2019s own ratio (LODES), with at least 50 workers and 50 jobs.");
   // every tract and block-group card and popover carries the LODES year line and the data-center limit
   let k = 0;
   for (const [key, f] of Object.entries(files)) for (const x of f.features.filter((_, i) => i % 97 === 0)) {
     const st = x.g.slice(0, 2); const html = card(x, "Test County"); const pop = popupHtml(x, idx, "Test County");
-    for (const h of [html, pop]) { assert.ok(h.includes(DATA_CENTER_NOTE), key); assert.ok(h.includes(lodesYearText(idx.states[st], "")?.slice(0, 22) ?? "x"), key); }
+    for (const h of [html, pop]) { assert.ok(text(h).includes(DATA_CENTER_NOTE), key); assert.ok(!h.includes(COUNTY_ONLY_DATA_CENTER_CLAUSE) && !h.includes("lodes_year_fallback"), key); assert.ok(h.includes(lodesYearText(idx.states[st], "")?.slice(0, 22) ?? "x"), key); }
     assert.ok(html.includes('data-testid="area-lodes-year"') && pop.includes('data-testid="popup-lodes-year"')); k++;
   }
   assert.ok(k > 200);
   for (const st of ["13", "26", "54"]) assert.equal(idx.states[st].data_center_limitation, "LODES is 2-digit; 518210 cannot be removed");
   assert.equal(idx.states["26"].lodes_year_fallback, true); assert.equal(idx.states["13"].lodes_year_fallback, false);
+});
+
+t("Auditor: pins on low-count areas are marked (label text and dashed marker)", () => {
+  let lowSeen = 0;
+  for (const [key, f] of Object.entries(files)) {
+    const counties = Array.from(new Set(f.features.map((x) => x.g.slice(0, 5))));
+    for (const c of counties) for (const p of topAreaPins(f, c)) {
+      const a = f.features.find((x) => x.g === p.g)!; const isLow = p.bar !== "R" && !!(a.ln?.includes(p.bar) || a.ln?.includes(`${p.bar}_growth`));
+      assert.equal(!!p.lowN, isLow, `${key} ${p.g} ${p.bar}`); assert.equal(pinText(p, idx).includes(PIN_LOW_N), isLow); if (isLow) lowSeen++;
+    }
+  }
+  assert.ok(lowSeen > 0, "some pins sit on low-count areas");
+  assert.ok(fs.readFileSync("client/src/components/county-map/CountyMap.tsx", "utf8").includes('p.lowN ? "dashed" : "solid"'));
 });
 
 t("zoom-driven geography and lock", () => {
@@ -246,8 +265,15 @@ t("basemap: production never points at tile.openstreetmap.org; OSM only in dev w
   assert.ok(OSM_DEV_BASEMAP.attribution.includes("OpenStreetMap contributors"));
   assert.equal(FOOT.basemapLine(OSM_DEV_BASEMAP), "\u2022 Map tiles \u00a9 OpenStreetMap contributors, https://www.openstreetmap.org/copyright. OpenStreetMap data is available under the Open Database License.");
   assert.ok(!FOOT.basemapLine(USGS_BASEMAP).includes("OpenStreetMap"));
-  const src = fs.readFileSync("client/src/components/county-map/CountyMap.tsx", "utf8") + fs.readFileSync("client/src/components/GenesisHero.tsx", "utf8");
-  assert.ok(!src.includes("tile.openstreetmap.org") && !/attributionControl:\s*false/.test(src));
+  const src = fs.readFileSync("client/src/components/county-map/CountyMap.tsx", "utf8");
+  assert.ok(!src.includes("tile.openstreetmap.org") && !/attributionControl:\s*false/.test(src) && !src.includes("OSM_TILE_URL"));
+  // Auditor (non-blocking): scope /map only; the homepage hero keeps its old tiles (unchanged from main)
+  const hero = fs.readFileSync("client/src/components/GenesisHero.tsx", "utf8"); assert.ok(hero.includes("OSM_TILE_URL") && !hero.includes("BASEMAP"));
+  // Legal cb1cb183 item 6: USGS credit without "(public domain)"
+  assert.equal(USGS_BASEMAP.credit, "Map tiles: U.S. Geological Survey, The National Map"); for (const b of PROD_BASEMAPS) assert.ok(!/public domain/i.test(b.credit + b.attribution));
+  assert.equal(FOOT.basemapLine(USGS_BASEMAP), "\u2022 Map tiles: U.S. Geological Survey, The National Map");
+  // Legal cb1cb183 item 5: tract/block-group outline files named
+  for (const st of ["13", "26", "54"]) for (const lv of ["tract", "bg"]) assert.ok(FOOT.FOOTER_TRACT_OUTLINES_BUILDER.includes(`cb_2024_${st}_${lv}_500k.zip`));
 });
 
 t("footer is Legal map_data_licenses (sha c8f7cb8a) section 5.1 + 5.3 verbatim, brackets filled, no Census Data API sentence", () => {

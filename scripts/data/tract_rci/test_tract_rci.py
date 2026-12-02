@@ -50,7 +50,9 @@ class R02(unittest.TestCase):
             for k in ("R", "C", "I"):
                 if f.get(k) is not None: self.assertTrue(0 <= f[k] <= 100 and f[k] == int(f[k]), (g, k))
     def test_lodes_year_and_data_center_limit_in_index(self):
-        self.assertEqual(INDEX["run_id"], "RCI-TRACT-e8eb718-20261201"); self.assertEqual(INDEX["label"], "ANALOG")
+        self.assertEqual(INDEX["run_id"], "RCI-TRACT-e8eb718-20261201-r01"); self.assertEqual(INDEX["label"], "COUNTY RUN")
+        for st in ("13", "26", "54"):
+            for lv in ("tract", "bg"): self.assertEqual(load(st, lv)["run_id"], "RCI-TRACT-e8eb718-20261201-r01")
         self.assertFalse(INDEX["rules"]["neighbor_fill"])
         for st, (y, fb) in {"13": (2024, False), "26": (2021, True), "54": (2024, False)}.items():
             e = INDEX["states"][st]; self.assertEqual((e["lodes_year"], e["lodes_year_fallback"]), (y, fb))
@@ -104,7 +106,7 @@ class Integrity(unittest.TestCase):
                         lo, hi, la, lb = bbox[st]; self.assertTrue(lo <= x / k <= hi and la <= y / k <= lb, (f["g"], x / k, y / k))
     def test_housing_subbars_and_run_id(self):
         # Rs = the three engine housing sub-bars (-1..+1) behind R; R = 50 + 50 * mean of the available ones (>= 2), never filled
-        self.assertEqual(INDEX["run_id"], "RCI-TRACT-e8eb718-20261201")
+        self.assertEqual(INDEX["run_id"], "RCI-TRACT-e8eb718-20261201-r01")
         n = 0
         for g, f in BY.items():
             if "Rs" not in f: continue
@@ -117,17 +119,25 @@ class Integrity(unittest.TestCase):
         t = json.dumps(INDEX).lower()
         for w in ("invest", "return", "price", "distressed", "blighted", "angier"): self.assertNotIn(w, t)
 
-ALL_SCORED = "/workspace/scratch/pr2/modeler_rerun/all_scored.json"
+ALL_SCORED = ap.ALL_SCORED_DEFAULT   # evidence copy, not scratch
+BOUNDARIES = "/workspace/artifacts/builds/tract_rci_inputs_20261201/boundaries"
+ACS_DIR = "/workspace/artifacts/builds/nationwide_data_20261201/raw/acs"
+LODES_DIR = "/workspace/artifacts/research/county_demand_bars_20261201/sources/lodes"
 
 class Rebuild(unittest.TestCase):
     def test_rebuild_is_byte_identical(self):
-        if not os.path.isdir("/workspace/artifacts/research/county_demand_bars_20261201/sources/lodes"): self.skipTest("inputs not on this machine")
+        # Auditor: never pass silently. Missing inputs FAIL with the paths listed, unless BOC_ALLOW_REBUILD_SKIP=1 is set,
+        # in which case the skip reason (with the paths) is printed in the test output.
+        missing = [p for p in (ALL_SCORED, BOUNDARIES, ACS_DIR, LODES_DIR) if not os.path.exists(p)]
+        if missing:
+            msg = "rebuild inputs missing on this machine: " + ", ".join(missing)
+            if os.environ.get("BOC_ALLOW_REBUILD_SKIP") == "1":
+                print("\nSKIPPED (BOC_ALLOW_REBUILD_SKIP=1): " + msg, file=sys.stderr); self.skipTest(msg)
+            self.fail(msg + " (set BOC_ALLOW_REBUILD_SKIP=1 to skip explicitly)")
         with tempfile.TemporaryDirectory() as d:
-            if not os.path.exists(ALL_SCORED): self.skipTest("Modeler re-run output not on this machine")
-            b.build("/workspace/artifacts/builds/nationwide_data_20261201/raw/acs", "/workspace/artifacts/research/county_demand_bars_20261201/sources/lodes",
-                    "/workspace/artifacts/builds/tract_rci_inputs_20261201/boundaries", d, ["54"])
+            b.build(ACS_DIR, LODES_DIR, BOUNDARIES, d, ["54"])
             ap.apply(ALL_SCORED, d, states=("54",))
-            idx = json.load(open(os.path.join(d, "index.json")))
+            with open(os.path.join(d, "index.json")) as fh: idx = json.load(fh)
             fe = idx["states"]["54"]["files"]
             for lv in ("tract", "bg"): self.assertEqual(fe[lv]["sha256"], INDEX["states"]["54"]["files"][lv]["sha256"])
 

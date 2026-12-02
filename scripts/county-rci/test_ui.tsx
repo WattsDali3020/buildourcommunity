@@ -73,11 +73,16 @@ t("hub pick: 'only that county' sentence replaced exactly; Builder peer note dro
   assert.ok(COPY.whatItIs.includes("Uses this county's own public data, compared with all US counties.")); assert.ok(!/only for that county/.test(COPY.whatItIs));
   assert.ok(!("peer" in METHOD_NOTES));
 });
-t("Auditor 1: run label carries the run ID, ANALOG, date and comparison group", () => {
+t("Auditor 1 + hub R1-2: run label carries COUNTY RUN, the run ID, date and comparison group; changelog declares the label-only change", () => {
   assert.equal(data.meta.run_id, "county-rci-20261201-r02"); assert.ok(/^county-rci-\d{8}-r\d{2}$/.test(data.meta.run_id));
   const rl = runLabel(data.meta);
-  assert.equal(rl, "ANALOG \u2014 run ID county-rci-20261201-r02 \u2014 Dec 1, 2026 (America/New_York). Comparison group: all US counties, American Community Survey 2020-2024 and County Business Patterns 2019 and 2023.");
-  const html = renderToStaticMarkup(React.createElement(PageStatement, { meta: data.meta })); assert.ok(text(html).includes("run ID county-rci-20261201-r02"));
+  assert.equal(rl, "COUNTY RUN, county-rci-20261201-r02 \u2014 Dec 1, 2026 (America/New_York). Comparison group: all US counties, American Community Survey 2020-2024 and County Business Patterns 2019 and 2023.");
+  assert.ok(!rl.includes("ANALOG"));
+  const cp = renderToStaticMarkup(React.createElement(PageStatement, { meta: data.meta })) + renderToStaticMarkup(React.createElement(CountyBarsPanel, { county: by.get("13057")!, meta: data.meta, detail: detail["13057"], today: new Date("2026-12-01") }));
+  assert.ok(text(cp).includes("Run label: COUNTY RUN, county-rci-20261201-r02 \u2014 Dec 1, 2026") && !text(cp).replace(METHOD_NOTES.changelog, "").includes("ANALOG"), "ANALOG only inside the changelog sentence");
+  assert.ok(text(cp).includes(METHOD_NOTES.changelog) && METHOD_NOTES.changelog.includes("label change only; no figure changed"));
+  assert.equal(data.meta.run_kind, "ANALOG", "county_rci.json unchanged (display-side relabel)");
+  const html = renderToStaticMarkup(React.createElement(PageStatement, { meta: data.meta })); assert.ok(text(html).includes("Run label: COUNTY RUN, county-rci-20261201-r02"));
 });
 t("Auditor 2: /map uses the minimal shell (no site Header/Footer); full page copy has no banned words", () => {
   const src = fs.readFileSync("client/src/pages/county-map.tsx", "utf8");
@@ -129,7 +134,7 @@ t("page statement: no banned words, sources with vintage, run label, judgment li
   const html = renderToStaticMarkup(React.createElement(PageStatement, { meta: data.meta }));
   const tx = text(html);
   assert.deepEqual(bannedHits(tx), [], tx);
-  assert.ok(tx.includes("2020-2024") && tx.includes("2023") && tx.includes("Run label: ANALOG"));
+  assert.ok(tx.includes("2020-2024") && tx.includes("2023") && tx.includes("Run label: COUNTY RUN, county-rci-20261201-r02"));
   assert.ok(tx.includes("Judgment calls in the method"));
   assert.ok(!/angier/i.test(tx));
 });
