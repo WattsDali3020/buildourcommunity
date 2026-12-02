@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { maskEmail, redactForLog } from "../requestLogger";
 
 interface EmailOptions {
   to: string;
@@ -20,24 +21,28 @@ const transporter = EMAIL_ENABLED
     })
   : null;
 
+export function isEmailEnabled(): boolean {
+  return EMAIL_ENABLED && !!transporter;
+}
+
 export async function sendEmail(options: EmailOptions): Promise<boolean> {
   if (!EMAIL_ENABLED || !transporter) {
-    console.log(`[Email] Would send email to ${options.to}: ${options.subject}`);
+    console.log(`[Email] Would send email to ${maskEmail(options.to)}: ${options.subject}`);
     return true;
   }
   
   try {
-    console.log(`[Email] Sending email to ${options.to}: ${options.subject}`);
+    console.log(`[Email] Sending email to ${maskEmail(options.to)}: ${options.subject}`);
     await transporter.sendMail({
       from: `"RevitaHub" <${process.env.SMTP_USER}>`,
       to: options.to,
       subject: options.subject,
       html: options.html,
     });
-    console.log(`[Email] Successfully sent to ${options.to}`);
+    console.log(`[Email] Successfully sent to ${maskEmail(options.to)}`);
     return true;
   } catch (error) {
-    console.error("[Email] Failed to send email:", error);
+    console.error("[Email] Failed to send email:", redactForLog((error as Error)?.message));
     return false;
   }
 }
@@ -149,12 +154,12 @@ export async function sendRevitaScoreApiKey(
   apiKey: string,
   organization?: string,
 ): Promise<boolean> {
-  const orgLine = organization ? `<p><strong>Organization:</strong> ${organization}</p>` : "";
+  const orgLine = organization ? `<p><strong>Organization:</strong> ${escapeHtml(organization)}</p>` : "";
   return sendEmail({
     to: email,
     subject: "Your RevitaScore API Key",
     html: `
-      <h1>Welcome to RevitaScore, ${name}!</h1>
+      <h1>Welcome to RevitaScore, ${escapeHtml(name)}!</h1>
       <p>Your free API key is ready to use.</p>
       ${orgLine}
       <div style="background: #f4f4f5; border-radius: 8px; padding: 16px; margin: 16px 0; font-family: monospace; word-break: break-all;">
@@ -215,7 +220,7 @@ export async function sendWaitlistNotification(
     html: `
       <h1>New Waitlist Signup</h1>
       <p>Someone just joined the RevitaHub beta waitlist!</p>
-      <p><strong>Email:</strong> ${subscriberEmail}</p>
+      <p><strong>Email:</strong> ${escapeHtml(subscriberEmail)}</p>
       <p><strong>Interest:</strong> ${roleLabels[role] || role}</p>
       ${messageSection}
       <p><strong>Time:</strong> ${new Date().toLocaleString()}</p>

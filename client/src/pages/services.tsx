@@ -310,10 +310,12 @@ export default function ServicesPage() {
                         <MapPin className="h-3 w-3" />
                         <span data-testid={`text-bid-zip-${bid.id}`}>{bid.zipCode}</span>
                       </span>
-                      <span className="flex items-center gap-1">
-                        <Mail className="h-3 w-3" />
-                        <span data-testid={`text-bid-email-${bid.id}`}>{bid.contactEmail}</span>
-                      </span>
+                      {bid.contactEmail && (
+                        <span className="flex items-center gap-1">
+                          <Mail className="h-3 w-3" />
+                          <span data-testid={`text-bid-email-${bid.id}`}>{bid.contactEmail}</span>
+                        </span>
+                      )}
                     </div>
 
                     <div className="mt-auto pt-2 flex items-center gap-1 text-sm font-semibold">
