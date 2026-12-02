@@ -1,124 +1,106 @@
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Building2, Users, Target, Shield, Mail, MapPin, Heart } from "lucide-react";
-import { SiX } from "react-icons/si";
-
-const values = [
-  {
-    icon: Users,
-    title: "Community First",
-    description: "Every decision we make centers on empowering local communities to own and shape their neighborhoods.",
-  },
-  {
-    icon: Shield,
-    title: "Transparency",
-    description: "Blockchain technology ensures every transaction, vote, and dividend is publicly verifiable and immutable.",
-  },
-  {
-    icon: Target,
-    title: "Impact Driven",
-    description: "We measure success not just in returns, but in jobs created, housing provided, and communities strengthened.",
-  },
-  {
-    icon: Building2,
-    title: "Sustainable Growth",
-    description: "Long-term thinking guides our approach to property selection, development, and community partnerships.",
-  },
-];
 
 export default function About() {
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
       <main className="flex-1">
-        <section className="py-16 lg:py-24 bg-muted/30">
-          <div className="mx-auto max-w-7xl px-4">
-            <div className="max-w-3xl mx-auto text-center">
-              <h1 className="text-4xl md:text-5xl font-semibold mb-6">
-                Democratizing Real Estate Investment
-              </h1>
-              <p className="text-xl text-muted-foreground leading-relaxed">
-                RevitaHub is building the infrastructure for community-owned revitalization. 
-                We believe everyone deserves the opportunity to invest in and benefit from 
-                the transformation of their neighborhoods.
-              </p>
-            </div>
+        <section className="py-16 lg:py-20 bg-muted/30 border-b">
+          <div className="mx-auto max-w-3xl px-4">
+            <h1 className="text-4xl md:text-5xl font-semibold mb-6" data-testid="text-about-title">
+              About Build Our Community
+            </h1>
+            <p className="text-lg text-muted-foreground leading-relaxed">
+              I'm Daniel. I think a county should be able to see what it's short on, homes, shops or jobs, before anyone argues about a project. Build Our Community is my proposal for how that could work, and for how neighbors could have a say in what gets built near them.
+            </p>
           </div>
         </section>
 
-        <section className="py-16 lg:py-24">
-          <div className="mx-auto max-w-7xl px-4">
-            <h2 className="text-3xl font-semibold text-center mb-12">Our Values</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              {values.map((value) => (
-                <Card key={value.title}>
-                  <CardContent className="p-6 text-center">
-                    <div className="h-12 w-12 rounded-md bg-primary/10 flex items-center justify-center mx-auto mb-4">
-                      <value.icon className="h-6 w-6 text-primary" />
-                    </div>
-                    <h3 className="font-semibold text-lg mb-2">{value.title}</h3>
-                    <p className="text-sm text-muted-foreground">{value.description}</p>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </div>
-        </section>
+        <div className="mx-auto max-w-3xl px-4 py-12 space-y-10">
+          <section data-testid="section-what-this-is">
+            <h2 className="text-2xl font-semibold mb-3">What this is</h2>
+            <p className="text-muted-foreground leading-relaxed mb-4">
+              Right now this is a proposal on paper. It is a design I'm working out in the open and asking questions about. The pieces are:
+            </p>
+            <ol className="list-decimal pl-6 space-y-2 text-muted-foreground leading-relaxed mb-4">
+              <li>A county view. Pick any county in the US and see three demand bars: homes, shops and offices, and factories, warehouses and transport.</li>
+              <li>A closer look. Zoom into census tracts in that county.</li>
+              <li>A say. People who live nearby could weigh in on what they'd like to see built.</li>
+              <li>A way to back it. Neighbors could help fund homes, storefronts and jobs near where they live.</li>
+            </ol>
+            <p className="text-muted-foreground leading-relaxed">
+              Homes, storefronts and local shops, and jobs come first.
+            </p>
+          </section>
 
-        <section id="team" className="py-16 lg:py-24 bg-muted/30">
-          <div className="mx-auto max-w-7xl px-4">
-            <div className="max-w-3xl mx-auto text-center">
-              <h2 className="text-3xl font-semibold mb-4">Built with Purpose</h2>
-              <p className="text-lg text-muted-foreground mb-8">
-                RevitaHub is a <strong className="text-foreground">Build Our Community, LLC</strong> project, 
-                created to give everyday people a stake in transforming their neighborhoods.
-              </p>
-              <Card className="border-glow">
-                <CardContent className="p-8">
-                  <div className="flex items-center justify-center gap-3 mb-4">
-                    <Heart className="h-6 w-6 text-primary" />
-                    <span className="text-xl font-semibold">Our Mission</span>
-                  </div>
-                  <p className="text-muted-foreground leading-relaxed mb-6">
-                    We believe that community wealth-building shouldn't be limited to those who can 
-                    afford traditional real estate investments. By lowering the barrier to $12.50, 
-                    we're making property ownership accessible to the ~231,000 adults in Cherokee County 
-                    and similar communities across America.
-                  </p>
-                  <Button variant="outline" asChild>
-                    <a href="https://x.com/RevitaHub" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2">
-                      <SiX className="h-4 w-4" />
-                      Follow Our Journey
-                    </a>
-                  </Button>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-        </section>
+          <section data-testid="section-where-bars-come-from">
+            <h2 className="text-2xl font-semibold mb-3">Where the bars come from</h2>
+            <p className="text-muted-foreground leading-relaxed mb-4">
+              In 1969, Jay Forrester of MIT published Urban Dynamics. His idea was that a city's housing, its businesses and its jobs are not three separate piles. They pull on each other. The bars are my adaptation of those loops, pointed at free public data from the Census Bureau (the American Community Survey, 2020 to 2024, and County Business Patterns, 2023).
+            </p>
+            <p className="text-muted-foreground leading-relaxed">
+              They are not Forrester's equations run as he wrote them. The weights inside each bar are my choices, not his. Splitting business space into shops-and-offices versus factories-warehouses-transport is also mine; Forrester sorted businesses by age.
+            </p>
+          </section>
 
-        <section id="contact" className="py-16 lg:py-24">
-          <div className="mx-auto max-w-7xl px-4">
-            <div className="max-w-2xl mx-auto text-center">
-              <h2 className="text-3xl font-semibold mb-4">Get in Touch</h2>
-              <p className="text-muted-foreground mb-8">
-                Have questions about our platform or interested in partnering? We'd love to hear from you.
-              </p>
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                <Button size="lg" className="flex items-center gap-2" data-testid="button-contact-email">
-                  <Mail className="h-5 w-5" />
-                  hello@revitahub.com
-                </Button>
-                <Button variant="outline" size="lg" className="flex items-center gap-2" data-testid="button-contact-location">
-                  <MapPin className="h-5 w-5" />
-                  Atlanta, Georgia
-                </Button>
-              </div>
-            </div>
-          </div>
-        </section>
+          <section data-testid="section-how-to-read">
+            <h2 className="text-2xl font-semibold mb-3">How to read a bar</h2>
+            <p className="text-muted-foreground leading-relaxed mb-4">
+              A bar is a ranking, not an amount. Uses this county's own public data, compared with all US counties. Each bar shows how this county ranks against all US counties; it is not a count or dollar amount of demand.
+            </p>
+            <p className="text-muted-foreground leading-relaxed mb-4">
+              Once you zoom into a census tract, the comparison changes. Comparison group: tracts in this county.
+            </p>
+            <p className="text-muted-foreground leading-relaxed mb-4">
+              Where there isn't enough data, the bar says "Not scorable: not enough data." It does not guess and it does not borrow numbers from another county.
+            </p>
+            <p className="text-muted-foreground leading-relaxed">
+              The homes bar has three parts, called Housing group A, Housing group B and Housing group C. Each one: Model housing group based on home costs and area-level resident measures (job types, unemployment and poverty rates). It describes the area as a whole, not any person, household or home.
+            </p>
+          </section>
+
+          <section data-testid="section-cant-tell">
+            <h2 className="text-2xl font-semibold mb-3">What the bars can't tell you</h2>
+            <ul className="list-disc pl-6 space-y-2 text-muted-foreground leading-relaxed">
+              <li>They use survey estimates, and small areas have large margins of error.</li>
+              <li>Jobs data leaves out government, self-employed people and farms.</li>
+              <li>Some useful things, like local commercial tax rates, are not free nationwide, so they are left out.</li>
+              <li>They say nothing about floodplains, sewer lines, a plant about to close, or what your neighbors already know.</li>
+              <li>They are not an appraisal, a valuation, a score for any project, or advice.</li>
+              <li>Forrester built a stylized 1969 model of a city. It is a way of asking questions, not a forecast.</li>
+            </ul>
+          </section>
+
+          <section data-testid="section-strongest-objection">
+            <h2 className="text-2xl font-semibold mb-3">The strongest objection</h2>
+            <p className="text-muted-foreground leading-relaxed">
+              A ranking against other counties is not a measure of need, and a 1969 model with my own weights on top borrows more authority than it has earned. I haven't seen a test of these county bars against later building or permits. So treat the bars as a question to bring to a table, not an answer that ends the discussion.
+            </p>
+          </section>
+
+          <section data-testid="section-say-could-work">
+            <h2 className="text-2xl font-semibold mb-3">How a say could work (proposed)</h2>
+            <p className="text-muted-foreground leading-relaxed mb-4">
+              In the proposed design, votes would carry different weight: 1.5 for verified county residents, 1.0 for other people in the same state, and 0.75 for other people in the US. That is a proposal, not something the site does today.
+            </p>
+            <p className="text-sm font-medium" data-testid="text-disclaimer">
+              Educational. Proposed design, not live, not an offer.
+            </p>
+          </section>
+
+          <section data-testid="section-where-started">
+            <h2 className="text-2xl font-semibold mb-3">Where it started</h2>
+            <p className="text-muted-foreground leading-relaxed">
+              The idea began in Cherokee County, Georgia. The plan is for any county in the US.
+            </p>
+          </section>
+
+          <section data-testid="section-questions">
+            <h2 className="text-2xl font-semibold mb-3">Questions</h2>
+            <p className="text-muted-foreground leading-relaxed">Read the FAQ for short answers.</p>
+          </section>
+        </div>
       </main>
       <Footer />
     </div>

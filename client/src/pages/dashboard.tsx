@@ -39,7 +39,7 @@ function getAchievements(holdings: TokenHolding[], totalTokens: number, totalVot
   return [
     {
       id: "first-investment",
-      title: "First Investment",
+      title: "First project backed",
       description: "Make your first token purchase",
       icon: DollarSign,
       category: "investment",
@@ -51,7 +51,7 @@ function getAchievements(holdings: TokenHolding[], totalTokens: number, totalVot
     {
       id: "diversified-portfolio",
       title: "Diversified Portfolio",
-      description: "Invest in 3 different properties",
+      description: "Help fund or back 3 proposed projects",
       icon: Target,
       category: "investment",
       earned: propertyCount >= 3,
@@ -104,7 +104,7 @@ function getAchievements(holdings: TokenHolding[], totalTokens: number, totalVot
     },
     {
       id: "whale-investor",
-      title: "Whale Investor",
+      title: "Community backer",
       description: "Own 500+ tokens total",
       icon: Star,
       category: "milestone",
@@ -127,7 +127,7 @@ function getAchievements(holdings: TokenHolding[], totalTokens: number, totalVot
 }
 
 const CATEGORY_LABELS: Record<Achievement["category"], string> = {
-  investment: "Investment",
+  investment: "Projects",
   community: "Community",
   governance: "Governance",
   milestone: "Milestone",
@@ -228,10 +228,7 @@ function BuilderLeagueCard({
             <div>
               <p className="text-xs text-muted-foreground">Builder Rank</p>
               <div className="flex items-center gap-2 flex-wrap">
-                <p className="text-lg font-semibold">#{profile.rank}</p>
-                <Badge variant="outline" className={rankBadge.color}>
-                  {rankBadge.label}
-                </Badge>
+                <p className="text-sm text-muted-foreground">Score coming soon</p>
               </div>
             </div>
           </div>
@@ -242,7 +239,7 @@ function BuilderLeagueCard({
             </div>
             <div>
               <p className="text-xs text-muted-foreground">Total Score</p>
-              <p className="text-lg font-semibold">{profile.totalScore.toLocaleString()}</p>
+              <p className="text-sm text-muted-foreground">Score coming soon</p>
             </div>
           </div>
 
@@ -262,35 +259,14 @@ function BuilderLeagueCard({
             </div>
             <div>
               <p className="text-xs text-muted-foreground">Best City</p>
-              <p className="text-sm font-semibold truncate">{profile.bestCityName}</p>
-              <p className="text-xs text-muted-foreground">Rank #{profile.bestCityRank}</p>
+              <p className="text-sm text-muted-foreground">Score coming soon</p>
             </div>
           </div>
         </div>
 
-        {profile.bonusAPR > 0 && (
-          <div className="mt-4 p-3 rounded-md bg-primary/5 border border-primary/20 flex items-center gap-3" data-testid="text-bonus-apr">
-            <Star className="h-5 w-5 text-primary flex-shrink-0" />
-            <div>
-              <p className="text-sm font-medium">Season Bonus Active</p>
-              <p className="text-xs text-muted-foreground">
-                Your best city is in the top 50 — you earn <span className="text-primary font-semibold">+{profile.bonusAPR}% APR</span> bonus this season
-              </p>
-            </div>
-          </div>
-        )}
-
-        {profile.bonusAPR === 0 && (
-          <div className="mt-4 p-3 rounded-md bg-muted/30 border flex items-center gap-3" data-testid="text-no-bonus-apr">
-            <Star className="h-5 w-5 text-muted-foreground flex-shrink-0" />
-            <div>
-              <p className="text-sm font-medium text-muted-foreground">Season Bonus</p>
-              <p className="text-xs text-muted-foreground">
-                Get your best city into the top 50 to earn +0.75% APR bonus
-              </p>
-            </div>
-          </div>
-        )}
+        <div className="mt-4 p-3 rounded-md bg-muted/30 border" data-testid="text-builder-score-coming-soon">
+          <p className="text-sm text-muted-foreground">Score coming soon. Educational. Proposed design, not live, not an offer.</p>
+        </div>
       </CardContent>
     </Card>
   );
@@ -336,7 +312,7 @@ function RefundRequestSection({ holdings, user }: { holdings: TokenHolding[]; us
             Refund Requests
           </CardTitle>
           <CardDescription>
-            Request a refund for unfunded properties. Refunds include 3% APR compensation.
+            Request a refund for unfunded properties. Educational. Proposed design, not live, not an offer.
           </CardDescription>
         </div>
         <Link href="/transfers">
@@ -359,19 +335,11 @@ function RefundRequestSection({ holdings, user }: { holdings: TokenHolding[]; us
                 <div className="min-w-0">
                   <p className="font-medium text-sm">Property #{holding.offeringId.slice(0, 8)}</p>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    {holding.tokenCount} tokens @ ${parseFloat(holding.averagePurchasePrice || "0").toFixed(2)}/token
+                    {holding.tokenCount} tokens (proposed)
                   </p>
-                  <div className="flex items-center gap-3 mt-1 flex-wrap">
-                    <span className="text-xs text-muted-foreground">
-                      Original: ${originalAmount.toFixed(2)}
-                    </span>
-                    <span className="text-xs text-primary font-medium">
-                      +${interest.toFixed(2)} interest (3% APR)
-                    </span>
-                    <span className="text-sm font-semibold" data-testid={`text-refund-total-${index}`}>
-                      Total: ${total.toFixed(2)}
-                    </span>
-                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Educational. Proposed design, not live, not an offer.
+                  </p>
                 </div>
                 <Button
                   variant="outline"
@@ -451,9 +419,9 @@ export default function Dashboard() {
         <div className="mx-auto max-w-7xl px-4 py-8">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
             <div>
-              <h1 className="text-3xl font-semibold mb-2">Investor Dashboard</h1>
+              <h1 className="text-3xl font-semibold mb-2">Your dashboard</h1>
               <p className="text-muted-foreground">
-                Track your investments, earnings, and community impact
+                Track projects you help fund or back, and your community impact
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -527,7 +495,7 @@ export default function Dashboard() {
                 <TabsList>
                   <TabsTrigger value="portfolio" data-testid="tab-portfolio">Portfolio</TabsTrigger>
                   <TabsTrigger value="transactions" data-testid="tab-transactions">Transactions</TabsTrigger>
-                  <TabsTrigger value="dividends" data-testid="tab-dividends">Dividends</TabsTrigger>
+                  <TabsTrigger value="updates" data-testid="tab-updates">Updates</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="portfolio">
@@ -538,15 +506,15 @@ export default function Dashboard() {
                   <TransactionHistory />
                 </TabsContent>
 
-                <TabsContent value="dividends">
+                <TabsContent value="updates">
                   <Card>
                     <CardHeader>
-                      <CardTitle>Dividend History</CardTitle>
-                      <CardDescription>Your earnings from property investments</CardDescription>
+                      <CardTitle>Project updates</CardTitle>
+                      <CardDescription>Educational. Proposed design, not live, not an offer.</CardDescription>
                     </CardHeader>
                     <CardContent>
                       <div className="text-center py-8 text-muted-foreground">
-                        No dividends yet. Dividends are distributed quarterly once properties are operational.
+                        No project updates yet.
                       </div>
                     </CardContent>
                   </Card>
@@ -559,28 +527,13 @@ export default function Dashboard() {
 
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-lg">Investor Protection</CardTitle>
-                  <CardDescription>Your investment is protected</CardDescription>
+                  <CardTitle className="text-lg">If a project does not go forward</CardTitle>
+                  <CardDescription>Educational. Proposed design, not live, not an offer.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3 text-sm">
-                  <div className="flex items-start gap-2">
-                    <Badge variant="outline" className="mt-0.5">100%</Badge>
-                    <p className="text-muted-foreground">
-                      Full funding required for loan issuance. If not met within 1 year, you receive a full refund plus 3% APR.
-                    </p>
-                  </div>
-                  <div className="flex items-start gap-2">
-                    <Badge variant="outline" className="mt-0.5">3% APR</Badge>
-                    <p className="text-muted-foreground">
-                      Compensation on refunds if the property fails to meet its funding goal.
-                    </p>
-                  </div>
-                  <div className="flex items-start gap-2">
-                    <Badge variant="outline" className="mt-0.5">Transfer</Badge>
-                    <p className="text-muted-foreground">
-                      Option to transfer your shares to another investor instead of receiving a refund.
-                    </p>
-                  </div>
+                  <p className="text-muted-foreground">
+                    The proposed design includes a way to request a refund or transfer a holding to another resident if a project does not go forward. This is not a live offer and is not a promise of a return.
+                  </p>
                 </CardContent>
               </Card>
             </div>
@@ -592,18 +545,18 @@ export default function Dashboard() {
                 <Wallet className="h-5 w-5 text-primary" />
                 My Holdings
               </CardTitle>
-              <CardDescription>Per-property token breakdown with phase multipliers</CardDescription>
+              <CardDescription>Per-property token breakdown by funding phase</CardDescription>
             </CardHeader>
             <CardContent>
               {holdings.length > 0 ? (
                 <div className="space-y-3">
                   {holdings.map((h, index) => {
                     const phase = (h as any).purchasePhase || "county";
-                    const multiplierMap: Record<string, { label: string; value: number; color: string }> = {
-                      county: { label: "County", value: 1.5, color: "text-green-500" },
-                      state: { label: "State", value: 1.25, color: "text-blue-500" },
-                      national: { label: "National", value: 1.0, color: "text-purple-500" },
-                      international: { label: "International", value: 0.75, color: "text-amber-500" },
+                    const multiplierMap: Record<string, { label: string; color: string }> = {
+                      county: { label: "County funding phase", color: "text-green-500" },
+                      state: { label: "State funding phase", color: "text-blue-500" },
+                      national: { label: "National funding phase", color: "text-purple-500" },
+                      international: { label: "International funding phase", color: "text-amber-500" },
                     };
                     const phaseInfo = multiplierMap[phase] || multiplierMap.county;
                     const tokenValue = h.tokenCount * parseFloat(h.averagePurchasePrice || "0");
@@ -624,9 +577,6 @@ export default function Dashboard() {
                               <Badge variant="outline" className="text-xs">
                                 {phaseInfo.label}
                               </Badge>
-                              <span className={`text-xs font-semibold ${phaseInfo.color}`}>
-                                {phaseInfo.value}x voting
-                              </span>
                             </div>
                           </div>
                         </div>
@@ -635,8 +585,8 @@ export default function Dashboard() {
                           <p className="text-xs text-muted-foreground">
                             ${tokenValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </p>
-                          <p className="text-xs text-primary">
-                            {Math.round(h.tokenCount * phaseInfo.value)} voting power
+                          <p className="text-xs text-muted-foreground">
+                            Educational. Proposed design, not live, not an offer.
                           </p>
                         </div>
                       </div>
@@ -648,7 +598,7 @@ export default function Dashboard() {
                   <Wallet className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
                   <p className="text-muted-foreground mb-1">No holdings yet</p>
                   <p className="text-xs text-muted-foreground mb-4">
-                    Purchase tokens to see your per-property breakdown with phase multipliers
+                    Help fund or back a proposed project to see holdings here. Educational. Proposed design, not live, not an offer.
                   </p>
                   <Button asChild size="sm" data-testid="button-browse-properties">
                     <a href="/properties">Browse Properties</a>
