@@ -163,6 +163,21 @@ export async function registerRoutes(
     });
   });
 
+  // Disabled for the site copy cleanup: these routes return 404 before any purchase, payment or
+  // Stripe event logic runs. The original handlers below are left in place but are not reached.
+  app.all(
+    [
+      "/api/purchases",
+      "/api/purchases/check-eligibility",
+      "/api/purchase",
+      "/api/purchase/confirm",
+      "/api/webhooks/stripe",
+    ],
+    (_req: Request, res: Response) => {
+      res.status(404).json({ error: "Not found" });
+    },
+  );
+
   app.post("/api/purchases/check-eligibility", async (req: Request, res: Response) => {
     const { userId, phaseId, tokenCount } = req.body;
     

@@ -13,7 +13,7 @@ export function serveStatic(app: Express) {
   app.use(express.static(distPath));
 
   // Removed public routes: plain 404 (no redirect). The client renders the not-found page.
-  const removedRoutes = /^\/(invest|tokenize|properties|explore|litepaper)\/?$/i;
+  const removedRoutes = /^\/(invest|tokenize|explore|litepaper|properties(\/[^/]+)?)\/?$/i;
   app.use((req, res, next) => {
     if (req.method === "GET" && removedRoutes.test(req.path)) {
       res.status(404).sendFile(path.resolve(distPath, "index.html"));

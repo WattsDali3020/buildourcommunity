@@ -139,7 +139,6 @@ export default function BusinessLayer() {
 {`GET /api/properties
 GET /api/properties/:id
 GET /api/offerings/:propertyId
-POST /api/purchase
 POST /api/proposals/:id/vote
 GET /api/holdings`}
                       </pre>

@@ -6,7 +6,6 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { WalletProvider } from "@/components/WalletProvider";
 import Home from "@/pages/home";
-import PropertyDetail from "@/pages/property-detail";
 import Governance from "@/pages/governance";
 import Community from "@/pages/community";
 import Participate from "@/pages/participate";
@@ -39,7 +38,6 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
-      <Route path="/properties/:id" component={PropertyDetail} />
       <Route path="/governance" component={Governance} />
       <Route path="/community" component={Community} />
       <Route path="/participate" component={Participate} />
