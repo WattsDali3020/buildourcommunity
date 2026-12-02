@@ -92,15 +92,21 @@ export const COPY = {
     "Corrections: If you own property in the area shown and believe the inputs or a source listing were applied to the wrong geography or are out of date, request a review by opening a GitHub issue (requires a GitHub account) at " + CORRECTIONS_URL + ". We do not publish owner names. We may show \u201cNot scorable\u201d while a report is under review.",
 } as const;
 
-/** Legal L44: "[PROJECT or ANALOG] — run ID [county-rci-YYYYMMDD-rNN] — [date, America/New_York]. Comparison group: all US counties, [source, vintage]." */
+/** Hub R1-2 (Dec 1, 2026 11:22 PM ET): real-county outputs are labeled COUNTY RUN, not ANALOG (Daniel's Dec 1 rule: PROJECT, ANALOG or
+ *  COUNTY RUN plus a run ID). Display-side only: county_rci.json is byte-identical; its meta.run_kind still reads "ANALOG" until the
+ *  deferred data/meta PR. Shown as "Run label: COUNTY RUN, county-rci-20261201-r02 — Dec 1, 2026 (America/New_York). Comparison group: ..." */
+export const COUNTY_RUN_KIND = "COUNTY RUN";
 export function runLabel(meta: Pick<CountyRciMeta, "run_id" | "run_kind" | "run_date">): string {
   const [y, m, d] = meta.run_date.split("-").map(Number);
   const date = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
-  return `${meta.run_kind} \u2014 run ID ${meta.run_id} \u2014 ${date} (America/New_York). Comparison group: all US counties, American Community Survey 2020-2024 and County Business Patterns 2019 and 2023.`;
+  return `${COUNTY_RUN_KIND}, ${meta.run_id} \u2014 ${date} (America/New_York). Comparison group: all US counties, American Community Survey 2020-2024 and County Business Patterns 2019 and 2023.`;
 }
 
 // Builder-added method notes (NOT Legal text; flagged in the PR). Peer-relative scores need these to be accurate.
 export const METHOD_NOTES = {
+  // Changelog (hub R1-2): declares the label-only change on the page.
+  changelog:
+    "Label change, December 1, 2026: county figures are now labeled COUNTY RUN instead of ANALOG (run ID county-rci-20261201-r02). This is a label change only; no figure changed.",
   scale:
     "Scale: 0 to 100, 50 is the typical county. Two standard deviations from typical reach 0 or 100. For storefronts and industrial sites the headline blends two readings equally: resident workers of that kind compared with local jobs of that kind, and local job growth from 2019 to 2023. It is not a forecast.",
   engine:
