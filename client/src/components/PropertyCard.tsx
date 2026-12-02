@@ -23,7 +23,7 @@ export interface Property {
   tokensSold: number;
   fundingGoal: number;
   fundingRaised: number;
-  projectedROI: number;
+  projectedROI?: number;
   communityBenefits: string[];
   phase?: string;
   engagementPercent?: number;
@@ -186,13 +186,7 @@ export function PropertyCard({ property }: { property: Property }) {
           />
         </div>
 
-        <div className="grid grid-cols-3 gap-2 text-center mb-3">
-          <div className="p-2 rounded-lg bg-muted/50">
-            <div className="text-[10px] text-muted-foreground uppercase tracking-wide">Token</div>
-            <div className="font-bold text-sm" data-testid={`text-token-price-${property.id}`}>
-              ${property.tokenPrice}
-            </div>
-          </div>
+        <div className="grid grid-cols-2 gap-2 text-center mb-3">
           <div className="p-2 rounded-lg bg-muted/50">
             <div className="text-[10px] text-muted-foreground uppercase tracking-wide">Type</div>
             <div className="font-bold text-sm" data-testid={`text-property-type-${property.id}`}>

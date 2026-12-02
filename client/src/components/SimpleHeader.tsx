@@ -8,11 +8,9 @@ import type { User } from "@shared/schema";
 
 const publicNavLinks = [
   { href: "/", label: "Home" },
-  { href: "/explore", label: "Explore" },
   { href: "/community", label: "Community" },
   { href: "/participate", label: "Participate" },
   { href: "/learn", label: "Learn" },
-  { href: "/invest", label: "Invest" },
 ];
 
 export function SimpleHeader() {
@@ -29,7 +27,7 @@ export function SimpleHeader() {
         <div className="flex h-16 items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2" data-testid="link-home">
             <Building2 className="h-7 w-7 text-primary" />
-            <span className="text-lg font-semibold tracking-tight">RevitaHub</span>
+            <span className="text-lg font-semibold tracking-tight">Build Our Community</span>
           </Link>
 
           <nav className="hidden md:flex items-center gap-6">
