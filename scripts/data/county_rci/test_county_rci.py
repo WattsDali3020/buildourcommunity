@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests for the county R/C/I build. Run: python3 -m unittest scripts/data/county_rci/test_county_rci.py -v  (from repo root)
-Golden: the Modeler's expected values (golden_v1_test_output_lines.txt = v1 lines; golden_v1_1_test_output_lines.txt = v1.1 lines 59-75 of county_demand_bars_20261201/test_output.txt, spec sha 20dd7b3b) for
+Golden: the Modeler's expected values. Authority = golden_v1_2_test_output_lines.txt (v1.2 block, lines 74-94 of county_demand_bars_20261201/test_output.txt sha 00501b17, spec v1.2 sha afd33e43).
+R and the housing bars are unchanged since v1 (golden_v1_test_output_lines.txt). golden_v1_1_test_output_lines.txt is superseded (kept for history; not tested). For
 FIPS 13057, 26163, 54047, 13121. Inputs-dependent tests skip when the pinned input files are not on this machine."""
 import ast, hashlib, json, os, re, unittest, tempfile
 
@@ -10,6 +11,7 @@ OUT = os.path.join(ROOT, "client", "public", "data", "county-rci")
 ACS_DIR = os.environ.get("ACS_DIR", "/workspace/artifacts/builds/nationwide_data_20261201/raw/acs")
 CBP_ZIP = os.environ.get("CBP_ZIP", "/workspace/urban-dynamics/data/ri/raw/cbp/cbp23co.zip")
 CBP19_ZIP = os.environ.get("CBP19_ZIP", "/workspace/artifacts/research/county_demand_bars_20261201/sources/cbp19co.zip")
+C24070 = os.environ.get("C24070", "/workspace/artifacts/research/county_demand_bars_20261201/sources/acsdt5y2024-c24070.dat")
 BND_ZIP = os.environ.get("BND_ZIP", "/workspace/artifacts/builds/county_demand_bars_plan_20261201/evidence/cb_2024_us_county_20m.zip")
 BANNED = [r"\binvest", r"\breturns?\b", r"\bROI\b", r"\bAPR\b", r"\byield\b", r"\bdividend", r"\bprices?\b", r"\btokens?\b", r"\bprofit\b",
           r"\bblight", r"\bslum\b", r"\bdistressed\b", r"\bangier\b", r"sign[- ]?up", r"\bwaitlist\b", r"\$\s?\d"]
@@ -31,6 +33,20 @@ def golden11():
             g[cur][m.group(1)] = dict(w=int(m.group(2)), z1=float(m.group(3)), pct=float(m.group(4)), gr=int(m.group(5)), z2=float(m.group(6)), ann=float(m.group(7)))
     return g
 
+def golden12():
+    g, cur = {}, None
+    for l in open(os.path.join(HERE, "golden_v1_2_test_output_lines.txt")):
+        m = re.match(r"\s+(\d{5}) .*?: R=(\d+) \(test: unclipped ([\d.]+), without UH ([\d.]+)\) C=(\d+) I=(\d+) JOB_CENTER=(True|False) \(W/J=([\d.]+)\) LOW_N=(\[.*?\])", l)
+        if m:
+            cur = m.group(1); g[cur] = dict(R=int(m.group(2)), hC=int(m.group(5)), hI=int(m.group(6)), jc=m.group(7) == "True", wj=float(m.group(8)), low=ast.literal_eval(m.group(9)))
+            continue
+        m = re.match(r"\s+([CI]): workers (\d+) \| growth (\d+) \(ann (-?[\d.]+); top driver (\{.*\})\)", l)
+        if m and cur:
+            g[cur][m.group(1)] = dict(w=int(m.group(2)), gr=int(m.group(3)), ann=float(m.group(4)), drv=ast.literal_eval(m.group(5))); continue
+        m = re.match(r"\s+raw (\{.*\})", l)
+        if m and cur: g[cur]["raw"] = ast.literal_eval(m.group(1))
+    return g
+
 def golden():
     g = {}
     for l in open(os.path.join(HERE, "golden_v1_test_output_lines.txt")):
@@ -44,36 +60,36 @@ DATA = json.load(open(os.path.join(OUT, "county_rci.json")))
 BY = {c["g"]: c for c in DATA["counties"]}
 
 class Golden(unittest.TestCase):
-    def test_four_counties_match_modeler_output(self):
+    def test_R_and_housing_bars_unchanged_since_v1(self):
         g = golden(); self.assertEqual(sorted(g), ["13057", "13121", "26163", "54047"])
         for fips, e in g.items():
             c = BY[fips]
             self.assertEqual(round(c["R"]), e["R"], fips)
-            self.assertAlmostEqual(c["LR_C"], e["LC"], places=3, msg=fips); self.assertAlmostEqual(c["LR_I"], e["LI"], places=3, msg=fips)
-            self.assertEqual(c["w"], [int(e["raw"]["W_C"]), int(e["raw"]["J_C"]), int(e["raw"]["W_I"]), int(e["raw"]["J_I"])], fips)
             for k, v in e["hs"].items(): self.assertAlmostEqual(c["b"][k][0], v, places=3, msg=fips + k)
 
-    def test_v1_1_headlines_and_sub_bars_match_modeler_output(self):
-        g = golden11(); self.assertEqual(sorted(g), ["13057", "13121", "26163", "54047"])
+    def test_v1_2_headlines_sub_bars_drivers_match_modeler_output(self):
+        g = golden12(); self.assertEqual(sorted(g), ["13057", "13121", "26163", "54047"])
         for fips, e in g.items():
             c = BY[fips]
             self.assertEqual(round(c["R"]), e["R"], fips); self.assertEqual(round(c["C"]), e["hC"], fips); self.assertEqual(round(c["I"]), e["hI"], fips)
             self.assertEqual(bool(c.get("job_center")), e["jc"], fips); self.assertAlmostEqual(c["wj"][0] / c["wj"][1], e["wj"], places=3, msg=fips)
             self.assertEqual(c.get("low_n", []), e["low"], fips)
+            r = e["raw"]; self.assertEqual(c["w"], [round(r["W_C"]), r["J_C"], round(r["W_I"]), r["J_I"]], fips)
+            self.assertEqual(c["wj"], [round(r["W_cov_total"]), r["J_total"]], fips); self.assertEqual(c.get("dc", 0), r["data_center_jobs_removed"], fips)
             for k in "CI":
-                w, gr = c[k + "w"], c[k + "g"]; ex = e[k]
-                self.assertEqual(round(w[0]), ex["w"], fips + k); self.assertAlmostEqual(w[1], ex["z1"], places=3); self.assertAlmostEqual(w[2], ex["pct"], places=1)
-                self.assertEqual(round(gr[0]), ex["gr"], fips + k); self.assertAlmostEqual(gr[1], ex["z2"], places=3); self.assertAlmostEqual(gr[3], ex["ann"], places=4)
+                w, gr, d, ex = c[k + "w"], c[k + "g"], c[k + "d"], e[k]
+                self.assertEqual(round(w[0]), ex["w"], fips + k); self.assertEqual(round(gr[0]), ex["gr"], fips + k); self.assertAlmostEqual(gr[3], ex["ann"], places=4)
+                self.assertEqual(d, [ex["drv"]["naics2"], ex["drv"]["job_change"], ex["drv"]["net_change"], ex["drv"]["noise_flag_2023"]], fips + k)
 
-    def test_counts_match_spec_v1_1(self):  # growth null C 91 / I 173; JOB_CENTER 196 (test_output.txt v1.1)
+    def test_counts_match_spec_v1_2(self):  # test_output.txt v1.2: C null 91, I null 145, JOB_CENTER 206, US ratio 0.9678, cut 0.7742
         cs = DATA["counties"]
-        self.assertEqual(sum(c["Cg"][0] is None for c in cs), 91); self.assertEqual(sum(c["Ig"][0] is None for c in cs), 173)
-        self.assertEqual(sum(bool(c.get("job_center")) for c in cs), 196)
+        self.assertEqual(sum(bool(c.get("job_center")) for c in cs), 206)
+        self.assertEqual(DATA["meta"]["national_private_workers_per_job"], 0.9678); self.assertEqual(DATA["meta"]["job_center_cut"], 0.7742)
 
-    def test_null_counts_match_spec(self):  # spec s.7 item 6: R 0, C 80, I 145 nulls of 3,222
+    def test_null_counts_match_spec(self):  # v1.2: R 0, C 91, I 145 nulls of 3,222
         n = len(DATA["counties"]); self.assertEqual(n, 3222)
         self.assertEqual(sum(c["R"] is None for c in DATA["counties"]), 0)
-        self.assertEqual(sum(c["C"] is None for c in DATA["counties"]), 80)
+        self.assertEqual(sum(c["C"] is None for c in DATA["counties"]), 91)
         self.assertEqual(sum(c["I"] is None for c in DATA["counties"]), 145)
 
 class Integrity(unittest.TestCase):
@@ -128,13 +144,13 @@ class Integrity(unittest.TestCase):
         src = open(os.path.join(HERE, "build_county_rci.py")).read()
         self.assertIn("for i in (9, 10, 11)", src); self.assertNotIn("(8, 9, 10, 11)", src)
 
-@unittest.skipUnless(os.path.exists(os.path.join(ACS_DIR, "acsdt5y2024-b01003.dat")) and os.path.exists(CBP_ZIP) and os.path.exists(CBP19_ZIP) and os.path.exists(BND_ZIP), "pinned inputs not on this machine")
+@unittest.skipUnless(os.path.exists(os.path.join(ACS_DIR, "acsdt5y2024-b01003.dat")) and os.path.exists(CBP_ZIP) and os.path.exists(CBP19_ZIP) and os.path.exists(C24070) and os.path.exists(BND_ZIP), "pinned inputs not on this machine")
 class Rebuild(unittest.TestCase):
     def test_rebuild_is_byte_identical(self):
         import sys; sys.path.insert(0, HERE)
         import build_county_rci as b
         with tempfile.TemporaryDirectory() as d:
-            b.build(ACS_DIR, CBP_ZIP, BND_ZIP, d, CBP19_ZIP)
+            b.build(ACS_DIR, CBP_ZIP, BND_ZIP, d, CBP19_ZIP, C24070)
             for f in ("county_rci.json", "county_rci_detail.json", "counties.geojson", "MANIFEST.json"):
                 self.assertEqual(sha(os.path.join(d, f)), sha(os.path.join(OUT, f)), f)
 

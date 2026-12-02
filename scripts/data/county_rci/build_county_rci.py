@@ -7,18 +7,23 @@ Implements the Forrester Systems Modeler's county spec (equation_spec.md section
 reference script county_bars_recompute.py) with Daniel's UNMODIFIED engine engine/forrester.py (sha256 pinned).
 
   R = 50 + 50 * mean(housing_premium, housing_worker, housing_underemployed)    (engine bar scores, each in [-1,1]; null if any is null)
-  C, I (spec v1.1, AP-8) = two sub-bars and a headline:
-      sub-bar 1 "local workers looking for this kind of job" = 50 + 50*clip(z(ln LR_s)/2), LR_C = commercial-type resident workers / commercial-sector CBP jobs,
-                LR_I = production/transport resident workers (C24010_034+070) / CBP jobs in NAICS 31-33, 42, 48-49
-      sub-bar 2 "job growth here" = 50 + 50*clip(z(g_s)/2), g_s = ln(J_s,2023 / J_s,2019) / 4   (CBP 2019 -> 2023)
+  C, I (spec v1.2: AP-8 sub-bars, AP-18 sector split, AP-19 worker coverage) = two sub-bars and a headline:
+      J_C = CBP 2023 jobs NAICS 44-45, 51 (minus 518210 data centers), 52-56, 61, 62, 71, 72, 81     "Shops, offices & services"
+      J_I = CBP 2023 jobs NAICS 31-33, 42, 48-49                                                     "Factories, warehouses & trucking"
+      W_s = ACS C24070 private company + own-incorporated self-employed + private not-for-profit workers by industry
+            (lines 16-56; excludes government, unincorporated self-employed, public administration);
+            W_I = manufacturing + wholesale + transportation/warehousing/utilities x J_48-49 / (J_48-49 + J_22)
+      sub-bar 1 "local workers needing jobs here" = 50 + 50*clip(z(ln W_s/J_s)/2)
+      sub-bar 2 "job growth here" = 50 + 50*clip(z(g_s)/2), g_s = ln(J_s,2023 / J_s,2019) / 4, same split both years
       headline = 50 + 50*clip((0.5*z1 + 0.5*z2)/sum_w_avail/2); one sub-bar missing -> renormalise; both missing -> null
-      JOB_CENTER badge when all employed residents / all CBP 2023 jobs < 1.  Growth is null where the county FIPS differs across CBP vintages (no crosswalk).
+      JOB_CENTER badge when private workers / all CBP 2023 jobs < 0.8 x the US ratio. Growth driver = NAICS2 with the largest
+      absolute 2019-2023 job change, with its CBP 2023 noise flag. Growth is null where the county FIPS differs across CBP vintages.
   Peers = every county-equivalent in the ACS 2020-2024 table (3,222). z = engine peer_stats / zscore (population SD).
   LOW_N flag when J_C or J_I < 500 jobs (flag only; the number is not changed).
   Nine-bar drill-down = the engine's own bars on the same inputs.
 
 INPUTS (sha256 pinned): ACS 2020-2024 table-based summary file .dat (county rows, SUMLEVEL 050) for B01003 B19301 C24010 B25024 B25034
-  B25001 B25002 B23025 B17001 B25064; CBP 2023 cbp23co.zip; CBP 2019 cbp19co.zip (growth only); Census cartographic boundary cb_2024_us_county_20m.zip (display only).
+  B25001 B25002 B23025 B17001 B25064, plus C24070 (workers by industry and class); CBP 2023 cbp23co.zip; CBP 2019 cbp19co.zip (growth only); Census cartographic boundary cb_2024_us_county_20m.zip (display only).
 
 RULES: any missing or <= 0 input -> null with a reason code, never a guess. Census sentinels (<= -111111111) -> null. CBP size-class cell 'N'
   (withheld) -> 0 and sectors absent from the CBP file -> 0 (Modeler AP-3 / AP-4; judgment, listed in the page's method notes). The tax rate has no
@@ -29,11 +34,14 @@ import argparse, csv, hashlib, importlib.util, io, json, math, os, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ENGINE_PATH = os.path.join(HERE, "engine", "forrester.py")
+SPEC_SHA256 = "afd33e438973b13fc3345dec298affb07bf540d16202c77ccaa672d605f1f952"   # equation_spec.md v1.2
 ENGINE_SHA256 = "5b40dbf96120472ba31d2c29a58fbc12871c3e59a3bb3eac7009f8733140364d"
 ACS_TABLES = ["b01003", "b19301", "c24010", "b25024", "b25034", "b25001", "b25002", "b23025", "b17001", "b25064"]
 BARS9 = ["business_new_enterprise", "business_mature", "business_declining_industry", "housing_premium", "housing_worker",
          "housing_underemployed", "labor_managerial", "labor_labor", "labor_underemployed"]
-INDUS = ["31", "32", "33", "42", "48", "49"]  # engine _INDUS (forrester.py L51)
+INDUS = ["31", "32", "33", "42", "48", "49"]  # engine _INDUS (forrester.py L51); also v1.2 I sectors (AP-18)
+C_N = ["44", "45", "51", "52", "53", "54", "55", "56", "61", "62", "71", "72", "81"]   # v1.2 C sectors (AP-18), minus 518210
+JC_FACTOR = 0.8   # v1.2 AP-19: JOB_CENTER when private workers / CBP jobs < 0.8 x the US ratio
 NAICS2 = ["11", "21", "22", "23", "31", "32", "33", "42", "44", "45", "48", "49", "51", "52", "53", "54", "55", "56", "61", "62", "71", "72", "81", "92", "99"]
 SIZE = ["n<5", "n5_9", "n10_19", "n20_49", "n50_99", "n100_249", "n250_499", "n500_999", "n1000"]
 LOW_N = 500
@@ -81,12 +89,13 @@ def read_cbp(zip_path):
         name = [n for n in z.namelist() if n.lower().endswith(".txt")][0]
         for r in csv.DictReader(io.TextIOWrapper(z.open(name), encoding="utf-8")):
             g = r["fipstate"] + r["fipscty"]; n = r["naics"]
-            c = cbp.setdefault(g, {"naics2": {}, "emp2": {}, "size": None, "est": None, "emp": None, "flag": None})
+            c = cbp.setdefault(g, {"naics2": {}, "emp2": {}, "nf2": {}, "dc": 0, "size": None, "est": None, "emp": None, "flag": None})
+            if n == "518210": c["dc"] = int(r["emp"])   # data centers (v1.2 AP-18: removed from C)
             if n == "------":
                 c["est"] = int(r["est"]); c["emp"] = int(r["emp"]); c["flag"] = r["emp_nf"]
                 c["size"] = {k: (0 if r[k] in ("N", "") else int(r[k])) for k in SIZE}   # 'N' -> 0 (Modeler AP-3)
             elif len(n) == 6 and n[2:] == "----":
-                c["naics2"][n[:2]] = int(r["est"]); c["emp2"][n[:2]] = int(r["emp"])
+                c["naics2"][n[:2]] = int(r["est"]); c["emp2"][n[:2]] = int(r["emp"]); c["nf2"][n[:2]] = r["emp_nf"]
     return cbp
 
 def read_cbp19(zip_path):
@@ -97,6 +106,18 @@ def read_cbp19(zip_path):
             n = r["naics"]; g = r["fipstate"] + r["fipscty"]
             if n == "------" or (len(n) == 6 and n[2:] == "----"):
                 out.setdefault(g, {})[n[:2] if n != "------" else "TOT"] = int(r["emp"])
+            elif n == "518210":
+                out.setdefault(g, {})["DC"] = int(r["emp"])
+    return out
+
+def load_c24070(path):
+    """ACS C24070 (industry by class of worker), county rows only -> {fips: {col: str}}."""
+    out = {}
+    with open(path) as fh:
+        hdr = fh.readline().rstrip("\n").split("|")
+        for l in fh:
+            if not l.startswith("0500000US"): continue
+            p = l.rstrip("\n").split("|"); out[p[0][9:]] = {hh: p[i] for i, hh in enumerate(hdr) if "_E" in hh}
     return out
 
 def read_geometry(zip_path):
@@ -126,7 +147,11 @@ def read_geometry(zip_path):
 def ratio(a, b): return None if a is None or not b else a / b
 def r4(x, n=4): return None if x is None else round(x, n)
 
-def compute(D, cbp):
+def jobs(e2, dc):
+    """v1.2 AP-18: (C jobs, I jobs) from CBP NAICS2 employment; C excludes 518210 data centers."""
+    return (sum(e2.get(k, 0) for k in C_N) - dc, sum(e2.get(k, 0) for k in INDUS))
+
+def compute(D, cbp, C7):
     """Returns (munis for the engine, lr dict). Mirrors county_bars_recompute.py."""
     E = lambda t, g, n: num(D[t].get(g, {}).get("%s_E%03d" % (t.upper(), n)))
     munis = []
@@ -157,13 +182,21 @@ def compute(D, cbp):
     lr = {}
     for m in munis:
         g = m["geoid"]; c = cbp.get(g)
-        occ = E("c24010", g, 1); a, b = E("c24010", g, 34), E("c24010", g, 70)
         if c is None: lr[g] = (None, None, None, "NO_CBP_ROW"); continue
-        if occ is None or a is None or b is None or c["emp"] is None: lr[g] = (None, None, None, "ACS_OCCUPATION_MISSING"); continue
-        wI = a + b; wC = occ - wI
-        jI = sum(c["emp2"].get(k, 0) for k in INDUS); jC = c["emp"] - jI
-        LI = wI / jI if jI > 0 and wI > 0 else None; LC = wC / jC if jC > 0 and wC > 0 else None
-        lr[g] = (LC, LI, {"W_C": wC, "W_I": wI, "J_C": jC, "J_I": jI, "J_total": c["emp"], "W_total": occ}, None)
+        d = C7.get(g)
+        def W7(k):   # v1.2 AP-19: private company + own-incorporated self-employed + private not-for-profit, industry offset k (2..14)
+            if not d: return None
+            v = [num(d.get("C24070_E%03d" % (base + k - 2))) for base in (16, 30, 44)]
+            return None if any(x is None for x in v) else sum(v)
+        w = {k: W7(k) for k in range(2, 15)}
+        if any(v is None for v in w.values()) or c["emp"] is None: lr[g] = (None, None, None, "ACS_INDUSTRY_MISSING"); continue
+        e2 = c["emp2"]; jC, jI = jobs(e2, c["dc"])
+        t, u = e2.get("48", 0) + e2.get("49", 0), e2.get("22", 0)
+        tshare = t / (t + u) if t + u > 0 else 1.0
+        wI = w[4] + w[5] + w[7] * tshare; wC = w[6] + w[8] + w[9] + w[10] + w[11] + w[12] + w[13]
+        wAll = sum(w[k] for k in range(2, 14))   # all private-universe industries except public administration
+        LC = wC / jC if jC > 0 and wC > 0 else None; LI = wI / jI if jI > 0 and wI > 0 else None
+        lr[g] = (LC, LI, {"W_C": wC, "W_I": wI, "J_C": jC, "J_I": jI, "J_total": c["emp"], "W_total": wAll, "dc": c["dc"]}, None)
     return munis, lr
 
 def run_engine(eng, munis, lr):
@@ -184,11 +217,14 @@ def growth(cbp, cbp19, g):
     """Annualised log growth of CBP jobs 2019 -> 2023: (commercial-type, industrial). None where undefined (incl. FIPS absent in a vintage)."""
     a, b = cbp.get(g), cbp19.get(g)
     if not a or not b or a["emp"] is None or "TOT" not in b: return (None, None, None)
-    jI23 = sum(a["emp2"].get(k, 0) for k in INDUS); jC23 = a["emp"] - jI23
-    jI19 = sum(b.get(k, 0) for k in INDUS); jC19 = b["TOT"] - jI19
+    jC23, jI23 = jobs(a["emp2"], a["dc"]); jC19, jI19 = jobs(b, b.get("DC", 0))   # v1.2: same split both years
     gC = math.log(jC23 / jC19) / 4 if jC23 > 0 and jC19 > 0 else None
     gI = math.log(jI23 / jI19) / 4 if jI23 > 0 and jI19 > 0 else None
-    return (gC, gI, {"C": (jC19, jC23), "I": (jI19, jI23)})
+    drv = {}
+    for nm, secs, net in (("C", C_N, jC23 - jC19), ("I", INDUS, jI23 - jI19)):   # top driver: largest absolute NAICS2 job change
+        ch = {k: a["emp2"].get(k, 0) - b.get(k, 0) for k in secs}; k = max(ch, key=lambda x: abs(ch[x]))
+        drv[nm] = [k, ch[k], net, a["nf2"].get(k)]
+    return (gC, gI, {"C": (jC19, jC23), "I": (jI19, jI23), "driver": drv})
 
 def head(z1, z2, eng):
     parts = [(0.5, z) for z in (z1, z2) if z is not None]
@@ -199,16 +235,19 @@ def head(z1, z2, eng):
 
 def sub100(z): return None if z is None else 50 + 50 * max(-1, min(1, z / 2))
 
-def build(acs_dir, cbp_zip, bnd_zip, out_dir, cbp19_zip):
+def build(acs_dir, cbp_zip, bnd_zip, out_dir, cbp19_zip, c24070_path):
     eng = load_engine(); pins = load_pins()
     for t in ACS_TABLES:
         n = "acsdt5y2024-%s.dat" % t
         if sha256_file(os.path.join(acs_dir, n)) != pins[n]: raise SystemExit("input sha256 mismatch: " + n)
     for n, p in (("cbp23co.zip", cbp_zip), ("cbp19co.zip", cbp19_zip), ("cb_2024_us_county_20m.zip", bnd_zip)):
         if sha256_file(p) != pins[n]: raise SystemExit("input sha256 mismatch: " + n)
-    D = load_acs(acs_dir); cbp = read_cbp(cbp_zip); cbp19 = read_cbp19(cbp19_zip); gj = read_geometry(bnd_zip)
+    if sha256_file(c24070_path) != pins["acsdt5y2024-c24070.dat"]: raise SystemExit("input sha256 mismatch: c24070")
+    D = load_acs(acs_dir); C7 = load_c24070(c24070_path); cbp = read_cbp(cbp_zip); cbp19 = read_cbp19(cbp19_zip); gj = read_geometry(bnd_zip)
     names = {f["id"]: (f["properties"]["n"], f["properties"]["s"]) for f in gj["features"]}
-    munis, lr = compute(D, cbp)
+    munis, lr = compute(D, cbp, C7)
+    _v = [v[2] for v in lr.values() if v[2]]
+    NAT_WJ = sum(r["W_total"] for r in _v) / sum(r["J_total"] for r in _v); JC_CUT = JC_FACTOR * NAT_WJ
     assert len(munis) == len(names) == 3222 and {m["geoid"] for m in munis} == set(names), "county set differs from boundaries"
     res, rows, stC, stI = run_engine(eng, munis, lr)
     G = {g: growth(cbp, cbp19, g) for g in lr}
@@ -222,17 +261,19 @@ def build(acs_dir, cbp_zip, bnd_zip, out_dir, cbp19_zip):
         gC, gI, gcounts = G[g]
         z1C = eng.zscore(math.log(LC), stC) if LC else None; z1I = eng.zscore(math.log(LI), stI) if LI else None
         z2C = eng.zscore(gC, sgC) if gC is not None else None; z2I = eng.zscore(gI, sgI) if gI is not None else None
-        rec["R"] = r4(Rv, 1); rec["C"] = r4(head(z1C, z2C, eng), 1); rec["I"] = r4(head(z1I, z2I, eng), 1)
+        rec["R"] = r4(Rv, 2); rec["C"] = r4(head(z1C, z2C, eng), 2); rec["I"] = r4(head(z1I, z2I, eng), 2)   # 2 decimals: avoids double rounding vs the Modeler
         # sub-bars: [bar 0-100, z, US-county percentile]; growth also carries the annual log growth
-        rec["Cw"] = [r4(sub100(z1C), 1), r4(z1C, 3), None if not LC else r4(eng.percentile(math.log(LC), stC), 1)]
-        rec["Cg"] = [r4(sub100(z2C), 1), r4(z2C, 3), None if gC is None else r4(eng.percentile(gC, sgC), 1), r4(gC, 4)]
-        rec["Iw"] = [r4(sub100(z1I), 1), r4(z1I, 3), None if not LI else r4(eng.percentile(math.log(LI), stI), 1)]
-        rec["Ig"] = [r4(sub100(z2I), 1), r4(z2I, 3), None if gI is None else r4(eng.percentile(gI, sgI), 1), r4(gI, 4)]
+        rec["Cw"] = [r4(sub100(z1C), 2), r4(z1C, 3), None if not LC else r4(eng.percentile(math.log(LC), stC), 1)]
+        rec["Cg"] = [r4(sub100(z2C), 2), r4(z2C, 3), None if gC is None else r4(eng.percentile(gC, sgC), 1), r4(gC, 4)]
+        rec["Iw"] = [r4(sub100(z1I), 2), r4(z1I, 3), None if not LI else r4(eng.percentile(math.log(LI), stI), 1)]
+        rec["Ig"] = [r4(sub100(z2I), 2), r4(z2I, 3), None if gI is None else r4(eng.percentile(gI, sgI), 1), r4(gI, 4)]
         rec["LR_C"] = r4(LC); rec["LR_I"] = r4(LI)
         if raw:
-            rec["w"] = [int(raw["W_C"]), int(raw["J_C"]), int(raw["W_I"]), int(raw["J_I"])]   # W_C, J_C, W_I, J_I
-            rec["wj"] = [int(raw["W_total"]), int(raw["J_total"])]
-            if raw["J_total"] and raw["W_total"] / raw["J_total"] < 1: rec["job_center"] = True
+            rec["w"] = [int(round(raw["W_C"])), int(raw["J_C"]), int(round(raw["W_I"])), int(raw["J_I"])]   # W_C, J_C, W_I, J_I
+            rec["wj"] = [int(round(raw["W_total"])), int(raw["J_total"])]   # private-universe resident workers, all CBP jobs
+            if raw["dc"]: rec["dc"] = raw["dc"]
+            if raw["J_total"] and raw["W_total"] / raw["J_total"] < JC_CUT: rec["job_center"] = True
+        if gcounts: rec["Cd"] = gcounts["driver"]["C"]; rec["Id"] = gcounts["driver"]["I"]   # [naics2, job change, net change, CBP 2023 noise flag]
         flags = []
         if raw and raw["J_C"] < LOW_N: flags.append("C")
         if raw and raw["J_I"] < LOW_N: flags.append("I")
@@ -264,13 +305,15 @@ def build(acs_dir, cbp_zip, bnd_zip, out_dir, cbp19_zip):
     meta = {
         "title": "County R/C/I demand bars (static, precomputed)",
         "label": "ANALOG-none (no project). Model reading from Daniel's nine-bar Forrester engine; peer-relative; not a forecast. Educational. Proposed design, not live, not an offer.",
-        "spec": "Forrester Systems Modeler equation_spec.md sections 3-4, run RCI-e8eb718-20261201",
+        "spec": "Forrester Systems Modeler equation_spec.md v1.2 (sha256 %s) sections 3-4, run RCI-e8eb718-20261201" % SPEC_SHA256,
+        "national_private_workers_per_job": round(NAT_WJ, 4), "job_center_cut": round(JC_CUT, 4),
         "engine": {"file": "scripts/data/county_rci/engine/forrester.py", "sha256": ENGINE_SHA256, "version": eng.VERSION, "modified": False},
         "equations": {
             "R": "50 + 50 * mean(housing_premium, housing_worker, housing_underemployed); null if any of the three is null",
-            "C": "headline = 50 + 50 * clip((0.5*z1 + 0.5*z2)/sum_w/2, -1, 1); z1 = z(ln LR_C), LR_C = (employed residents - production/transport residents) / (CBP total jobs - jobs in NAICS 31-33, 42, 48-49); z2 = z(g_C), g_C = ln(commercial-type jobs 2023 / 2019) / 4",
-            "I": "headline = 50 + 50 * clip((0.5*z1 + 0.5*z2)/sum_w/2, -1, 1); z1 = z(ln LR_I), LR_I = production/transport/material-moving residents / CBP jobs in NAICS 31-33, 42, 48-49; z2 = z(g_I), g_I = ln(industrial jobs 2023 / 2019) / 4",
-            "job_center": "badge when all employed residents / all CBP 2023 jobs < 1",
+            "C": "headline = 50 + 50 * clip((0.5*z1 + 0.5*z2)/sum_w/2, -1, 1); z1 = z(ln W_C/J_C); J_C = CBP jobs NAICS 44-45, 51 minus 518210, 52-56, 61, 62, 71, 72, 81; W_C = ACS C24070 private-class workers in retail, information, finance/real estate, professional/admin, education/health, arts/food, other services; z2 = z(ln(J_C 2023 / J_C 2019) / 4)",
+            "I": "headline = 50 + 50 * clip((0.5*z1 + 0.5*z2)/sum_w/2, -1, 1); z1 = z(ln W_I/J_I); J_I = CBP jobs NAICS 31-33, 42, 48-49; W_I = ACS C24070 private-class workers in manufacturing + wholesale + transportation/warehousing/utilities x J_48-49/(J_48-49 + J_22); z2 = z(ln(J_I 2023 / J_I 2019) / 4)",
+            "job_center": "badge when private-class resident workers (all industries except public administration) / all CBP 2023 jobs < 0.8 x the US ratio",
+            "growth_driver": "NAICS2 sector with the largest absolute 2019-2023 job change, shown with its CBP 2023 noise flag (G low, H medium, J high noise)",
             "peers": "all 3,222 county-equivalents in the ACS 2020-2024 table; population SD",
             "low_n": "flag when a job count (2023, or 2019 or 2023 for growth) is below %d; the number is not changed" % LOW_N},
         "scale": "0 to 100. 50 = the typical U.S. county. Above 50: more resident workers of that kind than local jobs of that kind (C, I) or housing indicators above the typical county (R). Two standard deviations from typical saturate at 0 or 100.",
@@ -284,6 +327,8 @@ def build(acs_dir, cbp_zip, bnd_zip, out_dir, cbp19_zip):
             "acs": {"label": "American Community Survey 5-year, county (B01003, B19301, C24010, B25024, B25034, B25001, B25002, B23025, B17001, B25064)",
                     "vintage": "2020-2024", "expires_on": "2027-12-31", "expiry_rule": "vintage_end + 36 months (same rule as the nationwide data branch)",
                     "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/"},
+            "acs_industry": {"label": "American Community Survey 5-year, county, C24070 (industry by class of worker); workers side of C and I", "vintage": "2020-2024", "expires_on": "2027-12-31",
+                             "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/"},
             "cbp": {"label": "County Business Patterns, county (establishments by NAICS2 and size class; employment, week of March 12, 2023). Excludes government, self-employed, most agriculture; employment carries Census noise infusion.",
                     "vintage": "2023", "expires_on": "2027-12-31", "expiry_rule": "JUDGMENT: vintage_end + 48 months (2023 is the latest CBP; Census has announced no 2024 release)",
                     "url": "https://www2.census.gov/programs-surveys/cbp/datasets/2023/cbp23co.zip"},
@@ -293,7 +338,9 @@ def build(acs_dir, cbp_zip, bnd_zip, out_dir, cbp19_zip):
                          "vintage": "2024", "url": "https://www2.census.gov/geo/tiger/GENZ2024/shp/cb_2024_us_county_20m.zip"}},
         "refresh": "Rebuild with build_county_rci.py when Census publishes a new ACS 5-year (each December) or a new CBP year. The page shows a stale label once a source passes its review date.",
         "judgments": ["CBP size-class cells marked N (withheld) are counted as 0 (Modeler AP-3).", "Sectors absent from a county's CBP file are counted as 0 (AP-4).",
-                      "Industrial = NAICS 31-33, 42, 48-49 (engine _INDUS).", "Peers = all county-equivalents (AP-7).", "C and I are a 50/50 blend of a worker-to-jobs reading and a 2019-2023 job-growth reading (AP-8). Growth is blank where a county code differs between the 2019 and 2023 files (Connecticut, some Alaska areas); no crosswalk is applied."],
+                      "Storefronts and local businesses = NAICS 44-45, 51 (data centers 518210 removed), 52-56, 61, 62, 71, 72, 81; industrial = NAICS 31-33, 42, 48-49. Farms, mining, utilities, construction and government are on neither bar (AP-18, Daniel decision 9).",
+                      "Resident workers are counted in the same universe as County Business Patterns: private companies, incorporated self-employed and private non-profits; transportation and utilities are split using the county's own job mix (AP-19).",
+                      "The job-center badge compares the county with the U.S. ratio of resident workers to jobs (cut at 0.8 of it) (AP-19).", "Peers = all county-equivalents (AP-7).", "C and I are a 50/50 blend of a worker-to-jobs reading and a 2019-2023 job-growth reading (AP-8). Growth is blank where a county code differs between the 2019 and 2023 files (Connecticut, some Alaska areas); no crosswalk is applied."],
         "gaps": {"PR_NO_CBP_COVERAGE": "78 Puerto Rico municipios: CBP has no PR rows, so C and I are null; R is computed from ACS.",
                  "NO_CBP_ROW": "Kalawao County HI (15005) and King County TX (48269) have no CBP county row: C and I are null with this reason.",
                  "growth_fips_mismatch": "Job growth (2019 to 2023) is blank where the county code is absent in either CBP vintage; the headline then uses the worker sub-bar alone.",
@@ -302,7 +349,7 @@ def build(acs_dir, cbp_zip, bnd_zip, out_dir, cbp19_zip):
         "counts": cnt,
         "reason_codes": {"PR_NO_CBP_COVERAGE": "Puerto Rico is not in County Business Patterns, so there is not enough data for this bar.",
                          "NO_CBP_ROW": "This county has no County Business Patterns 2023 row, so there is not enough data for this bar.",
-                         "ACS_OCCUPATION_MISSING": "The occupation table has no usable value for this county.",
+                         "ACS_INDUSTRY_MISSING": "The workers-by-industry table has no usable value for this county.",
                          "COMMERCIAL_RATIO_NOT_DEFINED": "The commercial worker or job count is zero or missing.",
                          "INDUSTRIAL_RATIO_NOT_DEFINED": "The industrial worker or job count is zero or missing.",
                          "HOUSING_INPUT_MISSING": "At least one housing input is missing for this county."},
@@ -326,7 +373,8 @@ if __name__ == "__main__":
     ap.add_argument("--cbp-zip", default="/workspace/urban-dynamics/data/ri/raw/cbp/cbp23co.zip")
     ap.add_argument("--cbp19-zip", default="/workspace/artifacts/research/county_demand_bars_20261201/sources/cbp19co.zip")
     ap.add_argument("--boundaries-zip", default="/workspace/artifacts/builds/county_demand_bars_plan_20261201/evidence/cb_2024_us_county_20m.zip")
+    ap.add_argument("--c24070", default="/workspace/artifacts/research/county_demand_bars_20261201/sources/acsdt5y2024-c24070.dat")
     ap.add_argument("--out", default="client/public/data/county-rci")
     a = ap.parse_args()
-    meta, counties = build(a.acs_dir, a.cbp_zip, a.boundaries_zip, a.out, a.cbp19_zip)
+    meta, counties = build(a.acs_dir, a.cbp_zip, a.boundaries_zip, a.out, a.cbp19_zip, a.c24070)
     print(json.dumps(meta["counts"]))
