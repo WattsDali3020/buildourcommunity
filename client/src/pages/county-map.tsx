@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Header } from "@/components/Header";
-import { Footer } from "@/components/Footer";
+import { MapShell } from "@/components/county-map/MapShell";
 import { CountyMap } from "@/components/county-map/CountyMap";
 import { CountyBarsPanel, PageStatement } from "@/components/county-map/CountyBarsPanel";
 import {
@@ -14,6 +13,7 @@ export default function CountyMapPage() {
   const [data, setData] = useState<CountyRciData | null>(null);
   const [geo, setGeo] = useState<GeoJSON.FeatureCollection | null>(null);
   const [detail, setDetail] = useState<DetailMap | null>(null);
+  const [detailError, setDetailError] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [bar, setBar] = useState<GroupKey>("R");
   const [sel, setSel] = useState<string | null>(() => (typeof location !== "undefined" ? location.hash.replace("#", "") || null : null));
@@ -23,7 +23,7 @@ export default function CountyMapPage() {
       .then(([d, g]) => { setData(d); setGeo(g); })
       .catch((e) => setErr(String(e)));
   }, []);
-  useEffect(() => { if (sel && !detail) getJson<DetailMap>("county_rci_detail.json").then(setDetail).catch(() => setDetail({})); }, [sel, detail]);
+  useEffect(() => { if (sel && !detail) getJson<DetailMap>("county_rci_detail.json").then(setDetail).catch(() => { setDetail({}); setDetailError(true); }); }, [sel, detail]);
   useEffect(() => { if (sel) history.replaceState(null, "", "#" + sel); }, [sel]);
 
   const byGeoid = useMemo(() => new Map((data?.counties ?? []).map((c) => [c.g, c] as [string, CountyRec])), [data]);
@@ -34,9 +34,7 @@ export default function CountyMapPage() {
   const inState = useMemo(() => (data?.counties ?? []).filter((c) => c.s === st), [data, st]);
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <Header />
-      <main className="flex-1">
+    <MapShell>
         <div className="mx-auto px-5 md:px-10 py-8" style={{ maxWidth: "1200px" }}>
           <h1 className="font-serif text-3xl tracking-tight mb-2">{COPY.header}</h1>
           <p className="text-muted-foreground max-w-3xl mb-6">{COPY.subhead}</p>
@@ -78,14 +76,12 @@ export default function CountyMapPage() {
               <p className="text-xs text-muted-foreground mt-1">{COPY.perBar}</p>
             </div>
             <div>
-              {data && cur ? <CountyBarsPanel county={cur} meta={data.meta} detail={detail?.[cur.g] ?? null} />
+              {data && cur ? <CountyBarsPanel county={cur} meta={data.meta} detail={detail?.[cur.g] ?? null} detailError={detailError} />
                 : <p className="text-sm text-muted-foreground">Choose a county from the lists or click one on the map.</p>}
             </div>
           </div>
           <div className="mt-10 border-t pt-6">{data && <PageStatement meta={data.meta} />}</div>
         </div>
-      </main>
-      <Footer />
-    </div>
+    </MapShell>
   );
 }

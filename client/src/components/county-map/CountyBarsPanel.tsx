@@ -1,7 +1,7 @@
 // Presentational panel: three bars (homes / storefronts / industrial) for one county, with the required labels.
 // No router, query or DOM dependencies so it can be rendered to a string in tests.
 import {
-  BAR_ORDER, COPY, LOW_N_TEXT, METHOD_NOTES, SUB_COPY, SECTOR_COPY, HOUSING_COPY, driverText, describe, fmt, groupValue, percentileText, ratioLine, reasonText, sourceLine, subBars,
+  BAR_ORDER, COPY, LOW_N_TEXT, METHOD_NOTES, SUB_COPY, SECTOR_COPY, HOUSING_COPY, driverText, detailValue, inputRows, runLabel, describe, fmt, groupValue, percentileText, ratioLine, reasonText, sourceLine, subBars,
   type CountyRciMeta, type CountyRec, type GroupKey,
 } from "@/lib/countyRci";
 
@@ -18,8 +18,8 @@ function Bar({ value, label }: { value: number | null; label: string }) {
 }
 
 export function CountyBarsPanel({
-  county, meta, detail, today,
-}: { county: CountyRec; meta: CountyRciMeta; detail?: Record<string, [number | null, number | null]> | null; today?: Date }) {
+  county, meta, detail, today, detailError,
+}: { county: CountyRec; meta: CountyRciMeta; detail?: Record<string, [number | null, number | null]> | null; detailError?: boolean; today?: Date }) {
   return (
     <section aria-labelledby="county-title" data-testid="county-panel">
       <h2 id="county-title" className="font-serif text-2xl mb-1">{county.n}, {county.s}</h2>
@@ -90,33 +90,48 @@ export function CountyBarsPanel({
               {k === "C" && county.job_center && <p className="text-xs font-medium mt-1" data-testid="job-center" title={SUB_COPY.jobCenterRule}>{SUB_COPY.jobCenter}</p>}
               {county.low_n?.includes(k) && <p className="text-xs" data-testid={`low-n-${k}`}>{LOW_N_TEXT}</p>}
               <p className="text-xs text-muted-foreground">Sources: {sourceLine(k, meta, today)}.</p>
-              <details className="mt-1">
-                <summary className="text-xs cursor-pointer">Nine-bar detail behind this figure</summary>
-                <ul className="text-xs mt-1 space-y-1">
-                  {meta.mapping[k].bars.map((bk) => {
-                    const [sc, cov] = county.b[bk] ?? [null, 0];
-                    return (
-                      <li key={bk}>
-                        {meta.bars[bk].label}: {sc == null ? "Not scorable" : sc.toFixed(2)} (scale \u22121 to +1; inputs available {Math.round(cov * 100)}%)
-                      </li>
-                    );
-                  })}
-                </ul>
-                {detail && (
+              {k === "R" ? (
+                <details className="mt-1" data-testid="nine-bar-R">
+                  <summary className="text-xs cursor-pointer">Nine-bar detail behind this figure</summary>
+                  <ul className="text-xs mt-1 space-y-1">
+                    {meta.mapping.R.bars.map((bk) => {
+                      const [sc, cov] = county.b[bk] ?? [null, 0];
+                      return (
+                        <li key={bk}>
+                          {meta.bars[bk].label}: {sc == null ? "Not scorable" : sc.toFixed(2)} (scale \u22121 to +1; inputs available {Math.round(cov * 100)}%)
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {detailError && <p className="text-xs mt-2" data-testid="detail-error">The input detail file could not be loaded. {COPY.missing}</p>}
+                  {detail && (
+                    <table className="text-xs mt-2 w-full">
+                      <thead><tr><th className="text-left">Input</th><th className="text-right">Value</th><th className="text-right">Vs typical county (z)</th></tr></thead>
+                      <tbody>
+                        {Array.from(new Set(meta.mapping.R.bars.flatMap((bk) => meta.bars[bk].components.map((c) => c.feature)))).map((f) => (
+                          <tr key={f}>
+                            <td title={meta.features[f]?.formula}>{f.replace(/_/g, " ")}</td>
+                            <td className="text-right tabular-nums">{detailValue(f, detail[f]?.[0])}</td>
+                            <td className="text-right tabular-nums">{detail[f]?.[1] ?? "n/a"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </details>
+              ) : (
+                <details className="mt-1" data-testid={`inputs-${k}`}>
+                  <summary className="text-xs cursor-pointer">Inputs behind this figure</summary>
                   <table className="text-xs mt-2 w-full">
-                    <thead><tr><th className="text-left">Input</th><th className="text-right">Value</th><th className="text-right">Vs typical county (z)</th></tr></thead>
+                    <thead><tr><th className="text-left">Input</th><th className="text-right">Value</th><th className="text-left pl-2">Source</th></tr></thead>
                     <tbody>
-                      {Array.from(new Set(meta.mapping[k].bars.flatMap((bk) => meta.bars[bk].components.map((c) => c.feature)))).map((f) => (
-                        <tr key={f}>
-                          <td title={meta.features[f]?.formula}>{f.replace(/_/g, " ")}</td>
-                          <td className="text-right tabular-nums">{detail[f]?.[0] ?? "n/a"}</td>
-                          <td className="text-right tabular-nums">{detail[f]?.[1] ?? "n/a"}</td>
-                        </tr>
+                      {inputRows(county, k as "C" | "I").map((r) => (
+                        <tr key={r.label}><td>{r.label}</td><td className="text-right tabular-nums">{r.value}</td><td className="pl-2 text-muted-foreground">{r.source}</td></tr>
                       ))}
                     </tbody>
                   </table>
-                )}
-              </details>
+                </details>
+              )}
             </div>
           );
         })}
@@ -148,7 +163,8 @@ export function PageStatement({ meta }: { meta: CountyRciMeta }) {
         <p className="font-semibold">Judgment calls in the method</p>
         <ul className="list-disc pl-5 text-xs">{meta.judgments.map((j) => <li key={j}>{j}</li>)}</ul>
       </div>
-      <p>Run label: {COPY.runLabel}</p>
+      <p data-testid="run-label">Run label: {runLabel(meta)}</p>
+      <p data-testid="corrections">{COPY.corrections}</p>
       <p className="text-xs text-muted-foreground">
         Not scorable by design: storefront and industrial bars for Puerto Rico (County Business Patterns does not cover it), Kalawao County, HI and King County, TX (no County Business Patterns row). {COPY.missing}
       </p>

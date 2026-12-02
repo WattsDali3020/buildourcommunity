@@ -16,7 +16,8 @@ export interface CountyRec {
   wj?: [number, number]; // all employed residents (ACS C24010), all local jobs (CBP 2023)
   job_center?: true;
   dc?: number; // data-center jobs (NAICS 518210) removed from C
-  Cd?: Driver; Id?: Driver; // top growth driver per bar
+  Cd?: Driver; Id?: Driver;
+  Cj?: [number, number]; Ij?: [number, number]; // jobs 2019, jobs 2023 (same sector split) // top growth driver per bar
   title?: string; // employed residents / local jobs < 1
   low_n?: string[]; // "C", "I", "C_growth", "I_growth": fewer than 500 jobs (flag only)
   x?: Partial<Record<GroupKey, string>>; // reason code per bar that is null
@@ -48,6 +49,7 @@ export type GrowthBar = [number | null, number | null, number | null, number | n
 export interface BarMeta { label: string; group: string; polarity: number; components: { feature: string; weight: number; sign: number }[]; notes: string }
 export interface SourceMeta { label: string; vintage: string; expires_on?: string; url: string }
 export interface CountyRciMeta {
+  run_id: string; run_kind: "ANALOG" | "PROJECT"; run_date: string;
   title: string; label: string; scale: string; spec: string; equations: Record<string, string>; judgments: string[];
   mapping: Record<GroupKey, { group: string; bars: string[] }>;
   bars: Record<string, BarMeta>;
@@ -67,29 +69,38 @@ export const COPY = {
     "Choose a county to see early estimates for homes, storefronts and local businesses, and industrial sites. Educational. Proposed design, not live, not an offer.",
   perBar: "Early estimate \u2014 model output, not an appraisal, not a valuation, not advice.",
   whatItIs:
-    "Early, automated estimates for educational use. Uses this county\u2019s own public data, compared with all US counties.",
+    "Early, automated estimates for educational use. Uses this county's own public data, compared with all US counties. Each bar shows how this county ranks against all US counties; it is not a count or dollar amount of demand.",
   whatItIsNot:
     "Not an appraisal, a valuation, a market analysis, a credit or underwriting decision, or legal, planning, or tax advice. Not a ranking of owners or of private properties. Not a finding that any property or area is blighted or distressed. Not a government designation. Not a score of a specific project. Not a recommendation to buy, sell, rent, or back anything. Not an offer.",
   missing:
-    "Not scorable. We only use that county\u2019s own data. We do not show a guessed number.",
+    "Not scorable. We never fill this county's figures with another county's data, and we do not show a guessed number. Other counties' data are used only as the comparison group.",
   countyIntro:
-    "The bars below are early estimates for this county only. They are about homes, storefronts and local businesses, and industrial sites and jobs.",
+    "The bars below are early estimates that use this county's own public data, compared with all US counties. They are about homes, storefronts and local businesses, and industrial sites and jobs.",
   barLabels: {
     R: "Homes (residential)",
     C: "Storefronts and local businesses (commercial)",
     I: "Industrial sites and jobs (industrial)",
   } as Record<GroupKey, string>,
   barNote:
-    "If a bar cannot be computed from this county\u2019s own data, it shows \u201cNot scorable\u201d for that bar only; nothing is filled from another county.",
-  runLabel: "ANALOG \u2014 no project run. Data build of Dec 1, 2026 (America/New_York); not a scoring run.",
+    "If a bar cannot be computed from this county's own data, it shows \u201cNot scorable\u201d for that bar only; it is not filled from another county. Other counties are used only as the comparison group.",
+  // Legal L46 Corrections paragraph. The contact is a visible TODO until Daniel names a form or email (Auditor finding 5).
+  corrections:
+    "Corrections: If you own property in the area shown and believe the inputs or a source listing were applied to the wrong geography or are out of date, request a review at [TODO for Daniel: form or email]. We do not publish owner names. We may show \u201cNot scorable\u201d while a report is under review.",
 } as const;
+
+/** Legal L44: "[PROJECT or ANALOG] — run ID [county-rci-YYYYMMDD-rNN] — [date, America/New_York]. Comparison group: all US counties, [source, vintage]." */
+export function runLabel(meta: Pick<CountyRciMeta, "run_id" | "run_kind" | "run_date">): string {
+  const [y, m, d] = meta.run_date.split("-").map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  return `${meta.run_kind} \u2014 run ID ${meta.run_id} \u2014 ${date} (America/New_York). Comparison group: all US counties, American Community Survey 2020-2024 and County Business Patterns 2019 and 2023.`;
+}
 
 // Builder-added method notes (NOT Legal text; flagged in the PR). Peer-relative scores need these to be accurate.
 export const METHOD_NOTES = {
   scale:
     "Scale: 0 to 100, 50 is the typical county. Two standard deviations from typical reach 0 or 100. For storefronts and industrial sites the headline blends two readings equally: resident workers of that kind compared with local jobs of that kind, and local job growth from 2019 to 2023. It is not a forecast.",
   engine:
-    "Method: homes use the three housing bars of the nine-bar Forrester Urban Dynamics scoring engine (unmodified). Storefronts and industrial sites blend two readings: resident workers compared with local jobs of that kind (Forrester labor ratio, LR = workers / jobs) and local job growth, 2019 to 2023 (Forrester enterprise-growth multiplier). The nine bars are listed under each figure.",
+    "Method: homes use the three housing bars of the nine-bar Forrester Urban Dynamics scoring engine (unmodified). Storefronts and industrial sites blend two readings: resident workers compared with local jobs of that kind (Forrester labor ratio, LR = workers / jobs) and local job growth, 2019 to 2023 (Forrester enterprise-growth multiplier). The nine-bar detail is listed under homes; storefronts and industrial sites list their own inputs.",
 } as const;
 
 // Sub-bar labels and badge: Modeler spec v1.1 section 3.1 (proposed plain-English labels). Headline labels stay Legal's.
@@ -118,6 +129,31 @@ export function percentileText(p: number | null | undefined): string | null {
   if (r >= 99) return "Higher than about 99 of 100 U.S. counties";
   if (r <= 1) return "Lower than about 99 of 100 U.S. counties";
   return r >= 50 ? `Higher than about ${r} of 100 U.S. counties` : `Lower than about ${100 - r} of 100 U.S. counties`;
+}
+
+/** Inputs behind C or I (Auditor finding 4): the worker-to-jobs ratio and job growth, not engine bars. */
+export function inputRows(c: CountyRec, k: "C" | "I"): { label: string; value: string; source: string }[] {
+  const w = c.w; const j = k === "C" ? c.Cj : c.Ij; const lr = k === "C" ? c.LR_C : c.LR_I; const g = (k === "C" ? c.Cg : c.Ig)?.[3];
+  const n = (x: number) => x.toLocaleString("en-US");
+  const rows: { label: string; value: string; source: string }[] = [];
+  if (w) {
+    const [W, J] = k === "C" ? [w[0], w[1]] : [w[2], w[3]];
+    rows.push({ label: "Resident workers of this kind", value: n(W), source: "ACS 2020-2024, table C24070, county, estimate" });
+    rows.push({ label: "Local jobs of this kind, 2023", value: n(J), source: "County Business Patterns 2023, county" });
+  }
+  rows.push({ label: "Workers per local job (ratio)", value: lr == null ? "n/a" : lr.toFixed(2), source: "computed from the two rows above" });
+  if (j) rows.push({ label: "Local jobs of this kind, 2019 to 2023", value: `${n(j[0])} to ${n(j[1])}`, source: "County Business Patterns 2019 and 2023, county" });
+  rows.push({ label: "Job growth per year (log)", value: g == null ? "n/a" : `${(g * 100).toFixed(1)}%`, source: "computed: ln(jobs 2023 / jobs 2019) / 4" });
+  const d = driverText(k === "C" ? c.Cd : c.Id);
+  if (d) rows.push({ label: "Largest sector change", value: d.replace(/^Biggest change: /, ""), source: "County Business Patterns 2019 and 2023, NAICS 2-digit" });
+  return rows;
+}
+
+/** Detail-table value with units for dollar-denominated Census statistics (Auditor N3). */
+export function detailValue(feature: string, v: number | null | undefined): string {
+  if (v == null) return "n/a";
+  if (feature === "median_gross_rent" || feature === "per_capita_income") return `$${Math.round(v).toLocaleString("en-US")} (ACS 2020\u201324, county, estimate)`;
+  return String(v);
 }
 
 export const LOW_N_TEXT = "Low count: fewer than 500 local jobs of this kind, so read this figure with care.";
@@ -196,7 +232,7 @@ export const BANNED_PATTERNS: RegExp[] = [
 // Phrases that Legal explicitly allows in negative form only.
 const ALLOWED_NEGATIONS: RegExp[] = [
   /not an appraisal(?:, a valuation)?/gi, /not a valuation/gi, /not a finding that any property or area is blighted or distressed/gi,
-  /not an offer/gi, /not a recommendation to buy, sell, rent, or back anything/gi,
+  /not an offer/gi, /\$[\d,]+ \(ACS 2020\u201324, county, estimate\)/g, /not a recommendation to buy, sell, rent, or back anything/gi,
 ];
 export function bannedHits(text: string): string[] {
   let t = text;
