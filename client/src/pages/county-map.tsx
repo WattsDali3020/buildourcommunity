@@ -130,7 +130,7 @@ export default function CountyMapPage() {
     <MapShell>
         <div className="mx-auto px-4 md:px-10 py-6 md:py-8" style={{ maxWidth: "1200px" }}>
           <h1 className="font-serif text-2xl md:text-3xl tracking-tight mb-2">{COPY.header}</h1>
-          <p className="text-muted-foreground max-w-3xl mb-4 md:mb-6">{COPY.subhead}</p>
+          <p className="text-sm md:text-base text-muted-foreground max-w-3xl mb-4 md:mb-6">{COPY.subhead}</p>
           {err && (
             <div role="alert" className="text-sm mb-4 border rounded p-3" data-testid="load-error">
               {PAGE_STATES.loadFailed} <button type="button" className="underline" onClick={() => { fileCache.clear(); loadBase(); }}>Try again</button>
@@ -152,18 +152,16 @@ export default function CountyMapPage() {
             </label>
             <fieldset className="text-sm col-span-2">
               <legend className="mb-1">Colour the map by</legend>
-              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Colour the map by">
+              <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap" role="radiogroup" aria-label="Colour the map by">
                 {BAR_ORDER.map((k) => (
                   <button key={k} type="button" role="radio" aria-checked={bar === k} onClick={() => setBar(k)}
-                    className={`min-h-[44px] px-3 py-2 rounded border text-sm ${bar === k ? "bg-[#1f2937] text-white border-[#1f2937]" : "bg-background"}`} data-testid={`map-bar-${k}`}>
+                    className={`min-h-[44px] px-2 sm:px-3 py-1 sm:py-2 rounded border text-xs sm:text-sm leading-tight ${bar === k ? "bg-[#1f2937] text-white border-[#1f2937]" : "bg-background"}`} data-testid={`map-bar-${k}`}>
                     {COPY.barLabels[k].split(" (")[0]}
                   </button>
                 ))}
               </div>
             </fieldset>
           </div>
-          <div className="mb-4 max-w-xl"><AddressLookup onCounty={onAddress} findPlace={(t) => findCountyByName(t, index ?? [])} /></div>
-          {lookupNote && <p role="alert" className="text-sm mb-4" data-testid="lookup-note">{lookupNote}</p>}
           <div className="grid lg:grid-cols-[1fr_380px] gap-6">
             <div className="min-w-0 order-2 lg:order-none">
               <MapLegend level={level} bar={bar} lodesLine={tidx && stEntry ? sourceLineTract(tidx, stFips) : null} />
@@ -206,6 +204,9 @@ export default function CountyMapPage() {
                 {sel && liteCur && !cur && !dataErr && <p role="status" className="text-sm">{PAGE_STATES.loadingCounty}</p>}
                 {sel && dataErr && <p role="alert" className="text-sm" data-testid="county-load-error">{PAGE_STATES.countyLoadFailed}</p>}
                 {data && cur && <CountyBarsPanel county={cur} meta={data.meta} detail={detail?.[cur.g] ?? null} detailError={detailError} />}
+                {/* Address / county-name search: a later click, below the three summary bars (S23). Geocoder unchanged. */}
+                <div className="mt-6 max-w-xl"><AddressLookup onCounty={onAddress} findPlace={(t) => findCountyByName(t, index ?? [])} /></div>
+                {lookupNote && <p role="alert" className="text-sm mt-2" data-testid="lookup-note">{lookupNote}</p>}
               </div>
               <div className="order-3 lg:order-none min-w-0 space-y-4" aria-live="polite">
                 {areas && liteCur && <TractPanel pins={pins} byG={areas.byG} idx={areas.idx} county={liteCur.n} state={stateName(stFips, liteCur.s)} note={pinNote} onClear={() => setPins([])} />}

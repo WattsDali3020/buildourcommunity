@@ -24,11 +24,12 @@ export function CountyBarsPanel({
     <section aria-labelledby="county-title" data-testid="county-panel">
       <h2 id="county-title" className="font-serif text-2xl mb-1">{county.n}, {county.s}</h2>
       <p className="text-sm text-muted-foreground mb-4">{COPY.countyIntro}</p>
-      <div className="space-y-5">
+      {/* S23 first screen: the three summary bars sit together; the housing groups, sub-bars, sector notes, sources and
+          input tables are inside each figure's existing disclosure below the three bars (same text, same values). */}
+      <div className="space-y-3" data-testid="summary-bars">
         {BAR_ORDER.map((k: GroupKey) => {
           const v = groupValue(county, k);
           const why = reasonText(county, k, meta);
-          const ratio = ratioLine(county, k);
           return (
             <div key={k} data-testid={`bar-${k}`}>
               <div className="flex items-baseline justify-between gap-3">
@@ -38,64 +39,40 @@ export function CountyBarsPanel({
               <Bar value={v} label={COPY.barLabels[k]} />
               <p className="text-xs text-muted-foreground mt-1">{COPY.perBar}</p>
               {why && <p className="text-xs" data-testid={`reason-${k}`}>{COPY.missing} <span className="text-muted-foreground">({why})</span></p>}
-              {k !== "R" && <p className="text-xs text-muted-foreground" data-testid={`sectors-${k}`}>{SECTOR_COPY[k as "C" | "I"]}</p>}
-              {ratio && <p className="text-xs text-muted-foreground">{ratio}</p>}
-              {k === "C" && county.dc ? <p className="text-xs text-muted-foreground">{county.dc.toLocaleString("en-US")} data-center jobs (NAICS 518210) are not counted.</p> : null}
-              {k === "R" && (
-                <div className="mt-2 pl-3 border-l space-y-2" data-testid="sub-R">
-                  <p className="text-xs font-medium">{HOUSING_COPY.heading}</p>
-                  {meta.mapping.R.bars.map((bk) => {
-                    const sc = county.b[bk]?.[0] ?? null; const v = sc == null ? null : 50 + 50 * sc;
-                    return (
-                      <div key={bk} data-testid={`sub-R-${bk}`}>
-                        <div className="flex items-baseline justify-between gap-3">
-                          <p className="text-xs" title={HOUSING_TOOLTIP}>{barLabel(bk)}</p>
-                          <p className="text-xs tabular-nums">{v == null ? "Not available" : `${fmt(v)} \u00b7 ${describe(v)}`}</p>
-                        </div>
-                        <Bar value={v} label={barLabel(bk)} />
-                      </div>
-                    );
-                  })}
-                  <p className="text-xs text-muted-foreground">{HOUSING_COPY.note}</p>
-                  <p className="text-xs text-muted-foreground" data-testid="housing-tooltip">{HOUSING_TOOLTIP}</p>
-                </div>
-              )}
-              {k !== "R" && (() => {
-                const sb = subBars(county, k);
-                if (!sb.workers || !sb.growth) return null;
-                if ((k === "C" ? county.C : county.I) == null) return null;   // Auditor R3-2: no sub-bars or growth note when the headline is Not scorable
-                const rows: { key: string; label: string; v: number | null; pct: number | null }[] = [
-                  { key: "workers", label: SUB_COPY.workers, v: sb.workers[0], pct: sb.workers[2] },
-                  { key: "growth", label: SUB_COPY.growth, v: sb.growth[0], pct: sb.growth[2] },
-                ];
-                return (
-                  <div className="mt-2 pl-3 border-l space-y-2" data-testid={`sub-${k}`}>
-                    {rows.map((r) => (
-                      <div key={r.key} data-testid={`sub-${k}-${r.key}`}>
-                        <div className="flex items-baseline justify-between gap-3">
-                          <p className="text-xs font-medium">{r.label}</p>
-                          <p className="text-xs tabular-nums">{r.v == null ? "Not available" : `${fmt(r.v)} \u00b7 ${describe(r.v)}`}</p>
-                        </div>
-                        <Bar value={r.v} label={r.label} />
-                        {percentileText(r.pct) && <p className="text-xs text-muted-foreground">{percentileText(r.pct)}</p>}
-                        {r.key === "growth" && driverText(k === "C" ? county.Cd : county.Id) && (
-                          <p className="text-xs text-muted-foreground" data-testid={`driver-${k}`} title="County Business Patterns 2019 and 2023, NAICS 2-digit employment">{driverText(k === "C" ? county.Cd : county.Id)}</p>
-                        )}
-                      </div>
-                    ))}
-                    {sb.growth[0] == null && growthMissingText(county, k as "C" | "I", meta) && <p className="text-xs" data-testid={`growth-missing-${k}`}>{growthMissingText(county, k as "C" | "I", meta)}</p>}
-                    {(sb.workers[0] ?? 100) <= 20 && <p className="text-xs text-muted-foreground">{SUB_COPY.note}</p>}
-                    {county.low_n?.includes(`${k}_growth`) && <p className="text-xs">{LOW_N_TEXT}</p>}
-                  </div>
-                );
-              })()}
               {k === "I" && county.su ? <p className="text-xs text-muted-foreground" data-testid="split-undefined">{meta.reason_codes.SPLIT_UNDEFINED}</p> : null}
               {k === "C" && county.job_center && county.C != null && county.I != null && <p className="text-xs font-medium mt-1" data-testid="job-center" title={SUB_COPY.jobCenterRule}>{SUB_COPY.jobCenter}</p>}
               {county.low_n?.includes(k) && <p className="text-xs" data-testid={`low-n-${k}`}>{LOW_N_TEXT}</p>}
-              <p className="text-xs text-muted-foreground">Sources: {sourceLine(k, meta, today)}.</p>
+            </div>
+          );
+        })}
+      </div>
+      <div className="mt-4 space-y-3">
+        {BAR_ORDER.map((k: GroupKey) => {
+          const ratio = ratioLine(county, k);
+          return (
+            <div key={k} className="border-t pt-2">
+              <p className="text-xs font-semibold">{COPY.barLabels[k]}</p>
               {k === "R" ? (
                 <details className="mt-1" data-testid="nine-bar-R">
                   <summary className="text-xs cursor-pointer py-[14px]">Nine-bar detail behind this figure</summary>
+                  <div className="mt-2 pl-3 border-l space-y-2" data-testid="sub-R">
+                    <p className="text-xs font-medium">{HOUSING_COPY.heading}</p>
+                    {meta.mapping.R.bars.map((bk) => {
+                      const sc = county.b[bk]?.[0] ?? null; const v = sc == null ? null : 50 + 50 * sc;
+                      return (
+                        <div key={bk} data-testid={`sub-R-${bk}`}>
+                          <div className="flex items-baseline justify-between gap-3">
+                            <p className="text-xs" title={HOUSING_TOOLTIP}>{barLabel(bk)}</p>
+                            <p className="text-xs tabular-nums">{v == null ? "Not available" : `${fmt(v)} \u00b7 ${describe(v)}`}</p>
+                          </div>
+                          <Bar value={v} label={barLabel(bk)} />
+                        </div>
+                      );
+                    })}
+                    <p className="text-xs text-muted-foreground">{HOUSING_COPY.note}</p>
+                    <p className="text-xs text-muted-foreground" data-testid="housing-tooltip">{HOUSING_TOOLTIP}</p>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-2">Sources: {sourceLine(k, meta, today)}.</p>
                   <ul className="text-xs mt-1 space-y-1">
                     {meta.mapping.R.bars.map((bk) => {
                       const [sc, cov] = county.b[bk] ?? [null, 0];
@@ -125,6 +102,39 @@ export function CountyBarsPanel({
               ) : (
                 <details className="mt-1" data-testid={`inputs-${k}`}>
                   <summary className="text-xs cursor-pointer py-[14px]">Inputs behind this figure</summary>
+                  <p className="text-xs text-muted-foreground" data-testid={`sectors-${k}`}>{SECTOR_COPY[k as "C" | "I"]}</p>
+                  {ratio && <p className="text-xs text-muted-foreground">{ratio}</p>}
+                  {k === "C" && county.dc ? <p className="text-xs text-muted-foreground">{county.dc.toLocaleString("en-US")} data-center jobs (NAICS 518210) are not counted.</p> : null}
+                  {(() => {
+                    const sb = subBars(county, k);
+                    if (!sb.workers || !sb.growth) return null;
+                    if ((k === "C" ? county.C : county.I) == null) return null;   // Auditor R3-2: no sub-bars or growth note when the headline is Not scorable
+                    const rows: { key: string; label: string; v: number | null; pct: number | null }[] = [
+                      { key: "workers", label: SUB_COPY.workers, v: sb.workers[0], pct: sb.workers[2] },
+                      { key: "growth", label: SUB_COPY.growth, v: sb.growth[0], pct: sb.growth[2] },
+                    ];
+                    return (
+                      <div className="mt-2 pl-3 border-l space-y-2" data-testid={`sub-${k}`}>
+                        {rows.map((r) => (
+                          <div key={r.key} data-testid={`sub-${k}-${r.key}`}>
+                            <div className="flex items-baseline justify-between gap-3">
+                              <p className="text-xs font-medium">{r.label}</p>
+                              <p className="text-xs tabular-nums">{r.v == null ? "Not available" : `${fmt(r.v)} \u00b7 ${describe(r.v)}`}</p>
+                            </div>
+                            <Bar value={r.v} label={r.label} />
+                            {percentileText(r.pct) && <p className="text-xs text-muted-foreground">{percentileText(r.pct)}</p>}
+                            {r.key === "growth" && driverText(k === "C" ? county.Cd : county.Id) && (
+                              <p className="text-xs text-muted-foreground" data-testid={`driver-${k}`} title="County Business Patterns 2019 and 2023, NAICS 2-digit employment">{driverText(k === "C" ? county.Cd : county.Id)}</p>
+                            )}
+                          </div>
+                        ))}
+                        {sb.growth[0] == null && growthMissingText(county, k as "C" | "I", meta) && <p className="text-xs" data-testid={`growth-missing-${k}`}>{growthMissingText(county, k as "C" | "I", meta)}</p>}
+                        {(sb.workers[0] ?? 100) <= 20 && <p className="text-xs text-muted-foreground">{SUB_COPY.note}</p>}
+                        {county.low_n?.includes(`${k}_growth`) && <p className="text-xs">{LOW_N_TEXT}</p>}
+                      </div>
+                    );
+                  })()}
+                  <p className="text-xs text-muted-foreground mt-2">Sources: {sourceLine(k, meta, today)}.</p>
                   <table className="text-xs mt-2 w-full">
                     <thead><tr><th className="text-left">Input</th><th className="text-right">Value</th><th className="text-left pl-2">Source</th></tr></thead>
                     <tbody>
