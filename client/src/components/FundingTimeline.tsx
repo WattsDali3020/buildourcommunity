@@ -147,8 +147,8 @@ export function FundingTimeline({
                 <h4 className="font-medium text-destructive">Funding at Risk</h4>
                 <p className="text-sm text-muted-foreground mt-1">
                   This project has not reached the minimum funding threshold of {thresholdProgress}% 
-                  with only {daysRemaining} days remaining. If the threshold is not met, investors 
-                  will be offered a full refund plus {FUNDING_TIMELINE_CONFIG.refundInterestRate}% interest 
+                  with only {daysRemaining} days remaining. If the threshold is not met, the proposed design includes a way to request a refund.
+                  Educational. Proposed design, not live, not an offer. 
                   or the option to transfer shares to another active project.
                 </p>
               </div>
@@ -160,7 +160,7 @@ export function FundingTimeline({
           <div className="space-y-4 pt-4 border-t">
             <h4 className="font-medium flex items-center gap-2">
               <Shield className="h-4 w-4" />
-              Investor Protection Options
+              If the project does not go forward
             </h4>
             
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -174,26 +174,25 @@ export function FundingTimeline({
                     <RefreshCw className="h-5 w-5 text-chart-3" />
                     <div className="text-left">
                       <p className="font-medium">Request Refund</p>
-                      <p className="text-xs text-muted-foreground">Get your investment back + interest</p>
+                      <p className="text-xs text-muted-foreground">Request a refund (proposed)</p>
                     </div>
                   </Button>
                 </DialogTrigger>
                 <DialogContent>
                   <DialogHeader>
-                    <DialogTitle>Refund with Interest</DialogTitle>
+                    <DialogTitle>Request a refund</DialogTitle>
                     <DialogDescription>
-                      Your investment is protected. Receive your full amount plus earned interest.
+                      Educational. Proposed design, not live, not an offer.
                     </DialogDescription>
                   </DialogHeader>
                   <div className="space-y-4 py-4">
                     <div className="p-4 rounded-md bg-muted/50 space-y-2">
                       <div className="flex justify-between">
-                        <span className="text-muted-foreground">Original Investment</span>
+                        <span className="text-muted-foreground">Original amount</span>
                         <span className="font-medium">${userHoldings.investedAmount.toLocaleString()}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-muted-foreground">Interest Earned ({FUNDING_TIMELINE_CONFIG.refundInterestRate}% APR)</span>
-                        <span className="font-medium text-chart-3">+${refundDetails.interest.toLocaleString()}</span>
+
                       </div>
                       <div className="flex justify-between border-t pt-2">
                         <span className="font-medium">Total Refund</span>
@@ -222,7 +221,7 @@ export function FundingTimeline({
                     <ArrowRightLeft className="h-5 w-5 text-primary" />
                     <div className="text-left">
                       <p className="font-medium">Transfer Shares</p>
-                      <p className="text-xs text-muted-foreground">Move investment to another project</p>
+                      <p className="text-xs text-muted-foreground">Move a holding to another project</p>
                     </div>
                   </Button>
                 </DialogTrigger>
@@ -230,7 +229,7 @@ export function FundingTimeline({
                   <DialogHeader>
                     <DialogTitle>Transfer to Another Project</DialogTitle>
                     <DialogDescription>
-                      Move your shares to an active project at equivalent value plus any earned interest.
+                      Move your holding to another active project. Educational. Proposed design, not live, not an offer.
                     </DialogDescription>
                   </DialogHeader>
                   <div className="space-y-4 py-4">
@@ -258,19 +257,12 @@ export function FundingTimeline({
                         <span className="text-muted-foreground">Tokens to Transfer</span>
                         <span className="font-medium">{userHoldings.tokenCount} tokens</span>
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Transfer Value</span>
-                        <span className="font-medium">${refundDetails.total.toLocaleString()}</span>
-                      </div>
-                      <div className="flex justify-between text-chart-3">
-                        <span className="text-muted-foreground">Interest Bonus Included</span>
-                        <span className="font-medium">+${refundDetails.interest.toLocaleString()}</span>
-                      </div>
+                      <p className="text-xs text-muted-foreground">Educational. Proposed design, not live, not an offer.</p>
                     </div>
 
                     <div className="flex items-start gap-2 text-sm text-muted-foreground">
                       <TrendingUp className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-                      <p>Transferred shares keep your investment working toward community development.</p>
+                      <p>A transferred holding would stay with another proposed project.</p>
                     </div>
                   </div>
                   <DialogFooter>
