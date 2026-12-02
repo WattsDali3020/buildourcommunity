@@ -17,17 +17,27 @@ export function redactForLog(text: unknown): string {
 }
 
 /**
+ * The Postgres error code of a failed query. Newer drizzle versions wrap the driver error in a
+ * DrizzleQueryError and move the code to `cause`; older ones leave it on the error itself.
+ */
+export function dbErrorCode(err: unknown): string | undefined {
+  const e = err as { cause?: { code?: unknown }; code?: unknown } | null | undefined;
+  const code = e?.cause?.code ?? e?.code;
+  return typeof code === "string" ? code : undefined;
+}
+
+/**
  * One safe line for an error: name, database code and a redacted message. Database errors from
  * drizzle carry the SQL and every bound value ("Failed query: ... params: ..."), so everything from
  * there on is dropped. Never log the error object itself.
  */
 export function describeError(err: unknown): string {
   if (err && typeof err === "object") {
-    const e = err as { name?: string; message?: unknown; code?: unknown; cause?: { code?: unknown } };
-    const code = e.cause?.code ?? e.code;
+    const e = err as { name?: string; message?: unknown };
+    const code = dbErrorCode(err);
     const raw = typeof e.message === "string" ? e.message : "";
     const msg = raw.replace(/Failed query:[\s\S]*/i, "Failed query").replace(/\bparams:[\s\S]*/i, "");
-    return redactForLog(`${e.name ?? "Error"}${code ? ` [${String(code)}]` : ""}: ${msg}`);
+    return redactForLog(`${e.name ?? "Error"}${code ? ` [${code}]` : ""}: ${msg}`);
   }
   return redactForLog(err);
 }

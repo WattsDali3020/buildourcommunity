@@ -23,7 +23,7 @@ import {
 } from "./services/tokenizationOrchestrator";
 import { getExplorerUrl } from "./services/blockchain";
 import { logAuditEvent } from "./services/auditLog";
-import { sendRevitaScoreApiKey, isEmailEnabled } from "./services/email";
+import { sendRevitaScoreApiKey, sendRevitaScoreExistingKeyNotice, isEmailEnabled } from "./services/email";
 import { 
   calculateImpactMetrics as revitascoreCalculate, 
   getCountyByName as revitascoreGetCounty, 
@@ -49,7 +49,7 @@ import {
   installAsyncErrorHandling,
 } from "./securityGuards";
 import { randomBytes } from "crypto";
-import { maskEmail, redactForLog, logError } from "./requestLogger";
+import { maskEmail, redactForLog, logError, dbErrorCode } from "./requestLogger";
 import { submissionStatusEnum, nominationStatusEnum, type PropertySubmission, type PropertyNomination } from "@shared/schema";
 
 export async function registerRoutes(
@@ -2868,11 +2868,14 @@ export async function registerRoutes(
 
       const { sql } = await import("drizzle-orm");
       const [existing] = await db.select().from(revitascoreApiKeys).where(sql`LOWER(${revitascoreApiKeys.ownerEmail}) = ${email}`).limit(1);
-      if (existing) {
-        // Same answer as a new registration, so this form cannot be used to find out which emails
-        // already have a key. Nothing is sent and nothing is created.
+      // New and existing addresses get the same answer and the same work (one mail), so neither the
+      // response nor its timing shows whether an address already has a key.
+      const alreadyRegistered = async () => {
+        const noticed = await sendRevitaScoreExistingKeyNotice(email, ownerName);
+        if (!noticed) return res.status(502).json({ error: "We could not send the email. Please try again later." });
         return res.status(201).json({ emailed: true, ownerEmail: email, tier: "free" });
-      }
+      };
+      if (existing) return alreadyRegistered();
 
       const key = randomUUID().replace(/-/g, "") + randomUUID().replace(/-/g, "").slice(0, 32);
 
@@ -2888,8 +2891,8 @@ export async function registerRoutes(
           dailyLimit: 3,
         }).returning();
       } catch (insertErr: any) {
-        if (insertErr.code === "23505") {
-          return res.status(201).json({ emailed: true, ownerEmail: email, tier: "free" });
+        if (dbErrorCode(insertErr) === "23505") {
+          return alreadyRegistered();
         }
         throw insertErr;
       }

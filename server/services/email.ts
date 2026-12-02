@@ -196,6 +196,24 @@ export async function sendRevitaScoreApiKey(
   });
 }
 
+/**
+ * Sent instead of a key when a key already exists for the address. The registration form answers
+ * the same way for new and existing addresses, and both do the same work (one mail is sent), so
+ * the response and its timing do not reveal which addresses have a key. No key is included.
+ */
+export async function sendRevitaScoreExistingKeyNotice(email: string, name: string): Promise<boolean> {
+  return sendEmail({
+    to: email,
+    subject: "Your RevitaScore API Key",
+    html: `
+      <h1>RevitaScore API key request</h1>
+      <p>Hello ${escapeHtml(name)}, we received a request for a free RevitaScore API key for this email address.</p>
+      <p>A key was already issued for this address, so no new key was created. Please check your earlier email from us, or contact us if you need help with it.</p>
+      <p style="color: #888; font-size: 12px;">If you did not make this request, you can ignore this message.</p>
+    `,
+  });
+}
+
 const ADMIN_EMAIL = "DEmery@buildourcommunity.co";
 
 function escapeHtml(unsafe: string): string {
