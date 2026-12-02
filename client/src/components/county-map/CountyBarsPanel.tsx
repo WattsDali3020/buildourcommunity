@@ -1,7 +1,7 @@
 // Presentational panel: three bars (homes / storefronts / industrial) for one county, with the required labels.
 // No router, query or DOM dependencies so it can be rendered to a string in tests.
 import {
-  BAR_ORDER, COPY, growthMissingText, LOW_N_TEXT, METHOD_NOTES, SUB_COPY, SECTOR_COPY, HOUSING_COPY, driverText, detailValue, inputRows, runLabel, describe, fmt, groupValue, percentileText, ratioLine, reasonText, sourceLine, subBars,
+  BAR_ORDER, COPY, growthMissingText, HOUSING_TOOLTIP, barLabel, featureLabel, LOW_N_TEXT, METHOD_NOTES, SUB_COPY, SECTOR_COPY, HOUSING_COPY, driverText, detailValue, inputRows, runLabel, describe, fmt, groupValue, percentileText, ratioLine, reasonText, sourceLine, subBars,
   type CountyRciMeta, type CountyRec, type GroupKey,
 } from "@/lib/countyRci";
 
@@ -49,14 +49,15 @@ export function CountyBarsPanel({
                     return (
                       <div key={bk} data-testid={`sub-R-${bk}`}>
                         <div className="flex items-baseline justify-between gap-3">
-                          <p className="text-xs">{meta.bars[bk].label}</p>
+                          <p className="text-xs" title={HOUSING_TOOLTIP}>{barLabel(bk)}</p>
                           <p className="text-xs tabular-nums">{v == null ? "Not available" : `${fmt(v)} \u00b7 ${describe(v)}`}</p>
                         </div>
-                        <Bar value={v} label={meta.bars[bk].label} />
+                        <Bar value={v} label={barLabel(bk)} />
                       </div>
                     );
                   })}
                   <p className="text-xs text-muted-foreground">{HOUSING_COPY.note}</p>
+                  <p className="text-xs text-muted-foreground" data-testid="housing-tooltip">{HOUSING_TOOLTIP}</p>
                 </div>
               )}
               {k !== "R" && (() => {
@@ -99,7 +100,7 @@ export function CountyBarsPanel({
                       const [sc, cov] = county.b[bk] ?? [null, 0];
                       return (
                         <li key={bk}>
-                          {meta.bars[bk].label}: {sc == null ? "Not scorable" : sc.toFixed(2)} (scale \u22121 to +1; inputs available {Math.round(cov * 100)}%)
+                          <span title={HOUSING_TOOLTIP}>{barLabel(bk)}</span>: {sc == null ? "Not scorable" : sc.toFixed(2)} (scale \u22121 to +1; inputs available {Math.round(cov * 100)}%)
                         </li>
                       );
                     })}
@@ -111,7 +112,7 @@ export function CountyBarsPanel({
                       <tbody>
                         {Array.from(new Set(meta.mapping.R.bars.flatMap((bk) => meta.bars[bk].components.map((c) => c.feature)))).map((f) => (
                           <tr key={f}>
-                            <td title={meta.features[f]?.formula}>{f.replace(/_/g, " ")}</td>
+                            <td title={meta.features[f]?.formula}>{featureLabel(f)}</td>
                             <td className="text-right tabular-nums">{detailValue(f, detail[f]?.[0])}</td>
                             <td className="text-right tabular-nums">{detail[f]?.[1] ?? "n/a"}</td>
                           </tr>

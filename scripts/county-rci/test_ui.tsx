@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import React from "react";
-import { COPY, growthMissingText, METHOD_NOTES, runLabel, inputRows, detailValue, SUB_COPY, SECTOR_COPY, HOUSING_COPY, percentileText, bannedHits, colorFor, describe, fmt, isStale, sourceLine, type CountyRciData, type CountyRec } from "../../client/src/lib/countyRci";
+import { COPY, growthMissingText, HOUSING_LABELS, HOUSING_TOOLTIP, METHOD_NOTES, runLabel, inputRows, detailValue, SUB_COPY, SECTOR_COPY, HOUSING_COPY, percentileText, bannedHits, colorFor, describe, fmt, isStale, sourceLine, type CountyRciData, type CountyRec } from "../../client/src/lib/countyRci";
 
 (globalThis as any).React = React; // tsx compiles with the classic JSX runtime
 const { CountyBarsPanel, PageStatement } = await import("../../client/src/components/county-map/CountyBarsPanel");
@@ -145,6 +145,23 @@ t("fmt/describe/colorFor basics", () => {
   assert.equal(fmt(null), "Not scorable"); assert.equal(fmt(61.6), "62"); assert.equal(describe(50), "near the typical county"); assert.equal(describe(70), "above the typical county"); assert.equal(describe(20), "below the typical county");
   assert.equal(colorFor(null), "#d4d4d8");
 });
+t("Legal merge gate: housing tiers shown as cost bands with the tooltip; engine names never visible", () => {
+  assert.deepEqual(HOUSING_LABELS, { housing_premium: "Higher-cost homes", housing_worker: "Mid-range homes", housing_underemployed: "Lower-cost homes" });
+  assert.equal(HOUSING_TOOLTIP, "Grouped by cost band in the model, not by who lives there.");
+  for (const html of allHtml) {
+    const tx = text(html);
+    for (const eng of ["Premium housing", "Worker housing", "Underemployed housing", "Underemployed labor", "underemployed over older"]) assert.ok(!tx.toLowerCase().includes(eng.toLowerCase()), eng);
+    assert.deepEqual(bannedHits(tx), []);
+  }
+  const tx0 = text(allHtml[0]);
+  for (const l of ["Higher-cost homes", "Mid-range homes", "Lower-cost homes", HOUSING_TOOLTIP]) assert.ok(tx0.includes(l), l);
+  assert.ok(allHtml[0].includes(`title="${HOUSING_TOOLTIP}"`));
+  const page = renderToStaticMarkup(React.createElement(CountyBarsPanel, { county: by.get("13057")!, meta: data.meta, detail: detail["13057"], today: new Date("2026-12-01") }));
+  const tp = text(page); assert.ok(tp.includes("Lower-cost homes input (ratio)") && !/underemployed/i.test(tp)); assert.deepEqual(bannedHits(tp), []);
+  for (const bad of ["Underemployed housing", "LOW-INCOME area", "a Distressed tract", "Blighted"]) assert.ok(bannedHits(bad).length > 0, bad);   // case-insensitive
+  assert.equal(data.meta.bars.housing_underemployed.label, "Underemployed housing", "engine names unchanged in data");
+});
+
 // R2-5 / Auditor merge gate: the page must not contain "TODO". Expected to FAIL while the draft keeps the Corrections
 // TODO for Daniel. MUST PASS BEFORE MERGE: replace "[TODO for Daniel: form or email]" with the real contact, then make this a hard assert.
 {

@@ -230,12 +230,30 @@ export function ratioLine(c: CountyRec, k: GroupKey): string | null {
   return `${W.toLocaleString("en-US")} resident workers of this kind vs ${J.toLocaleString("en-US")} local jobs of this kind (ratio ${lr.toFixed(2)})`;
 }
 
+// ---- display labels (Legal merge gate, Dec 1, 2026 9:27 PM ET: Fair Housing stigma risk) ----
+// Engine bar keys and names stay in code and data only; visible text uses these 1:1 cost-band labels.
+export const HOUSING_LABELS: Record<string, string> = {
+  housing_premium: "Higher-cost homes",
+  housing_worker: "Mid-range homes",
+  housing_underemployed: "Lower-cost homes",
+};
+export const HOUSING_TOOLTIP = "Grouped by cost band in the model, not by who lives there.";
+export const FEATURE_LABELS: Record<string, string> = {
+  premium_ratio: "Higher-cost homes input (ratio)",
+  worker_ratio: "Mid-range homes input (ratio)",
+  underemployed_over_older_ratio: "Lower-cost homes input (ratio)",
+  vacancy_rate: "Vacancy rate",
+  median_gross_rent: "Median gross rent",
+};
+export function barLabel(key: string): string { return HOUSING_LABELS[key] ?? key.replace(/_/g, " "); }
+export function featureLabel(key: string): string { return FEATURE_LABELS[key] ?? key.replace(/_/g, " "); }
+
 // ---- banned words (Legal section 1.5 + Charter v2) for rendered public copy ----
 export const BANNED_PATTERNS: RegExp[] = [
   /\binvest(?:s|ed|ing|ment|ments|or|ors)?\b/i, /\breturns?\b/i, /\bROI\b/, /\bAPR\b/, /\byield\b/i, /\bdividends?\b/i,
   /\bprices?\b/i, /\btokens?\b/i, /\braise\b/i, /\bprofit\b/i, /\bgains?\b/i, /\bappreciation\b/i, /\bguaranteed?\b/i,
   /coming soon/i, /\bwaitlist\b/i, /\bsign[- ]?up\b/i, /\bblight(?:ed)?\b/i, /\bslum\b/i, /\bdistressed\b/i, /\bangier\b/i, /\bappraisal\b|\bappraised\b|\bvaluation\b/i,
-  /\$\s?\d/, /\bhelp fund\b/i, /\bescrow\b/i, /\bspv\b/i, /founder economics/i, /\btokeniz/i, /\bwaitlist/i, /\bback(?:ing)? (?:this|a|the) project/i,
+  /\$\s?\d/, /\bhelp fund\b/i, /\bescrow\b/i, /\bspv\b/i, /founder economics/i, /\btokeniz/i, /\bwaitlist/i, /\bunderemployed\b/i, /\blow-income\b/i, /\bdistressed\b/i, /\bblighted\b/i, /\bback(?:ing)? (?:this|a|the) project/i,
 ];
 // Phrases that Legal explicitly allows in negative form only.
 const ALLOWED_NEGATIONS: RegExp[] = [
