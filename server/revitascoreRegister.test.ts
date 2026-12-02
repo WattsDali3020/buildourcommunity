@@ -149,3 +149,81 @@ test("F16-1/N17-2: a failed insert's error, as logged by the app, has no key or 
   for (const secret of [key, "LEAKKEY", "leak1@", "Leaky Name"]) assert.equal(text.includes(secret), false, `log contains ${secret}`);
   assert.match(text, /23505/);
 });
+
+const mailTo = (addr: string) => mails.filter((m) => m.includes(`To: ${addr}`) || m.toLowerCase().includes(`<${addr}>`)).length;
+
+test("cooldown: the first duplicate sends exactly one notice, repeats inside the window send none and answer the same, and after the window one is sent again", async () => {
+  const { resetNoticeCooldown } = await import("./services/noticeCooldown");
+  const prev = process.env.REVITASCORE_NOTICE_COOLDOWN_MINUTES;
+  process.env.REVITASCORE_NOTICE_COOLDOWN_MINUTES = "0.02"; // 1.2 seconds
+  resetNoticeCooldown();
+  try {
+    const fresh = await post(form("cool1@example.invalid"));
+    assert.equal(fresh.status, 201, fresh.text);
+    const base = mails.length;
+    const d1 = await post(form("cool1@example.invalid"));
+    assert.equal(d1.status, 201);
+    assert.equal(mails.length, base + 1, "first duplicate: exactly one notice");
+    for (const variant of ["cool1@example.invalid", "COOL1@example.invalid", " cool1@Example.invalid "]) {
+      const again = await post(form(variant));
+      assert.equal(again.status, 201, again.text);
+      assert.deepEqual(again.json, d1.json, "same body inside the window");
+    }
+    assert.equal(mails.length, base + 1, "repeats inside the window send nothing");
+    const other = await post(form("cool2@example.invalid"));
+    assert.equal(other.status, 201);
+    const otherDup = await post(form("cool2@example.invalid"));
+    assert.equal(otherDup.status, 201);
+    assert.equal(mails.length, base + 3, "another recipient has its own window (its key mail + its notice)");
+    await new Promise((r) => setTimeout(r, 1400));
+    const after = await post(form("cool1@example.invalid"));
+    assert.equal(after.status, 201);
+    assert.equal(mails.length, base + 4, "after the window one notice is sent again");
+    assert.equal(Number((await pool.query(`SELECT count(*)::int n FROM revitascore_api_keys WHERE owner_email IN ('cool1@example.invalid','cool2@example.invalid')`)).rows[0].n), 2);
+  } finally {
+    if (prev === undefined) delete process.env.REVITASCORE_NOTICE_COOLDOWN_MINUTES; else process.env.REVITASCORE_NOTICE_COOLDOWN_MINUTES = prev;
+    resetNoticeCooldown();
+  }
+});
+
+test("cooldown: a repeat inside the window takes about as long as a send", async () => {
+  const { resetNoticeCooldown } = await import("./services/noticeCooldown");
+  const { typicalSendMs } = await import("./services/email");
+  resetNoticeCooldown();
+  await post(form("cool3@example.invalid"));
+  await post(form("cool3@example.invalid")); // sends the notice and starts the window
+  const typical = typicalSendMs();
+  assert.ok(typical !== null && typical >= 0);
+  const t0 = Date.now();
+  const r = await post(form("cool3@example.invalid"));
+  const ms = Date.now() - t0;
+  assert.equal(r.status, 201);
+  assert.ok(ms >= typical! * 0.85 - 2, `took ${ms}ms, a send takes about ${typical}ms`);
+  resetNoticeCooldown();
+});
+
+test("name and organization are bounded (400 before anything is created or sent), for new and existing addresses", async () => {
+  const before = mails.length;
+  const long = "x".repeat(101);
+  for (const [label, body] of [
+    ["name too long", { ...form("cap1@example.invalid"), name: long }],
+    ["name blank", { ...form("cap1@example.invalid"), name: "   " }],
+    ["name not text", { ...form("cap1@example.invalid"), name: { a: 1 } }],
+    ["organization too long", { ...form("cap1@example.invalid"), organization: "y".repeat(201) }],
+    ["email not text", { ...form("cap1@example.invalid"), email: ["a@b.co"] }],
+  ] as const) {
+    const r = await post(body);
+    assert.equal(r.status, 400, `${label}: ${r.text}`);
+  }
+  // An existing address gets the same 400, so the cap cannot be used to find out who is registered.
+  await post(form("cap2@example.invalid"));
+  const mailsAfterFirst = mails.length;
+  assert.equal((await post({ ...form("cap2@example.invalid"), name: long })).status, 400);
+  assert.equal(mails.length, mailsAfterFirst, "no mail for a rejected request");
+  assert.equal(Number((await pool.query(`SELECT count(*)::int n FROM revitascore_api_keys WHERE owner_email='cap1@example.invalid'`)).rows[0].n), 0);
+  assert.equal(mails.length, before + 1);
+  // Exactly 100 characters is fine and the mail carries it.
+  const ok = await post({ ...form("cap3@example.invalid"), name: "n".repeat(100) });
+  assert.equal(ok.status, 201, ok.text);
+  assert.ok(mails[mails.length - 1].replace(/=\r?\n/g, "").includes("n".repeat(100)), "mail carries the 100-character name");
+});
