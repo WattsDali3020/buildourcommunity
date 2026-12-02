@@ -1,6 +1,6 @@
 # RevitaHub — Technical Architecture
 
-RevitaHub is a community-owned real estate revitalization platform on Base (Coinbase L2). It uses ERC-1155 tokenization to enable fractional property ownership starting at $12.50/token, DAO governance with phase-weighted voting, and a transparent 1% founder sustainability cut. Built by Build Our Community, LLC.
+RevitaHub is a community-owned real estate revitalization platform on Base (Coinbase L2). It uses ERC-1155 tokenization to enable fractional property ownership in the proposed design, DAO governance with phase-weighted voting, and a transparent 1% founder sustainability cut. Built by Build Our Community, LLC.
 
 > **Platform Status**: Pre-launch / blank-state configuration. All database tables are empty, all pages are API-driven with proper empty-state handling, and no seed or mock data exists.
 
@@ -84,7 +84,7 @@ All future contract work, frontend surfaces, and disclosure language must confor
 │       │   ├── home.tsx             # Landing: AppleHero Leaflet map, stats, CTAs
 │       │   ├── properties.tsx       # Property listing with Mapbox map + filters
 │       │   ├── property-detail.tsx  # Full property view: offerings, impact cards, city competition
-│       │   ├── dashboard.tsx        # Investor: portfolio, holdings, achievements, refund requests
+│       │   ├── dashboard.tsx        # Portfolio, holdings, achievements, refund requests
 │       │   ├── governance.tsx       # Proposals list + voting
 │       │   ├── community.tsx        # Community priorities voting
 │       │   ├── league.tsx           # RevitaLeague: 4 leagues, leaderboards, rivalries, map
@@ -207,8 +207,8 @@ All future contract work, frontend surfaces, and disclosure language must confor
 │   └── models/
 │       └── auth.ts                  # User + Session tables (Replit auth)
 ├── contracts/
-│   ├── PropertyToken.sol            # ERC-1155 with phase pricing, transfer locks, voting power
-│   ├── Escrow.sol                   # Purchase handling, 3% APR refunds, token burning
+│   ├── PropertyToken.sol            # ERC-1155 with phase tiers, transfer locks, voting power
+│   ├── Escrow.sol                   # Funding escrow contract (proposed design, not deployed)
 │   ├── Governance.sol               # DAO voting, gasless signatures, polls
 │   ├── PhaseManager.sol             # Chainlink Automation for engagement-driven phase advancement
 │   └── Treasury.sol                 # Multi-sig treasury, founder vesting, reserve verification
@@ -471,7 +471,6 @@ PHASE_CONFIG = {
   national:      { multiplier: 2.25, allocation: 0.25, maxPerPerson: 50,  votingMultiplier: 1.0  },
   international: { multiplier: 3.0,  allocation: 0.15, maxPerPerson: 25,  votingMultiplier: 0.75 },
 }
-// Base price: $12.50 → $18.75 → $28.13 → $37.50
 
 FUNDING_TIMELINE_CONFIG = {
   totalDurationDays: 365,
@@ -493,7 +492,7 @@ FUNDING_TIMELINE_CONFIG = {
 ### Platform
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
-| GET | `/api/stats` | No | Platform statistics (properties, raised, investors) |
+| GET | `/api/stats` | No | Platform statistics (properties, backed, users) |
 
 ### Properties
 | Method | Path | Auth | Description |
@@ -509,7 +508,7 @@ FUNDING_TIMELINE_CONFIG = {
 | GET | `/api/offerings/:offeringId/active-phase` | No | Get current active phase |
 | GET | `/api/offerings/:offeringId/with-access` | No | Get offering with access check |
 | POST | `/api/offerings/:offeringId/advance-phase` | Yes + Admin | Advance to next phase |
-| POST | `/api/offerings/:offeringId/process-refunds` | Yes + Admin | Process 3% APR refunds |
+| POST | `/api/offerings/:offeringId/process-refunds` | Yes + Admin | Process refunds |
 
 ### Purchases & Holdings
 | Method | Path | Auth | Description |
@@ -605,10 +604,10 @@ FUNDING_TIMELINE_CONFIG = {
 | POST | `/api/private-offerings/validate-access` | No | Validate access code |
 | POST | `/api/private-offerings/invites/:inviteId/accept` | Yes | Accept invite |
 
-### Investor Protection
+### Refunds
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
-| GET | `/api/investor-protection/:propertyId` | No | 3% APR refund calculation |
+| GET | `/api/investor-protection/:propertyId` | No | Refund calculation |
 
 ### Community Features
 | Method | Path | Auth | Description |
@@ -692,7 +691,7 @@ FUNDING_TIMELINE_CONFIG = {
 | `/` | home.tsx | Landing: AppleHero Leaflet map, featured properties, stats, CTAs |
 | `/properties` | properties.tsx | Property listing with Mapbox map + filters |
 | `/properties/:id` | property-detail.tsx | Full property view: offerings, phases, economic impact cards, city competition |
-| `/dashboard` | dashboard.tsx | Investor: portfolio, holdings, achievements, refund requests |
+| `/dashboard` | dashboard.tsx | Portfolio, holdings, achievements, refund requests |
 | `/governance` | governance.tsx | Proposal list + voting |
 | `/community` | community.tsx | Community priorities and needs voting |
 | `/league` | league.tsx | RevitaLeague: 4 leagues, leaderboards, rivalries, map, RevitaCup |
@@ -732,7 +731,7 @@ FUNDING_TIMELINE_CONFIG = {
 - 10 project types: Grocery, Healthcare, Housing, etc. with GDP multiplier ranges and job estimates
 - 4 adoption tiers: 5% (7 counties), 20% (32), 50% (79), 100% (159)
 - `calculateImpactMetrics(county, projectType, budget)` → `ImpactMetrics` (economicScore, socialScore, leverageRank, projectedAnnualROI, riskAdjustedScore)
-- `getInvestmentPreview(county, projectType, budget)` → token price breakdown, jobs, GDP impact, dividends
+- `getInvestmentPreview(county, projectType, budget)` → jobs and GDP impact breakdown
 - `generateRandomProjects(tier)` → sample projects for simulator
 - `calculateFounderRevenue(tier)` → 1% treasury + 0.25% certification fee scaling
 
@@ -774,7 +773,7 @@ FUNDING_TIMELINE_CONFIG = {
 ### PropertyToken.sol (ERC-1155)
 - **Roles**: DEFAULT_ADMIN, MINTER, PAUSER, WHITELIST_ADMIN, PHASE_ADVANCER, BURNER
 - **Property struct**: id, name, uri, totalSupply, mintedSupply, fundingTarget, fundingDeadline, currentPhase, isActive, isFunded
-- **Phase pricing**: County 1.0x → State 1.5x → National 2.25x → International 3.0x (base $12.50)
+- **Phases**: County → State → National → International (proposed design; no prices stated here)
 - **Voting power**: Phase multipliers — County 1.5x, State 1.25x, National 1.0x, International 0.75x
 - **Transfer locks**: Whitelist-only transfers until property is funded
 - **Key functions**: `createProperty()`, `mintTokens()`, `advancePhase()`, `markFunded()`, `burnFromOnFailure()`, `getCurrentPrice()`, `getVotingPower()`, `addToWhitelist()`, `autoWhitelist()`
@@ -783,7 +782,7 @@ FUNDING_TIMELINE_CONFIG = {
 - **Roles**: DEFAULT_ADMIN, OPERATOR
 - **Core**: Holds ETH deposits per property, tracks per-user contributions, demand-adjusted targets
 - **Purchase flow**: `purchase()` → mint tokens via PropertyToken
-- **Refund flow**: 3% APR calculated from deposit timestamp, tokens burned on refund via `processRefunds()`
+- **Refund flow**: tokens burned on refund via `processRefunds()` (proposed design, not live)
 - **Automation**: Chainlink AutomationCompatible for deadline monitoring (`checkUpkeep()`/`performUpkeep()`)
 - **Key functions**: `initializeEscrow()`, `purchase()`, `processRefunds()`, `calculateRefund()`, `releaseFunds()`, `updatePollDemand()`, `getDemandAdjustedTarget()`, `reportSuspiciousActivity()`
 
@@ -818,12 +817,12 @@ User Purchase → Escrow.purchase()
 
 Phase Advance → PhaseManager.performUpkeep() (Chainlink Automation)
   → PropertyToken.advancePhase()
-  → Price increases (1.0x → 1.5x → 2.25x → 3.0x)
+  → Next phase opens
 
 Funding Failure → Escrow.processRefunds()
-  → 3% APR interest calculated via calculateRefund()
+  → refund calculated via calculateRefund()
   → PropertyToken.burnFromOnFailure() (burns tokens)
-  → ETH + interest returned to investor
+  → funds returned to backer
 
 Governance → Governance.createProposal()
   → castVote() or castVoteBySignature() with phase-weighted voting power
@@ -834,7 +833,7 @@ Governance → Governance.createProposal()
 
 ## Core Features
 
-### Investor Onboarding Gate
+### Onboarding Gate
 Linear flow enforced by `InvestorOnboardingGate` component and server middleware:
 1. **Authenticate** via Replit Auth
 2. **Submit KYC** verification

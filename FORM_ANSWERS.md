@@ -4,7 +4,7 @@
 This doc captures enhancement suggestions, status, rationale, compliance ties (per Amundi report: tech-neutral regs require AML/KYC/custody for RWAs), and founder profit impact. Prioritize for functionality: Escrow for secure funding, Governance for fair votes, PhaseManager for engagement, PropertyToken for RWAs, Treasury for disbursements. Goal: Scale to 100-300 waitlist conversions, feeding 1% founder fee via Escrow (at funding + quarterly).
 
 ## Strong Existing Features (No Build Needed)
-- AML/KYC oracle hooks in Escrow.sol: Builds investor trust, reduces fraud risks.
+- AML/KYC oracle hooks in Escrow.sol: Reduces fraud risks.
 - EIP-712 potential in Governance.sol: Lowers barriers for mass voting.
 - Geo-verification alignment in PhaseManager.sol: Supports County-first model.
 - LLC backing concept: SEC-safe for RWAs.
@@ -12,7 +12,6 @@ This doc captures enhancement suggestions, status, rationale, compliance ties (p
 
 ## Already Implemented (Monitor/Refine)
 - KYC verification flow: User submits → admin approves (PropertyToken.sol whitelist).
-- 3% APR refund logic: In API/Escrow.sol.
 - Phase-based pricing/multipliers: PropertyToken.sol.
 - 1% founder fee: Escrow.sol (FOUNDER_FEE_BPS) — two payments: 1% at funding (impact-gated) + 1% quarterly.
 - Chainlink automation: PhaseManager.sol.

@@ -4,7 +4,7 @@
 
 `deployment-addresses.json` currently records a Hardhat local deploy (chainId 31337). Treat zero-addresses in `client/src/lib/contracts/addresses.ts` as not-live. Do not read this README as a live county GDP, escrow, or ownership claim.
 
-RevitaHub is a community demand + owner-consent layer for fractional real estate interests held in an SPV. County-phase tickets start at $12.50. Target chain is Base with Chainlink oracles when addresses are actually deployed.
+RevitaHub is a proposed community demand + owner-consent layer for fractional real estate interests held in an SPV. Educational. Proposed design, not live, not an offer. Target chain is Base with Chainlink oracles when addresses are actually deployed.
 
 > Solo Founder: **Build Our Community, LLC**
 >
@@ -16,13 +16,10 @@ See `docs/CONCISE_LOOP.md` for the five-stock public model.
 
 ## Key Features
 
-- **$12.50 Minimum Token Pricing** — County-phase fractional ownership (KYC / whitelist required before mint)
-- **4-Phase Pricing Ramp** — County ($12.50) → State ($18.75) → National ($28.13) → International ($37.50)
 - **DAO Governance** — Token-weighted voting with gasless EIP-712 signatures
 - **2-of-3 Multi-Sig Treasury** — Pass-through treasury. Does **not** skim the founder fee
 - **Impact-gated founder economics** — Escrow Payment 1 = 1% of gross **only if** the offering funds **and** Governance impact score ≥ 70. Payment 2 = 1% of quarterly property income. No 24-month Treasury vest. No 5% platform cut
 - **KYC/AML Compliance** — Checks on every purchase; transfers remain permissioned
-- **Investor Protection** — 3% APR refund if an offering misses its target
 - **Mix + threshold on every pin** — jobs / missing-middle / mixed-use / service vs parked housing-only; X KYC’d votes to form; ~$Y toward escrow if it forms
 - **Community nominations** — Non-owners nominate; owners consent before tokenize
 
@@ -58,7 +55,7 @@ Five core contracts with full role-based access control:
 | Contract | Purpose |
 |----------|---------|
 | **PropertyToken.sol** | ERC-1155 tokens with phase-based voting power, transfer locks, LLC-backed property structs |
-| **Escrow.sol** | Purchases, 3% APR refunds, AML gate, impact-gated 1% Payment 1 + quarterly Payment 2 |
+| **Escrow.sol** | Funding escrow contract (proposed design, not deployed) |
 | **Governance.sol** | DAO voting, EIP-712 gasless signatures, demand bars, impact report |
 | **PhaseManager.sol** | 75% engagement threshold, Chainlink Automation, geo bonuses |
 | **Treasury.sol** | 2-of-3 multi-sig pass-through, relayer reimbursement, reserve verification |

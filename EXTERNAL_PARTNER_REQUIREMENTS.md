@@ -14,8 +14,7 @@ This document outlines the remaining integrations and features that require exte
   - State: 1.25x
   - National: 1.0x
   - International: 0.75x
-- **Dividend Distribution Contract**: Automated USDC dividend payouts to token holders
-- **Refund Contract**: Automatic refunds with 3% APR calculation when funding fails
+- **Refund Contract**: Automatic refunds when funding fails (proposed design, not live)
 
 ### Partners:
 - **Republic.co**: Regulatory compliance, tokenization infrastructure
@@ -33,7 +32,7 @@ This document outlines the remaining integrations and features that require exte
 ### Required:
 - **Identity Verification Service**: Document verification, liveness checks, sanctions screening
 - **Ongoing Monitoring**: AML transaction monitoring, adverse media screening
-- **Investor Accreditation**: Verification for qualified purchaser status (if applicable)
+- **Accreditation check**: Verification for qualified purchaser status (if applicable)
 
 ### Current Status:
 - Basic KYC form implemented (name, DOB, address, SSN, document upload)
@@ -57,7 +56,6 @@ This document outlines the remaining integrations and features that require exte
 
 ### Required:
 - **Automated Refund Processing**: When 1-year deadline passes without 100% funding
-- **Interest Calculation**: 3% APR on original investment amount
 - **Payment Rails**: USDC on-chain and/or ACH bank transfers
 
 ### Current Status:
@@ -76,7 +74,7 @@ This document outlines the remaining integrations and features that require exte
 
 ### Opportunities:
 - **Price Feeds**: Property valuation oracles
-- **Automation**: Phase transition triggers, dividend distribution scheduling, refund processing
+- **Automation**: Phase transition triggers, refund processing
 - **CCIP**: Cross-chain token transfers
 - **Functions**: Off-chain data integration (property records, market data)
 
