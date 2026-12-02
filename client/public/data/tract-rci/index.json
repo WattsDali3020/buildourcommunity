@@ -2,7 +2,7 @@
  "comparison_group": "Tracts (or block groups) in the same county with population >= 300; own-state areas when the county has fewer than 5 or an input does not vary within the county (Modeler v1.3 AP-24..26)",
  "data_center_limitation": "LODES is 2-digit; 518210 cannot be removed",
  "engine_sha256": "5b40dbf96120472ba31d2c29a58fbc12871c3e59a3bb3eac7009f8733140364d",
- "label": "ANALOG",
+ "label": "COUNTY RUN",
  "levels": {
   "bg": "block group",
   "tract": "census tract"
@@ -33,7 +33,7 @@
   "neighbor_fill": false,
   "peers": "same-county areas with population >= 300 (own state when fewer than 5)"
  },
- "run_id": "RCI-TRACT-e8eb718-20261201",
+ "run_id": "RCI-TRACT-e8eb718-20261201-r01",
  "sources": {
   "acs": {
    "expires_on": "2027-12-31",
@@ -53,7 +53,7 @@
    "url": "https://lehd.ces.census.gov/data/lodes/LODES8/"
   }
  },
- "spec": "equation_spec_tract.md v1.3-r02 (tract freeze); page text from equation_spec.md v1.3-r03 (sha256 08c7b69c...); numbers pinned to county v1.3-r02 (ea1f4855...)",
+ "spec": "equation_spec_tract.md v1.3-r02 (tract freeze); page text from equation_spec.md v1.3-r04 (sha256 87f2e921...); numbers pinned to county v1.3-r02 (ea1f4855...)",
  "spec_version": "tract v1.3 (same-county peers, AP-24..27)",
  "states": {
   "13": {
@@ -82,16 +82,16 @@
    "data_center_limitation": "LODES is 2-digit; 518210 cannot be removed",
    "files": {
     "bg": {
-     "bytes": 3360118,
+     "bytes": 3360122,
      "features": 7441,
      "file": "13_bg.json",
-     "sha256": "903b7ff2c392c41ad4baad9c92335be6a1ff296c6db5649e1f7ceb3a9e66c0d1"
+     "sha256": "452ea46adaf574766a5dd7a20c36b456effd6cd920aad275bd3d56c57c369924"
     },
     "tract": {
-     "bytes": 1595306,
+     "bytes": 1595310,
      "features": 2791,
      "file": "13_tract.json",
-     "sha256": "0283acbf4d86185996080f181c6abe64cf74f53f4993350220bf493bd3e9b58d"
+     "sha256": "470e8a2a5cff1ac875122f7d8101c1c9c8cac504a4ef0c43267f05ea9ddcb08a"
     }
    },
    "growth_from": 2019,
@@ -128,16 +128,16 @@
    "data_center_limitation": "LODES is 2-digit; 518210 cannot be removed",
    "files": {
     "bg": {
-     "bytes": 2840589,
+     "bytes": 2840593,
      "features": 8340,
      "file": "26_bg.json",
-     "sha256": "16183725b2a76ee31eb40ce806129135afeeee97a9b9797b6eb3caf78c4184ff"
+     "sha256": "c382df18d697ed16dd3bb85f9a02ded13c3ab049fb0133fafe48d91426972973"
     },
     "tract": {
-     "bytes": 1069924,
+     "bytes": 1069928,
      "features": 2971,
      "file": "26_tract.json",
-     "sha256": "395919b2dfa9afffd165bd97f1c9839d9a8c04e9cc20f245f93a119d9b3c6aa0"
+     "sha256": "ada97e9e3c4a4f5a78eacaca44e91d2cd16a58f7d41d8ae623a7e261ef897a5b"
     }
    },
    "growth_from": 2017,
@@ -174,16 +174,16 @@
    "data_center_limitation": "LODES is 2-digit; 518210 cannot be removed",
    "files": {
     "bg": {
-     "bytes": 1165950,
+     "bytes": 1165954,
      "features": 1639,
      "file": "54_bg.json",
-     "sha256": "77a8933f637fff91e3cc9c7f76834d4fda37f9331fc91175c0a86698a69f6931"
+     "sha256": "d9d6141d13166b1a26035f51eb80fc7c6533b787f6624b7d4cd338a693e66a94"
     },
     "tract": {
-     "bytes": 554747,
+     "bytes": 554751,
      "features": 546,
      "file": "54_tract.json",
-     "sha256": "d6d2460f433367fa83c440e1e51b70dccb13fdbf5489fcb0e7f12b7efce5b163"
+     "sha256": "709303a1d51994b8ae4188711bbf98ce97e5700cfa4e15e80f03d20f57ea6aaf"
     }
    },
    "growth_from": 2019,
