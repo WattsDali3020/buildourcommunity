@@ -21,6 +21,7 @@ t("source: invented fallbacks are gone, empty string present", () => {
   assert.ok(!/return 65;/.test(src), "return 65 still present");
   assert.ok(src.includes(EMPTY));
   assert.ok(!src.includes("Not enough data yet"));
+  assert.ok(!/stats\?\.activeProposals\s*\|\|\s*3\b/.test(src), "|| 3 active-proposals fallback still present");
 });
 
 // Bundle the page + a tiny render harness with esbuild (Header/Footer stubbed: they pull in wallet UI that cannot load
@@ -69,6 +70,7 @@ t("zero votes: all four bars, health, engagement, ring say 'no votes yet'; no pl
   for (const v of [35, 28, 22, 15, 65]) assert.ok(!has(tx.replace(/Quorum: \d+%/g, ""), v), `${v}% appears with no data`);
   assert.ok(!html.includes('data-testid="nudge-high-demand"') && !html.includes('data-testid="nudge-low-demand"'), "no bar-share nudges");
   assert.ok(/Demand Diversity no votes yet/.test(tx) && !/Community is healthy/.test(tx), "no health wording");
+  assert.ok(/data-testid="text-active-proposals"[^>]*>\s*0\s*</.test(html), "active proposals shows 0 (not an invented 3) with no proposals and zero stats");
   assert.ok(html.includes("Quorum: 20%") && html.includes("Quorum: 30%") && html.includes("Quorum: 25%") && html.includes("Quorum: 50%"), "default quorums");
 });
 
@@ -92,6 +94,13 @@ t("one category has votes (property 10): property 100%, other three 'no votes ye
   assert.ok(!html.includes('data-testid="nudge-low-demand"'), "no low-demand nudge on 'no votes yet' bars");
   assert.ok(/data-testid="text-health-score"[^>]*>\s*\d+%/.test(html), "health is a real number in 0-100 from real shares [100,0,0,0] (not negative)");
   assert.ok(html.includes("Quorum: 15%") && html.includes("(was 20%)"), "effective quorum boost still works");
+});
+
+t("active proposals: no stats at all shows 0; real proposals/stats counts are kept", () => {
+  assert.ok(/data-testid="text-active-proposals"[^>]*>\s*0\s*</.test(render([], undefined)), "stats missing -> 0");
+  assert.ok(/data-testid="text-active-proposals"[^>]*>\s*7\s*</.test(render([], { ...zeroStats, activeProposals: 7 })), "stats count kept");
+  const p = { id: "p1", title: "Renovate the old library building", description: "", status: "active", votesFor: 1, votesAgainst: 0 };
+  assert.ok(/data-testid="text-active-proposals"[^>]*>\s*1\s*</.test(render([p], zeroStats)), "proposal count kept");
 });
 
 t("votes in all four categories: every bar shows its real share", () => {

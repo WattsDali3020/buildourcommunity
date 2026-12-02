@@ -181,7 +181,7 @@ export default function DemandDashboard() {
                 <div>
                   <p className="text-sm text-muted-foreground">Active Proposals</p>
                   <p className="text-xl font-semibold" data-testid="text-active-proposals">
-                    {activeProposals.length || stats?.activeProposals || 3}
+                    {activeProposals.length || stats?.activeProposals || 0}
                   </p>
                 </div>
               </CardContent>
