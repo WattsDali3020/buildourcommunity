@@ -137,14 +137,16 @@ export default function CountyMapPage() {
             </div>
           )}
           {!err && !index && <p role="status" aria-live="polite" className="text-sm mb-4" data-testid="loading">{PAGE_STATES.loading}</p>}
-          <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 sm:flex sm:flex-row sm:flex-wrap sm:items-end sm:gap-4 mb-2 sm:mb-4">
-            <label className="flex items-center gap-1.5 sm:block text-xs sm:text-sm min-w-0" htmlFor="state-picker">State
-              <select id="state-picker" className={`block ${st ? "w-[4.5rem]" : "w-[8.5rem]"} sm:w-auto min-h-[44px] text-base md:text-sm border rounded px-2 py-2 bg-background`} value={st} onChange={(e) => { setSt(e.target.value); pickCounty(null); }} data-testid="state-picker" disabled={!index}>
+          {/* Phone: before a county is picked the labels sit above full-width selects so "Choose a state" / "Choose a county" fit;
+              after the pick the labels sit inline so the map and the three bars fit on the first screen. */}
+          <div className={`grid ${sel ? "grid-cols-[auto_1fr]" : "grid-cols-2"} gap-x-3 gap-y-1.5 sm:flex sm:flex-row sm:flex-wrap sm:items-end sm:gap-4 mb-2 sm:mb-4`}>
+            <label className={`${sel ? "flex items-center gap-1.5" : "block"} sm:block text-xs sm:text-sm min-w-0`} htmlFor="state-picker">State
+              <select id="state-picker" className={`block ${sel ? "w-[4.5rem]" : "w-full"} sm:w-auto min-h-[44px] text-base md:text-sm border rounded px-2 py-2 bg-background`} value={st} onChange={(e) => { setSt(e.target.value); pickCounty(null); }} data-testid="state-picker" disabled={!index}>
                 <option value="">Choose a state</option>
                 {states.map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
             </label>
-            <label className="flex items-center gap-1.5 sm:block text-xs sm:text-sm min-w-0" htmlFor="county-picker">County
+            <label className={`${sel ? "flex items-center gap-1.5" : "block"} sm:block text-xs sm:text-sm min-w-0`} htmlFor="county-picker">County
               <select id="county-picker" className="block w-full min-w-0 sm:w-auto min-h-[44px] text-base md:text-sm border rounded px-2 py-2 bg-background sm:min-w-[14rem]" value={sel ?? ""} onChange={(e) => pickCounty(e.target.value || null)} disabled={!st} data-testid="county-picker">
                 <option value="">Choose a county</option>
                 {inState.map((c) => <option key={c.g} value={c.g}>{c.n}</option>)}
