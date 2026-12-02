@@ -230,21 +230,33 @@ export function ratioLine(c: CountyRec, k: GroupKey): string | null {
   return `${W.toLocaleString("en-US")} resident workers of this kind vs ${J.toLocaleString("en-US")} local jobs of this kind (ratio ${lr.toFixed(2)})`;
 }
 
-// ---- display labels (Legal merge gate, Dec 1, 2026 9:27 PM ET: Fair Housing stigma risk) ----
+// ---- display labels: Legal pr2_pr3_page_wording_20261201.md rev. 9:34 PM ET (sha256 8e89d532...87fc), section 1, verbatim ----
 // Engine bar keys and names stay in code and data only; visible text uses these 1:1 cost-band labels.
 export const HOUSING_LABELS: Record<string, string> = {
-  housing_premium: "Higher-cost homes",
-  housing_worker: "Mid-range homes",
-  housing_underemployed: "Lower-cost homes",
+  housing_premium: "Housing group A",
+  housing_worker: "Housing group B",
+  housing_underemployed: "Housing group C",
 };
-export const HOUSING_TOOLTIP = "Grouped by cost band in the model, not by who lives there.";
+export const HOUSING_TOOLTIP = "Model housing group based on home costs and area-level resident measures (job types, unemployment and poverty rates). It describes the area as a whole, not any person, household or home.";
 export const FEATURE_LABELS: Record<string, string> = {
-  premium_ratio: "Higher-cost homes input (ratio)",
-  worker_ratio: "Mid-range homes input (ratio)",
-  underemployed_over_older_ratio: "Lower-cost homes input (ratio)",
+  premium_ratio: "Housing group A input (ratio)",
+  worker_ratio: "Housing group B input (ratio)",
+  underemployed_over_older_ratio: "Housing group C input (ratio)",
   vacancy_rate: "Vacancy rate",
   median_gross_rent: "Median gross rent",
 };
+// Formula / bar-note hover text (Legal pick, Dec 1, 2026 9:32 PM ET). Display-side override only: county_rci.json and the
+// engine keep their notes. Visitors never see or hover "stress", "idle" or "low-income"; any engine note not listed here is not shown.
+export const BAR_NOTE_DISPLAY: Record<string, string> = {
+  labor_underemployed: "Surplus = workers in the county not matched to local jobs (model estimate).",
+};
+export const HOVER_BANNED = [/low-income homes/i, /poor areas/i, /low-income/i, /\bidle\b/i, /\bstress/i, /underemployed/i];
+export function barNote(key: string): string | null { return BAR_NOTE_DISPLAY[key] ?? null; }
+/** Hover text from data passes only when it has none of the hover-banned words. */
+export function safeHover(s: string | null | undefined): string | undefined { return s && !HOVER_BANNED.some((r) => r.test(s)) ? s : undefined; }
+/** FactChecker growth-blank fix (UI only; county_rci.json meta text deferred to a later PR per the Auditor's round-3 ruling (a)). */
+export const GROWTH_BLANK_JUDGMENT = "C and I are a 50/50 blend of a worker-to-jobs reading and a 2019-2023 job-growth reading (AP-8). Growth is blank for any of three reasons: the county code changed between the 2019 and 2023 files (Connecticut, some Alaska areas; no crosswalk is applied); the business files show zero jobs of that kind in 2019 or 2023; or there are fewer than 50 jobs of that kind in either year (AP-21).";
+export function judgmentDisplay(j: string): string { return /^C and I are a 50\/50 blend/.test(j) ? GROWTH_BLANK_JUDGMENT : j; }
 export function barLabel(key: string): string { return HOUSING_LABELS[key] ?? key.replace(/_/g, " "); }
 export function featureLabel(key: string): string { return FEATURE_LABELS[key] ?? key.replace(/_/g, " "); }
 
@@ -253,7 +265,7 @@ export const BANNED_PATTERNS: RegExp[] = [
   /\binvest(?:s|ed|ing|ment|ments|or|ors)?\b/i, /\breturns?\b/i, /\bROI\b/, /\bAPR\b/, /\byield\b/i, /\bdividends?\b/i,
   /\bprices?\b/i, /\btokens?\b/i, /\braise\b/i, /\bprofit\b/i, /\bgains?\b/i, /\bappreciation\b/i, /\bguaranteed?\b/i,
   /coming soon/i, /\bwaitlist\b/i, /\bsign[- ]?up\b/i, /\bblight(?:ed)?\b/i, /\bslum\b/i, /\bdistressed\b/i, /\bangier\b/i, /\bappraisal\b|\bappraised\b|\bvaluation\b/i,
-  /\$\s?\d/, /\bhelp fund\b/i, /\bescrow\b/i, /\bspv\b/i, /founder economics/i, /\btokeniz/i, /\bwaitlist/i, /\bunderemployed\b/i, /\blow-income\b/i, /\bdistressed\b/i, /\bblighted\b/i, /\bback(?:ing)? (?:this|a|the) project/i,
+  /\$\s?\d/, /\bhelp fund\b/i, /\bescrow\b/i, /\bspv\b/i, /founder economics/i, /\btokeniz/i, /\bwaitlist/i, /\bunderemployed\b/i, /\blow-income\b/i, /\bpoor areas\b/i, /\bdistressed\b/i, /\bblighted\b/i, /\bback(?:ing)? (?:this|a|the) project/i,
 ];
 // Phrases that Legal explicitly allows in negative form only.
 const ALLOWED_NEGATIONS: RegExp[] = [

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import React from "react";
-import { COPY, growthMissingText, HOUSING_LABELS, HOUSING_TOOLTIP, METHOD_NOTES, runLabel, inputRows, detailValue, SUB_COPY, SECTOR_COPY, HOUSING_COPY, percentileText, bannedHits, colorFor, describe, fmt, isStale, sourceLine, type CountyRciData, type CountyRec } from "../../client/src/lib/countyRci";
+import { BAR_NOTE_DISPLAY, COPY, GROWTH_BLANK_JUDGMENT, HOVER_BANNED, barNote, growthMissingText, safeHover, HOUSING_LABELS, HOUSING_TOOLTIP, METHOD_NOTES, runLabel, inputRows, detailValue, SUB_COPY, SECTOR_COPY, HOUSING_COPY, percentileText, bannedHits, colorFor, describe, fmt, isStale, sourceLine, type CountyRciData, type CountyRec } from "../../client/src/lib/countyRci";
 
 (globalThis as any).React = React; // tsx compiles with the classic JSX runtime
 const { CountyBarsPanel, PageStatement } = await import("../../client/src/components/county-map/CountyBarsPanel");
@@ -102,9 +102,9 @@ t("Auditor 4: nine-bar detail only under homes; storefronts and industrial list 
   assert.ok(rows.includes("Largest sector change: health care and social assistance (NAICS 62), +2,445 jobs, 2019 to 2023 (Census noise flag H: moderate noise)."), rows);
   assert.deepEqual(data.meta.mapping.C.bars, []); assert.deepEqual(data.meta.mapping.I.bars, []);
 });
-t("Auditor 5: corrections paragraph with a visible TODO contact for Daniel", () => {
+t("Auditor 5: corrections paragraph is on the page (contact itself is checked by the hard TODO merge gate at the end)", () => {
   const tx = text(renderToStaticMarkup(React.createElement(PageStatement, { meta: data.meta })));
-  assert.ok(tx.includes("Corrections: If you own property in the area shown") && tx.includes("[TODO for Daniel: form or email]"));
+  assert.ok(tx.includes("Corrections: If you own property in the area shown"));
 });
 t("Auditor 6 + nits: scale says 50 is typical; rent shows $ and source label; detail-load failure is stated", () => {
   assert.ok(METHOD_NOTES.scale.includes("50 is the typical county") && !/0 is the typical county\)/.test(JSON.stringify(METHOD_NOTES)));
@@ -145,30 +145,60 @@ t("fmt/describe/colorFor basics", () => {
   assert.equal(fmt(null), "Not scorable"); assert.equal(fmt(61.6), "62"); assert.equal(describe(50), "near the typical county"); assert.equal(describe(70), "above the typical county"); assert.equal(describe(20), "below the typical county");
   assert.equal(colorFor(null), "#d4d4d8");
 });
-t("Legal merge gate: housing tiers shown as cost bands with the tooltip; engine names never visible", () => {
-  assert.deepEqual(HOUSING_LABELS, { housing_premium: "Higher-cost homes", housing_worker: "Mid-range homes", housing_underemployed: "Lower-cost homes" });
-  assert.equal(HOUSING_TOOLTIP, "Grouped by cost band in the model, not by who lives there.");
+const LEGAL_TOOLTIP = "Model housing group based on home costs and area-level resident measures (job types, unemployment and poverty rates). It describes the area as a whole, not any person, household or home.";
+t("Legal labels (pr2_pr3_page_wording sha 8e89d532, section 1): Housing group A/B/C and the exact tooltip; engine names never visible", () => {
+  assert.deepEqual(HOUSING_LABELS, { housing_premium: "Housing group A", housing_worker: "Housing group B", housing_underemployed: "Housing group C" });
+  assert.equal(HOUSING_TOOLTIP, LEGAL_TOOLTIP);
   for (const html of allHtml) {
     const tx = text(html);
-    for (const eng of ["Premium housing", "Worker housing", "Underemployed housing", "Underemployed labor", "underemployed over older"]) assert.ok(!tx.toLowerCase().includes(eng.toLowerCase()), eng);
+    for (const eng of ["Premium housing", "Worker housing", "Underemployed housing", "Underemployed labor", "underemployed over older", "Higher-cost homes", "Mid-range homes", "Lower-cost homes", "cost band"]) assert.ok(!tx.toLowerCase().includes(eng.toLowerCase()), eng);
     assert.deepEqual(bannedHits(tx), []);
   }
   const tx0 = text(allHtml[0]);
-  for (const l of ["Higher-cost homes", "Mid-range homes", "Lower-cost homes", HOUSING_TOOLTIP]) assert.ok(tx0.includes(l), l);
-  assert.ok(allHtml[0].includes(`title="${HOUSING_TOOLTIP}"`));
+  for (const l of ["Housing group A", "Housing group B", "Housing group C", LEGAL_TOOLTIP]) assert.ok(tx0.includes(l), l);
+  assert.equal((allHtml[0].match(new RegExp(`title="${LEGAL_TOOLTIP.replace(/[().]/g, "\\$&")}"`, "g")) ?? []).length >= 6, true, "tooltip on each housing sub-bar and nine-bar row");
   const page = renderToStaticMarkup(React.createElement(CountyBarsPanel, { county: by.get("13057")!, meta: data.meta, detail: detail["13057"], today: new Date("2026-12-01") }));
-  const tp = text(page); assert.ok(tp.includes("Lower-cost homes input (ratio)") && !/underemployed/i.test(tp)); assert.deepEqual(bannedHits(tp), []);
-  for (const bad of ["Underemployed housing", "LOW-INCOME area", "a Distressed tract", "Blighted"]) assert.ok(bannedHits(bad).length > 0, bad);   // case-insensitive
+  const tp = text(page); assert.ok(tp.includes("Housing group C input (ratio)") && !/underemployed/i.test(tp)); assert.deepEqual(bannedHits(tp), []);
+  for (const bad of ["Underemployed housing", "LOW-INCOME area", "a Distressed tract", "Blighted", "Poor areas"]) assert.ok(bannedHits(bad).length > 0, bad);   // case-insensitive
   assert.equal(data.meta.bars.housing_underemployed.label, "Underemployed housing", "engine names unchanged in data");
 });
 
-// R2-5 / Auditor merge gate: the page must not contain "TODO". Expected to FAIL while the draft keeps the Corrections
-// TODO for Daniel. MUST PASS BEFORE MERGE: replace "[TODO for Daniel: form or email]" with the real contact, then make this a hard assert.
-{
+t("Legal option B hover: no rendered text, title or aria-* contains low-income, idle, stress, underemployed, poor areas; override exact", () => {
+  assert.equal(BAR_NOTE_DISPLAY.labor_underemployed, "Surplus = workers in the county not matched to local jobs (model estimate).");
+  assert.equal(barNote("labor_underemployed"), "Surplus = workers in the county not matched to local jobs (model estimate).");
+  assert.equal(barNote("housing_underemployed"), null, "engine notes without a Legal override are never shown");
+  const attrs = (html: string) => Array.from(html.matchAll(/\s(?:title|aria-[a-z]+)="([^"]*)"/g)).map((m) => m[1]);
+  const pages = [...allHtml, renderToStaticMarkup(React.createElement(CountyBarsPanel, { county: by.get("13057")!, meta: data.meta, detail: detail["13057"], today: new Date("2026-12-01") }))];
+  let n2 = 0;
+  for (const html of pages) for (const s of [text(html), ...attrs(html)]) { n2++; for (const r of HOVER_BANNED) assert.ok(!r.test(s), `${r} in: ${s.slice(0, 120)}`); }
+  assert.ok(n2 > 100);
+  for (const w of ["low-income homes", "poor areas", "low-income", "idle", "stress", "underemployed"]) assert.ok(HOVER_BANNED.some((r) => r.test(`x ${w} y`)), w);
+  assert.equal(safeHover("Surplus = idle/low-income labor (stress)."), undefined);
+  assert.match(data.meta.bars.labor_underemployed.notes, /low-income/, "engine note unchanged in data (meta relabel deferred)");
+});
+
+t("Auditor R3-2: Not-scorable headline shows no sub-bars and no growth note (31117, 28055)", () => {
+  for (const g of ["31117", "28055"]) {
+    const c = by.get(g)!;
+    const tx = text(renderToStaticMarkup(React.createElement(CountyBarsPanel, { county: c, meta: data.meta, detail: detail[g] ?? null, today: new Date("2026-12-01") })));
+    assert.ok(!tx.includes("worker reading alone"), g);
+    for (const k of ["C", "I"] as const) if (c[k] == null) assert.ok(!renderToStaticMarkup(React.createElement(CountyBarsPanel, { county: c, meta: data.meta, detail: null })).includes(`data-testid="sub-${k}"`), `${g} ${k}`);
+  }
+  let checked = 0;
+  for (const c of data.counties) for (const k of ["C", "I"] as const) if (c[k] == null && c.gx?.[k]) {
+    const h = renderToStaticMarkup(React.createElement(CountyBarsPanel, { county: c, meta: data.meta, detail: null }));
+    assert.ok(!h.includes(`data-testid="growth-missing-${k}"`) && !h.includes(`data-testid="sub-${k}"`), c.g); if (++checked >= 400) break;
+  }
+  assert.ok(checked > 50, String(checked));
+});
+
+t("FactChecker growth-blank: the page lists all 3 reasons (code change, zero jobs, under 50); data meta unchanged (deferred)", () => {
   const tx = text(renderToStaticMarkup(React.createElement(PageStatement, { meta: data.meta })));
-  const hasTodo = /TODO/.test(tx) || /TODO/.test(JSON.stringify(COPY));
-  console.log(hasTodo ? "SKIP (expected failure; MUST PASS BEFORE MERGE) - page contains no TODO" : "ok - page contains no TODO (merge gate passes; make it a hard assert)");
-}
+  assert.ok(tx.includes(GROWTH_BLANK_JUDGMENT));
+  for (const s of ["county code changed between the 2019 and 2023 files", "zero jobs of that kind", "fewer than 50 jobs of that kind"]) assert.ok(tx.includes(s), s);
+  assert.ok(data.meta.judgments.some((j: string) => j.includes("Growth is blank where a county code differs")), "meta text unchanged");
+});
+
 t("Cosmetic: no job-center badge when C is Not scorable (Loving 48301, Kenedy 48261)", () => {
   for (const g of ["48301", "48261"]) {
     const c = by.get(g)!; const html = renderToStaticMarkup(React.createElement(CountyBarsPanel, { county: c, meta: data.meta, detail: null, today: new Date("2026-12-01") }));
@@ -197,4 +227,13 @@ t("v1.3-r02 goldens on the page: 13057 83/74/59, 26163 53/38/45, 54047 34/73/69,
   assert.ok(by.get("13121")!.job_center); assert.ok(!by.get("48301")!.job_center);
 });
 
-console.log(`${n} tests passed`);
+// Auditor R3-1: HARD merge gate. Exits 1 while any "TODO" is in the rendered page or COPY (the Corrections contact is still
+// "[TODO for Daniel: form or email]", so this suite is EXPECTED TO EXIT 1 until Daniel names the channel). A stray TODO fails too.
+{
+  const pageTx = allHtml.map(text).join(" ") + " " + text(renderToStaticMarkup(React.createElement(PageStatement, { meta: data.meta })));
+  const hits = (pageTx + " " + JSON.stringify(COPY)).match(/TODO[^.\]]*/g) ?? [];
+  console.log(`${n} tests passed`);
+  if (hits.length) { console.error(`MERGE GATE FAILED: ${hits.length} TODO occurrence(s) on the page or in COPY: ${Array.from(new Set(hits)).join(" | ")}`); process.exit(1); }
+  console.log("ok - merge gate: page contains no TODO");
+  process.exit(0);
+}

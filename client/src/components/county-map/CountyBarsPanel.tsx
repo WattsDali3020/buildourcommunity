@@ -1,7 +1,7 @@
 // Presentational panel: three bars (homes / storefronts / industrial) for one county, with the required labels.
 // No router, query or DOM dependencies so it can be rendered to a string in tests.
 import {
-  BAR_ORDER, COPY, growthMissingText, HOUSING_TOOLTIP, barLabel, featureLabel, LOW_N_TEXT, METHOD_NOTES, SUB_COPY, SECTOR_COPY, HOUSING_COPY, driverText, detailValue, inputRows, runLabel, describe, fmt, groupValue, percentileText, ratioLine, reasonText, sourceLine, subBars,
+  BAR_ORDER, COPY, growthMissingText, HOUSING_TOOLTIP, barLabel, featureLabel, judgmentDisplay, safeHover, LOW_N_TEXT, METHOD_NOTES, SUB_COPY, SECTOR_COPY, HOUSING_COPY, driverText, detailValue, inputRows, runLabel, describe, fmt, groupValue, percentileText, ratioLine, reasonText, sourceLine, subBars,
   type CountyRciMeta, type CountyRec, type GroupKey,
 } from "@/lib/countyRci";
 
@@ -63,6 +63,7 @@ export function CountyBarsPanel({
               {k !== "R" && (() => {
                 const sb = subBars(county, k);
                 if (!sb.workers || !sb.growth) return null;
+                if ((k === "C" ? county.C : county.I) == null) return null;   // Auditor R3-2: no sub-bars or growth note when the headline is Not scorable
                 const rows: { key: string; label: string; v: number | null; pct: number | null }[] = [
                   { key: "workers", label: SUB_COPY.workers, v: sb.workers[0], pct: sb.workers[2] },
                   { key: "growth", label: SUB_COPY.growth, v: sb.growth[0], pct: sb.growth[2] },
@@ -112,7 +113,7 @@ export function CountyBarsPanel({
                       <tbody>
                         {Array.from(new Set(meta.mapping.R.bars.flatMap((bk) => meta.bars[bk].components.map((c) => c.feature)))).map((f) => (
                           <tr key={f}>
-                            <td title={meta.features[f]?.formula}>{featureLabel(f)}</td>
+                            <td title={safeHover(meta.features[f]?.formula)}>{featureLabel(f)}</td>
                             <td className="text-right tabular-nums">{detailValue(f, detail[f]?.[0])}</td>
                             <td className="text-right tabular-nums">{detail[f]?.[1] ?? "n/a"}</td>
                           </tr>
@@ -163,7 +164,7 @@ export function PageStatement({ meta }: { meta: CountyRciMeta }) {
       </div>
       <div>
         <p className="font-semibold">Judgment calls in the method</p>
-        <ul className="list-disc pl-5 text-xs">{meta.judgments.map((j) => <li key={j}>{j}</li>)}</ul>
+        <ul className="list-disc pl-5 text-xs">{meta.judgments.map((j) => <li key={j}>{judgmentDisplay(j)}</li>)}</ul>
       </div>
       <p data-testid="run-label">Run label: {runLabel(meta)}</p>
       <p data-testid="corrections">{COPY.corrections}</p>
