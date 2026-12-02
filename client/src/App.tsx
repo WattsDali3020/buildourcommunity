@@ -1,4 +1,4 @@
-import { Switch, Route, Redirect } from "wouter";
+import { Switch, Route, Redirect, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -90,13 +90,24 @@ function Router() {
   );
 }
 
+// The site-wide Beta/waitlist banner is not shown on the educational county map (Auditor R2-1, hub pick Dec 1, 2026).
+export const BANNER_HIDDEN_PATHS = ["/map"];
+export function bannerHiddenFor(path: string): boolean {
+  const p = path.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
+  return BANNER_HIDDEN_PATHS.some((h) => p === h || p.startsWith(h + "/"));
+}
+function SiteBanner() {
+  const [loc] = useLocation();
+  return bannerHiddenFor(loc) ? null : <BetaBanner />;
+}
+
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <WalletProvider>
           <TooltipProvider>
-            <BetaBanner />
+            <SiteBanner />
             <Toaster />
             <Router />
           </TooltipProvider>

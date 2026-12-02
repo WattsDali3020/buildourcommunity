@@ -1,15 +1,15 @@
 {
  "builder": "scripts/data/county_rci/build_county_rci.py",
  "counts": {
-  "C": 3131,
-  "I": 3077,
+  "C": 3112,
+  "I": 2965,
   "R": 3222,
   "counties": 3222,
-  "growth_null_C": 106,
-  "growth_null_I": 173,
-  "job_center": 206,
-  "low_n_C": 304,
-  "low_n_I": 880
+  "growth_null_C": 129,
+  "growth_null_I": 292,
+  "job_center": 204,
+  "low_n_C": 318,
+  "low_n_I": 912
  },
  "engine_sha256": "5b40dbf96120472ba31d2c29a58fbc12871c3e59a3bb3eac7009f8733140364d",
  "inputs_sha256": {
@@ -34,8 +34,8 @@
    "sha256": "973269cd068e053fbe0c237b75dd9731a3a159b9bc3ac9188522023d98885db0"
   },
   "county_rci.json": {
-   "bytes": 2187462,
-   "sha256": "8e0b1ab76ce9803a67d0b08658082807bb3f0606eaf0f170feec4c7d1f6a85f0"
+   "bytes": 2200020,
+   "sha256": "21af46b00b6639ec41d46a237a44ae8b275be55c68e1e9a02d40a457de7a4ac5"
   },
   "county_rci_detail.json": {
    "bytes": 2048883,
