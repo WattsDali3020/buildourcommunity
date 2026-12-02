@@ -5,7 +5,6 @@ import { Footer } from "@/components/Footer";
 import { PhaseOfferingCard, type Phase } from "@/components/PhaseOfferingCard";
 import { TokenOfferingTimeline } from "@/components/TokenOfferingTimeline";
 import { FundingTimeline } from "@/components/FundingTimeline";
-import { SimplePurchaseModal } from "@/components/SimplePurchaseModal";
 import { PrivateAccessGate } from "@/components/PrivateAccessGate";
 import { CapitalStackDisplay } from "@/components/CapitalStackDisplay";
 import { FounderEconomicsPanel } from "@/components/FounderEconomicsPanel";
@@ -760,24 +759,6 @@ export default function PropertyDetail() {
         </div>
       </main>
       <Footer />
-
-      {selectedPhase && offering && (
-        <SimplePurchaseModal
-          isOpen={purchaseModalOpen}
-          onClose={() => {
-            setPurchaseModalOpen(false);
-            setSelectedPhase(null);
-          }}
-          propertyId={property.id}
-          propertyName={property.name}
-          tokenSymbol={offering.tokenSymbol}
-          currentPhase={selectedPhase.phase}
-          pricePerToken={selectedPhase.currentPrice}
-          maxTokensPerPerson={selectedPhase.maxTokensPerPerson}
-          userTokensPurchased={selectedPhase.userTokensPurchased || 0}
-          user={user}
-        />
-      )}
     </div>
   );
 }

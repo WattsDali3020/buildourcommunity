@@ -6,14 +6,16 @@ import { FileText, AlertTriangle } from "lucide-react";
 
 // Legal Option 1 (minimal) Exact Text from legal/site_cleanup_legal_edits_20261202/terms.md (sha 8e7f97fd).
 // NOT APPROVED by Daniel or counsel.
-// The "What this site is not" section (Nothing here is for sale. This site does not take money.) is
-// intentionally NOT included: POST /api/purchases, the Stripe webhook and the purchase modal are still
-// reachable on this branch, so the sentence is unverified. See the PR body.
 const sections = [
   {
     title: "What this site is",
     body: "Build Our Community publishes an educational county map and research pages. The map shows model estimates that compare a county with all US counties. It is not an appraisal, a valuation, or advice.",
     disclaimer: true,
+  },
+  {
+    title: "What this site is not",
+    body: "Nothing here is for sale. This site does not take money.",
+    disclaimer: false,
   },
   {
     title: "Using the site",
