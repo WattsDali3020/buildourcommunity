@@ -42,13 +42,19 @@ import {
   canReadSubmission,
   toPublicNomination,
   toPublicWish,
+  isOneOf,
+  installAsyncErrorHandling,
 } from "./securityGuards";
 import { randomBytes } from "crypto";
+import { submissionStatusEnum, nominationStatusEnum, type PropertySubmission, type PropertyNomination } from "@shared/schema";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  // Async handler rejections become a 500 response instead of an unhandled rejection.
+  installAsyncErrorHandling(app);
+
   await setupAuth(app);
 
   app.use((req, res, next) => {
@@ -389,6 +395,9 @@ export async function registerRoutes(
   app.get("/api/property-submissions", isAuthenticated, async (req: Request, res: Response) => {
     const status = req.query.status as string | undefined;
     const ownerId = req.query.ownerId as string | undefined;
+    if (status !== undefined && !isOneOf(req.query.status, submissionStatusEnum.enumValues)) {
+      return res.status(400).json({ error: "Invalid status" });
+    }
     
     // Only admins may list by status or by another owner. Everyone else sees their own.
     if (!(await isAdminRequest(req))) {
@@ -405,7 +414,7 @@ export async function registerRoutes(
     if (ownerId) {
       submissions = await storage.getPropertySubmissionsByOwner(ownerId);
     } else if (status) {
-      submissions = await storage.getPropertySubmissionsByStatus(status as any);
+      submissions = await storage.getPropertySubmissionsByStatus(status as PropertySubmission["status"]);
     } else {
       submissions = await storage.getPropertySubmissionsByStatus("submitted");
     }
@@ -554,9 +563,12 @@ export async function registerRoutes(
 
   app.get("/api/nominations", async (req: Request, res: Response) => {
     const status = req.query.status as string | undefined;
+    if (status !== undefined && !isOneOf(req.query.status, nominationStatusEnum.enumValues)) {
+      return res.status(400).json({ error: "Invalid status" });
+    }
     let nominations;
     if (status) {
-      nominations = await storage.getPropertyNominationsByStatus(status as any);
+      nominations = await storage.getPropertyNominationsByStatus(status as PropertyNomination["status"]);
     } else {
       nominations = await storage.getPropertyNominations();
     }
@@ -1051,9 +1063,12 @@ export async function registerRoutes(
   // Admin submissions endpoint
   app.get("/api/submissions", isAuthenticated, isAdmin, async (req: Request, res: Response) => {
     const status = req.query.status as string | undefined;
+    if (status !== undefined && !isOneOf(req.query.status, submissionStatusEnum.enumValues)) {
+      return res.status(400).json({ error: "Invalid status" });
+    }
     let submissions;
     if (status) {
-      submissions = await storage.getPropertySubmissionsByStatus(status as any);
+      submissions = await storage.getPropertySubmissionsByStatus(status as PropertySubmission["status"]);
     } else {
       submissions = await storage.getPropertySubmissionsByStatus("submitted");
     }
@@ -1429,7 +1444,7 @@ export async function registerRoutes(
       paymentMethod,
       phase,
       votingPower,
-      status: "pending_crypto",
+      status: "pending",
     });
 
     await storage.updatePurchaseReconciliationStatus(purchase.id, "pending_payment");

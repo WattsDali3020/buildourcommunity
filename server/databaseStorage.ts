@@ -248,7 +248,7 @@ export class DatabaseStorage implements IStorage {
     paymentMethod: string;
     phase: string;
     votingPower?: number;
-    status: string;
+    status: TokenPurchase["status"];
     paymentIntentId?: string;
   }): Promise<TokenPurchase> {
     const phaseId = purchaseData.propertyId ? `${purchaseData.propertyId}-${purchaseData.phase}` : `unknown-${purchaseData.phase}`;
