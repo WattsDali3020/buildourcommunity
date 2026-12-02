@@ -24,7 +24,7 @@ import {
 import {
   Briefcase, MapPin, Mail, DollarSign, Building2, Gavel, Vote,
   Trophy, TrendingUp, TrendingDown, Minus, Heart, Zap, Hammer, Timer,
-  Crown, Shield, Star, Users, Award, UserPlus
+  Crown, Shield, Users, Award, UserPlus
 } from "lucide-react";
 import { Link } from "wouter";
 import { insertServiceBidSchema, type ServiceBid } from "@shared/schema";
@@ -220,7 +220,7 @@ function RevitaLeagueSection() {
     <div className="space-y-6">
       <div>
         <h3 className="text-xl font-semibold mb-2" data-testid="text-league-title">RevitaLeague</h3>
-        <p className="text-muted-foreground text-sm">Every property is a city. Every investor is a builder. Compete to revitalize.</p>
+        <p className="text-muted-foreground text-sm">Every property is a city. Residents can help fund or back a project. Score coming soon.</p>
       </div>
 
       <Card>
@@ -239,10 +239,6 @@ function RevitaLeagueSection() {
               <div className="text-center">
                 <p className="text-2xl font-bold text-primary" data-testid="text-days-remaining">{season.daysRemaining}</p>
                 <p className="text-xs text-muted-foreground">Days Left</p>
-              </div>
-              <div className="text-center">
-                <p className="text-2xl font-bold text-chart-3">${(season.bonusPool / 1000).toFixed(0)}K</p>
-                <p className="text-xs text-muted-foreground">Bonus Pool</p>
               </div>
             </div>
           </div>
@@ -276,7 +272,7 @@ function RevitaLeagueSection() {
                 <p className="text-xs text-muted-foreground mb-3">{city.county.name} County, GA</p>
                 <div className="flex items-center gap-2">
                   <LeagueIcon className="h-4 w-4 text-primary" />
-                  <span className="text-lg font-bold" data-testid={`text-top3-score-${idx + 1}`}>{city.scores[activeLeague].toLocaleString()}</span>
+                  <span className="text-sm text-muted-foreground" data-testid={`text-top3-score-${idx + 1}`}>Score coming soon</span>
                 </div>
                 <div className="flex items-center gap-1 mt-2">
                   <TrendIcon trend={city.trend} />
@@ -310,7 +306,7 @@ function RevitaLeagueSection() {
                       <td className="py-2.5 px-3"><Badge variant="outline" className={`${badge.color} text-xs`}>{badge.label}</Badge></td>
                       <td className="py-2.5 px-3 font-medium">{city.name}</td>
                       <td className="py-2.5 px-3 text-muted-foreground hidden sm:table-cell">{city.county.name}</td>
-                      <td className="py-2.5 px-3 text-right font-mono font-semibold">{city.scores[activeLeague].toLocaleString()}</td>
+                      <td className="py-2.5 px-3 text-right text-muted-foreground">Score coming soon</td>
                       <td className="py-2.5 px-3 text-center"><div className="flex justify-center"><TrendIcon trend={city.trend} /></div></td>
                     </tr>
                   );
@@ -328,7 +324,6 @@ function AchievementsSection() {
   const achievements = [
     { id: "first-vote", name: "First Vote", description: "Cast your first governance vote", icon: Vote, earned: false },
     { id: "community-builder", name: "Community Builder", description: "Submit 5 community wishes", icon: Heart, earned: false },
-    { id: "early-investor", name: "Early Investor", description: "Purchase tokens in Phase 1", icon: Star, earned: false },
     { id: "top-contributor", name: "Top Contributor", description: "Reach top 10 in any league", icon: Trophy, earned: false },
     { id: "property-champion", name: "Property Champion", description: "Help fund a property to 100%", icon: Building2, earned: false },
     { id: "team-player", name: "Team Player", description: "Participate in 10 governance votes", icon: Users, earned: false },
