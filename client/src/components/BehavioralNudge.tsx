@@ -19,7 +19,7 @@ const nudgeConfigs: Record<NudgeType, NudgeConfig> = {
   vote: {
     icon: Vote,
     title: "Your Vote Matters",
-    description: "Cast your vote on Proposal #12 to earn +0.5% bonus APR this quarter",
+    description: "Cast your vote on a proposed project. Educational. Proposed design, not live, not an offer.",
     action: "Vote Now",
     color: "text-chart-1",
     bgColor: "bg-chart-1/10",
@@ -27,8 +27,8 @@ const nudgeConfigs: Record<NudgeType, NudgeConfig> = {
   invest: {
     icon: TrendingUp,
     title: "Phase 1 Closing Soon",
-    description: "County residents get 1.5x voting power. 3 days left at $12.50/token",
-    action: "Invest Now",
+    description: "County residents have a greater say in what gets built.",
+    action: "Help fund",
     color: "text-chart-2",
     bgColor: "bg-chart-2/10",
   },
@@ -42,8 +42,8 @@ const nudgeConfigs: Record<NudgeType, NudgeConfig> = {
   },
   bonus: {
     icon: Zap,
-    title: "Bonus APR Unlocked",
-    description: "You've earned +1.2% bonus APR this month through active governance",
+    title: "Thanks for taking part",
+    description: "Your votes help shape what gets built in your county.",
     action: "View Rewards",
     color: "text-chart-4",
     bgColor: "bg-chart-4/10",

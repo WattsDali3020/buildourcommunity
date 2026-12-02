@@ -163,10 +163,7 @@ export function AppleHero() {
         <div style="min-width:220px;font-family:system-ui,sans-serif;padding:4px 0;">
           <div style="font-weight:600;font-size:14px;margin-bottom:4px;">${prop.name}</div>
           <div style="font-size:12px;color:#94a3b8;margin-bottom:8px;">${prop.city}, ${prop.state}</div>
-          <div style="display:flex;justify-content:space-between;font-size:12px;">
-            <span style="color:#94a3b8;">$12.50/token</span>
-            <span style="color:#22c55e;font-weight:600;">${prop.projectedROI || 0}% ROI</span>
-          </div>
+          <div style="font-size:12px;color:#94a3b8;">Help fund this project</div>
         </div>
       `;
 
@@ -231,7 +228,7 @@ export function AppleHero() {
           </h1>
 
           <p className="text-base sm:text-lg text-gray-200 max-w-2xl mx-auto mb-6 leading-relaxed drop-shadow-md" data-testid="text-hero-subtitle">
-            Nominate distressed properties, invest in revitalization, vote on development
+            Nominate properties, help fund revitalization, and vote on what gets built
             plans, and watch your county transform.{" "}
             <span className="text-primary font-medium">Like SimCity, but real.</span>
           </p>
@@ -265,7 +262,7 @@ export function AppleHero() {
               <div className="rounded-xl border border-white/10 bg-black/50 backdrop-blur-md p-3 text-center" data-testid="cta-invest-mobile">
                 <div className="flex items-center justify-center gap-2 mb-1">
                   <TrendingUp className="h-3.5 w-3.5 text-primary" />
-                  <span className="text-xs font-semibold text-white">I want to invest</span>
+                  <span className="text-xs font-semibold text-white">I want to help fund</span>
                 </div>
                 <p className="text-[10px] text-gray-400">Browse properties</p>
               </div>
@@ -318,7 +315,7 @@ export function AppleHero() {
                 </div>
                 <ArrowRight className="h-4 w-4 text-gray-400 ml-auto group-hover:translate-x-1 transition-transform" />
               </div>
-              <p className="text-sm font-semibold text-white">I want to invest</p>
+              <p className="text-sm font-semibold text-white">I want to help fund</p>
               <p className="text-xs text-gray-400 mt-0.5">Browse tokenized properties</p>
             </div>
           </Link>
@@ -376,9 +373,9 @@ export function AppleHero() {
               <div className="text-center" data-testid="stat-engagement">
                 <div className="flex items-center justify-center gap-2 mb-1">
                   <DollarSign className="h-4 w-4 text-chart-4" />
-                  <span className="text-2xl sm:text-3xl font-bold text-chart-4">$12.50</span>
+                  <span className="text-2xl sm:text-3xl font-bold text-chart-4">—</span>
                 </div>
-                <p className="text-sm text-gray-400">Min. Investment</p>
+                <p className="text-sm text-gray-400">Help fund (proposed)</p>
               </div>
             </div>
           </div>
