@@ -117,5 +117,5 @@ export function CountyMap({ geojson, byGeoid, bar, selected, onSelect, areas, pi
 
   // Phone (below sm) before a county is picked: a taller map (as tall as the first screen allows, 240px to 420px), set through a CSS variable so the
   // class string never changes (React must not rewrite the class list Leaflet put on this element). Picked, and from sm up, the sizes are unchanged.
-  return <div ref={el} className="h-[var(--mh,240px)] sm:h-[420px] md:h-[560px] w-full rounded-lg border" style={selected ? undefined : ({ "--mh": "clamp(240px, calc(100svh - 362px), 420px)" } as CSSProperties)} data-testid="county-map" role="application" aria-label="Map of U.S. counties coloured by the selected early-estimate bar; zoom in on a county to see its census tracts or block groups" />;
+  return <div ref={el} className="h-[var(--mh,240px)] sm:h-[420px] md:h-[560px] w-full rounded-lg border" style={selected ? undefined : ({ "--mh": "clamp(180px, calc(100svh - 404px), 420px)" } as CSSProperties)} data-testid="county-map" role="application" aria-label="Map of U.S. counties coloured by the selected early-estimate bar; zoom in on a county to see its census tracts or block groups" />;
 }

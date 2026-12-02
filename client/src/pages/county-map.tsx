@@ -140,20 +140,20 @@ export default function CountyMapPage() {
           {/* Phone: before a county is picked the labels sit above full-width selects so "Choose a state" / "Choose a county" fit;
               after the pick the labels sit inline so the map and the three bars fit on the first screen. */}
           <div className={`grid ${sel ? "grid-cols-[auto_1fr]" : "grid-cols-2"} gap-x-3 gap-y-1.5 sm:flex sm:flex-row sm:flex-wrap sm:items-end sm:gap-4 ${sel ? "mb-2" : "mb-1.5"} sm:mb-4`}>
-            <label className={`${sel ? "flex items-center gap-1.5" : "block"} sm:block text-xs sm:text-sm min-w-0`} htmlFor="state-picker"><span className={sel ? "" : "max-sm:sr-only"}>State</span>
+            <label className={`${sel ? "flex items-center gap-1.5" : "block"} sm:block text-xs sm:text-sm min-w-0`} htmlFor="state-picker">State
               <select id="state-picker" className={`block ${sel ? "w-[4.5rem]" : "w-full"} sm:w-auto min-h-[44px] text-base md:text-sm border rounded px-2 py-2 bg-background`} value={st} onChange={(e) => { setSt(e.target.value); pickCounty(null); }} data-testid="state-picker" disabled={!index}>
                 <option value="">Choose a state</option>
                 {states.map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
             </label>
-            <label className={`${sel ? "flex items-center gap-1.5" : "block"} sm:block text-xs sm:text-sm min-w-0`} htmlFor="county-picker"><span className={sel ? "" : "max-sm:sr-only"}>County</span>
+            <label className={`${sel ? "flex items-center gap-1.5" : "block"} sm:block text-xs sm:text-sm min-w-0`} htmlFor="county-picker">County
               <select id="county-picker" className="block w-full min-w-0 sm:w-auto min-h-[44px] text-base md:text-sm border rounded px-2 py-2 bg-background sm:min-w-[14rem]" value={sel ?? ""} onChange={(e) => pickCounty(e.target.value || null)} disabled={!st} data-testid="county-picker">
                 <option value="">Choose a county</option>
                 {inState.map((c) => <option key={c.g} value={c.g}>{c.n}</option>)}
               </select>
             </label>
             <fieldset className="text-sm col-span-2 min-w-0">
-              <legend className={`mb-0.5 sm:mb-1 text-[11px] sm:text-sm ${sel ? "" : "max-sm:sr-only"}`}>Color the map by</legend>
+              <legend className="mb-0.5 sm:mb-1 text-[11px] sm:text-sm">Color the map by</legend>
               {/* One row of three on the phone, nothing clipped: a long label breaks onto two lines inside its own 44px button. */}
               <div className="grid grid-cols-[auto_1fr_1fr] gap-1.5 sm:flex sm:flex-wrap sm:gap-2" role="radiogroup" aria-label="Color the map by">
                 {BAR_ORDER.map((k) => (
@@ -169,8 +169,8 @@ export default function CountyMapPage() {
             {/* Phone (below lg) after a county pick: the map is the hero, directly followed by the three summary bars; the legend,
                 geography controls, address search and layers follow. Before a pick the legend stays first, then the map. Desktop unchanged. */}
             <div className="contents lg:block min-w-0">
-              <div className={`${sel ? "order-3" : "order-1"} lg:order-none min-w-0`}><MapLegend level={level} bar={bar} lodesLine={tidx && stEntry ? sourceLineTract(tidx, stFips) : null} showPerBar={!sel} /></div>
-              <div className={`relative lg:mt-2 ${sel ? "order-1" : "order-2"} lg:order-none min-w-0`}>
+              <div className={`${sel ? "order-3" : "order-1 max-sm:order-2"} lg:order-none min-w-0`}><MapLegend level={level} bar={bar} lodesLine={tidx && stEntry ? sourceLineTract(tidx, stFips) : null} showPerBar={!sel} /></div>
+              <div className={`relative lg:mt-2 ${sel ? "order-1" : "order-2 max-sm:order-1"} lg:order-none min-w-0`}>
                 <CountyMap geojson={geo} byGeoid={byGeoid} bar={bar} selected={sel} onSelect={pickCounty} areas={areas} pins={pins} onArea={onArea} onZoom={setZoom} basemap={basemap} demand={demandOn} topPins={topPins}
                   initialView={URL0.z && URL0.ll ? { z: URL0.z, ll: URL0.ll } : null} onMove={(z, ll) => setView({ z, ll })} />
                 {sel && zoom >= PARCEL_LAYER_STUB.minZoom && (
