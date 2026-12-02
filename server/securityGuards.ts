@@ -100,3 +100,21 @@ export function toPublicWish(wish: Record<string, any>) {
   const { id, title, description, category, location, zipCode, votes, createdAt } = wish;
   return { id, title, description, category, location, zipCode, votes, createdAt };
 }
+
+// Public view of a service bid: no bidder contact email.
+export function toPublicServiceBid(bid: Record<string, any>) {
+  const { contactEmail: _contactEmail, ...rest } = bid;
+  return rest;
+}
+
+// Public view of a nomination vote: no voter user id.
+export function toPublicVote(vote: Record<string, any>) {
+  const { id, nominationId, desiredUse, votedAt } = vote;
+  return { id, nominationId, desiredUse, votedAt };
+}
+
+// Public view of a professional profile: no licence number, insurance policy number or phone.
+export function toPublicProfessional<T extends Record<string, any>>(profile: T) {
+  const { licenseNumber: _l, insurancePolicyNumber: _i, phoneNumber: _p, ...rest } = profile;
+  return rest;
+}

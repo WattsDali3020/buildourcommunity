@@ -42,6 +42,9 @@ import {
   canReadSubmission,
   toPublicNomination,
   toPublicWish,
+  toPublicServiceBid,
+  toPublicVote,
+  toPublicProfessional,
 } from "./securityGuards";
 import { randomBytes } from "crypto";
 
@@ -574,7 +577,8 @@ export async function registerRoutes(
     }
     const votes = await storage.getDesiredUseVotes(nomination.id);
     const visible = (await isAdminRequest(req)) ? nomination : toPublicNomination(nomination);
-    res.json({ nomination: visible, votes });
+    const admin = await isAdminRequest(req);
+    res.json({ nomination: visible, votes: admin ? votes : votes.map(toPublicVote) });
   });
 
   app.post("/api/nominations/:id/vote", async (req: Request, res: Response) => {
@@ -1675,8 +1679,6 @@ export async function registerRoutes(
             type: "inviteCode", 
             invite: {
               id: invite.id,
-              email: invite.email,
-              inviteeName: invite.inviteeName,
               maxTokens: invite.maxTokens
             }
           });
@@ -2046,7 +2048,7 @@ export async function registerRoutes(
       if (!wish) {
         return res.status(404).json({ error: "Wish not found" });
       }
-      res.json(wish);
+      res.json(toPublicWish(wish));
     } catch (error) {
       console.error("Failed to upvote wish:", error);
       res.status(500).json({ error: "Failed to upvote wish" });
@@ -2060,7 +2062,8 @@ export async function registerRoutes(
       const bids = zipCode
         ? await storage.getServiceBidsByZipCode(zipCode)
         : await storage.getServiceBids();
-      res.json(bids);
+      // Bidder contact emails are for admins only.
+      res.json((await isAdminRequest(req)) ? bids : bids.map(toPublicServiceBid));
     } catch (error) {
       console.error("Failed to fetch service bids:", error);
       res.status(500).json({ error: "Failed to fetch service bids" });
@@ -2136,7 +2139,7 @@ export async function registerRoutes(
         role: role as string,
       });
       const verified = profiles.filter(p => p.isLicenseVerified);
-      res.json(verified);
+      res.json(verified.map(toPublicProfessional));
     } catch (error) {
       console.error("Failed to fetch professionals:", error);
       res.status(500).json({ error: "Failed to fetch professionals" });
@@ -2146,7 +2149,7 @@ export async function registerRoutes(
   app.get("/api/professionals/available/:county", async (req: Request, res: Response) => {
     try {
       const profiles = await storage.getProfessionalsByCounty(req.params.county);
-      res.json(profiles);
+      res.json(profiles.map(toPublicProfessional));
     } catch (error) {
       console.error("Failed to fetch professionals by county:", error);
       res.status(500).json({ error: "Failed to fetch professionals" });
@@ -2217,7 +2220,13 @@ export async function registerRoutes(
         return res.status(404).json({ error: "Professional profile not found" });
       }
       const endorsementCount = await storage.getEndorsementCount(profile.id);
-      res.json({ ...profile, endorsementCount });
+      // Licence, policy and phone details are visible to the profile owner and admins only;
+      // unverified profiles are not public.
+      const privileged = req.session?.userId && (profile.userId === req.session.userId || (await isAdminRequest(req)));
+      if (!privileged && !profile.isLicenseVerified) {
+        return res.status(404).json({ error: "Professional profile not found" });
+      }
+      res.json({ ...(privileged ? profile : toPublicProfessional(profile)), endorsementCount });
     } catch (error) {
       console.error("Failed to fetch professional:", error);
       res.status(500).json({ error: "Failed to fetch professional" });

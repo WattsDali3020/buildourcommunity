@@ -57,7 +57,7 @@ before(async () => {
 
   await pool.query(`TRUNCATE users, properties, token_offerings, offering_phases, token_holdings,
     token_purchases, property_submissions, submission_documents, property_nominations,
-    private_offering_invites, wishes CASCADE`);
+    private_offering_invites, wishes, service_bids, desired_use_votes, professional_profiles CASCADE`);
   await pool.query(`INSERT INTO users (id,email,role,kyc_status,wallet_address,risk_disclosure_acknowledged_at) VALUES
     ('admin1','admin@example.invalid','admin','verified','0xa',now()),
     ('owner1','owner@example.invalid','user','verified','0xb',now()),
@@ -79,6 +79,12 @@ before(async () => {
 
   await pool.query(`INSERT INTO wishes (id,title,description,category,location,zip_code,email)
     VALUES ('wish1','t','d','c','Town','30000','wisher@example.invalid')`);
+
+  await pool.query(`INSERT INTO service_bids (id,service_type,zip_code,company_name,contact_email,description,bid_amount)
+    VALUES ('bid1','plumbing','30000','Acme','bidder@example.invalid','d',100)`);
+  await pool.query(`INSERT INTO desired_use_votes (id,nomination_id,user_id,desired_use) VALUES ('v1','nom1','buyer1','park')`);
+  await pool.query(`INSERT INTO professional_profiles (id,user_id,license_number,insurance_policy_number,phone_number,is_license_verified)
+    VALUES ('pro1','owner1','LIC-998877','POL-554433','555-0199',true), ('pro2','other1','LIC-111','POL-222','555-0111',false)`);
 
   const app = express();
   app.use(express.json());
@@ -248,4 +254,66 @@ test("check-eligibility: sign-in required and a body userId is ignored", async (
   assert.equal((await req("POST", "/api/purchases/check-eligibility", { body })).status, 401);
   const ok = await req("POST", "/api/purchases/check-eligibility", { user: "other1", body });
   assert.equal(ok.status, 200);
+});
+
+// ---------------- Auditor round 1 on #14 ----------------
+test("F1: voting on a wish does not return the email", async () => {
+  for (const path of ["/api/wishes/wish1/vote", "/API/Wishes/wish1/vote"]) {
+    const r = await req("POST", path);
+    assert.equal(r.status, 200, `${path} -> ${r.status} ${r.text}`);
+    assert.equal(r.text.includes("wisher@example.invalid"), false, `${path} leaks email`);
+    assert.equal("email" in r.json, false);
+  }
+});
+
+test("NEW-3: service bid list hides bidder emails from the public; admins still see them", async () => {
+  const anon = await req("GET", "/api/service-bids");
+  assert.equal(anon.status, 200);
+  assert.equal(anon.text.includes("bidder@example.invalid"), false);
+  assert.equal(anon.json.length, 1);
+  const user = await req("GET", "/api/service-bids?zipCode=30000", { user: "other1" });
+  assert.equal(user.text.includes("bidder@example.invalid"), false);
+  assert.ok((await req("GET", "/api/service-bids", { user: "admin1" })).text.includes("bidder@example.invalid"));
+});
+
+test("validate-access: a valid invite code does not echo the invitee email or name", async () => {
+  const r = await req("POST", "/api/private-offerings/validate-access", { body: { offeringId: "off-priv", inviteCode: "INVITE123" } });
+  assert.equal(r.status, 200, r.text);
+  assert.equal(r.json.valid, true);
+  assert.equal(r.text.includes("invitee@example.invalid"), false);
+});
+
+test("nomination detail: the public vote list has no voter user ids; admins keep them", async () => {
+  const anon = await req("GET", "/api/nominations/nom1");
+  assert.equal(anon.json.votes.length, 1);
+  assert.equal("userId" in anon.json.votes[0], false);
+  assert.equal(anon.text.includes("buyer1"), false);
+  const admin = await req("GET", "/api/nominations/nom1", { user: "admin1" });
+  assert.equal(admin.json.votes[0].userId, "buyer1");
+});
+
+test("professionals: public profiles hide licence, policy and phone; unverified are not public; owner and admin see all", async () => {
+  const secrets = ["LIC-998877", "POL-554433", "555-0199"];
+  for (const path of ["/api/professionals", "/api/professionals/pro1", "/api/professionals/available/Cty"]) {
+    const anon = await req("GET", path);
+    for (const needle of secrets) assert.equal(anon.text.includes(needle), false, `${path} leaks ${needle}`);
+  }
+  assert.equal((await req("GET", "/api/professionals/pro1")).status, 200);
+  assert.equal((await req("GET", "/api/professionals/pro2")).status, 404);
+  assert.equal((await req("GET", "/api/professionals/pro2", { user: "buyer1" })).status, 404);
+  assert.ok((await req("GET", "/api/professionals/pro1", { user: "owner1" })).text.includes("LIC-998877"));
+  assert.equal((await req("GET", "/api/professionals/pro2", { user: "other1" })).status, 200);
+  assert.ok((await req("GET", "/api/professionals/pro1", { user: "admin1" })).text.includes("POL-554433"));
+});
+
+test("rate limit: rejected purchase POSTs do not lock out a valid purchase request", async () => {
+  // 40 rejected requests (unsupported method) first; more than both the purchase (10) and global write (30) limits.
+  for (let i = 0; i < 40; i++) {
+    const r = await req("POST", "/api/purchase", { user: "buyer1", body: { propertyId: "prop1", tokenCount: 5, phase: "county", paymentMethod: "free", amount: 50 } });
+    assert.notEqual(r.status, 429, `rejected request ${i} was rate limited`);
+  }
+  // A well-formed request now reaches the handler (price check fails with 400, which is not a lockout).
+  const ok = await req("POST", "/api/purchase", { user: "buyer1", body: { propertyId: "prop1", tokenCount: 5, phase: "county", paymentMethod: "card", amount: 1 } });
+  assert.equal(ok.status, 400, `${ok.status} ${ok.text}`);
+  assert.match(ok.text, /Price mismatch/);
 });
