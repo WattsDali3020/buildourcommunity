@@ -1,11 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Lock, Unlock, Users, MapPin, Globe, Flag, CheckCircle, Clock, AlertCircle } from "lucide-react";
-import { useState } from "react";
+import { Lock, Users, MapPin, Globe, Flag, CheckCircle, AlertCircle } from "lucide-react";
 
 export interface Phase {
   id: string;
@@ -47,19 +43,10 @@ const phaseColors = {
   international: "bg-chart-5 text-white",
 };
 
-export function PhaseOfferingCard({ phase, propertyName, onPurchase }: PhaseOfferingCardProps) {
-  const [tokenCount, setTokenCount] = useState(1);
+export function PhaseOfferingCard({ phase }: PhaseOfferingCardProps) {
   const Icon = phaseIcons[phase.phase];
   const tokensRemaining = phase.tokenAllocation - phase.tokensSold;
-  const userTokensRemaining = phase.maxTokensPerPerson - phase.userTokensPurchased;
-  const maxPurchasable = Math.min(tokensRemaining, userTokensRemaining);
   const percentSold = Math.round((phase.tokensSold / phase.tokenAllocation) * 100);
-
-  const handlePurchase = () => {
-    if (onPurchase && tokenCount > 0 && tokenCount <= maxPurchasable) {
-      onPurchase(phase.id, tokenCount);
-    }
-  };
 
   const getStatusBadge = () => {
     if (phase.isCompleted) {
@@ -101,21 +88,10 @@ export function PhaseOfferingCard({ phase, propertyName, onPurchase }: PhaseOffe
       </CardHeader>
 
       <CardContent className="space-y-4">
-        <div className="grid grid-cols-2 gap-4">
-          <div className="p-3 rounded-md bg-muted/50">
-            <p className="text-xs text-muted-foreground mb-1">Token Price</p>
-            <p className="text-xl font-bold" data-testid={`text-phase-price-${phase.phase}`}>
-              ${phase.currentPrice.toFixed(2)}
-            </p>
-            {phase.priceMultiplier > 1 && (
-              <p className="text-xs text-muted-foreground">{phase.priceMultiplier}x base price</p>
-            )}
-          </div>
-          <div className="p-3 rounded-md bg-muted/50">
-            <p className="text-xs text-muted-foreground mb-1">Max Per Person</p>
-            <p className="text-xl font-bold">{phase.maxTokensPerPerson}</p>
-            <p className="text-xs text-muted-foreground">tokens</p>
-          </div>
+        <div className="p-3 rounded-md bg-muted/50">
+          <p className="text-sm text-muted-foreground" data-testid={`text-phase-price-${phase.phase}`}>
+            In the proposed design, this is a community-first phase. Educational. Proposed design, not live, not an offer. No token price is shown.
+          </p>
         </div>
 
         <div>
@@ -144,63 +120,9 @@ export function PhaseOfferingCard({ phase, propertyName, onPurchase }: PhaseOffe
 
         {phase.isActive && phase.userEligible && !phase.isCompleted && (
           <div className="space-y-3 pt-2 border-t">
-            <div className="flex items-center gap-2 text-sm text-chart-3">
-              <CheckCircle className="h-4 w-4" />
-              <span>You are eligible to participate</span>
-            </div>
-            
-            {phase.userTokensPurchased > 0 && (
-              <div className="text-sm text-muted-foreground">
-                You own {phase.userTokensPurchased} tokens ({userTokensRemaining} remaining allocation)
-              </div>
-            )}
-
-            <div className="space-y-2">
-              <Label htmlFor={`tokens-${phase.id}`}>Number of Tokens</Label>
-              <div className="flex gap-2">
-                <Input
-                  id={`tokens-${phase.id}`}
-                  type="number"
-                  min={1}
-                  max={maxPurchasable}
-                  value={tokenCount}
-                  onChange={(e) => setTokenCount(Math.min(Math.max(1, Number(e.target.value)), maxPurchasable))}
-                  className="flex-1"
-                  data-testid={`input-token-count-${phase.phase}`}
-                />
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setTokenCount(maxPurchasable)}
-                >
-                  Max
-                </Button>
-              </div>
-            </div>
-
-            <div className="p-3 rounded-md bg-primary/5 border border-primary/20">
-              <div className="flex justify-between text-sm mb-1">
-                <span>Tokens:</span>
-                <span>{tokenCount}</span>
-              </div>
-              <div className="flex justify-between text-sm mb-1">
-                <span>Price per token:</span>
-                <span>${phase.currentPrice.toFixed(2)}</span>
-              </div>
-              <div className="flex justify-between font-semibold border-t pt-1 mt-1">
-                <span>Total:</span>
-                <span>${(tokenCount * phase.currentPrice).toFixed(2)}</span>
-              </div>
-            </div>
-
-            <Button
-              className="w-full"
-              onClick={handlePurchase}
-              disabled={tokenCount < 1 || tokenCount > maxPurchasable}
-              data-testid={`button-purchase-${phase.phase}`}
-            >
-              Purchase {tokenCount} Token{tokenCount !== 1 ? "s" : ""} for ${(tokenCount * phase.currentPrice).toFixed(2)}
-            </Button>
+            <p className="text-sm text-muted-foreground">
+              Residents can help fund or back a proposed project. Educational. Proposed design, not live, not an offer.
+            </p>
           </div>
         )}
 
